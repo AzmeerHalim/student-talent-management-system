@@ -225,7 +225,34 @@ c:\Users\halim\student-talent-system/
 
 ---
 
-## 7. Developer & Agent Rules of Engagement
+## 7. Mobile & Progressive Web App (PWA) Architecture
+
+TalentSys features a dedicated mobile-first Progressive Web App (PWA) layer designed for native smartphone ergonomics:
+
+1. **Manifest & PWA Installation**:
+   - `public/manifest.json`: Configures standalone display, portrait orientation, theme color (`#4f46e5`), app shortcuts, and icon declarations.
+   - `public/icons/`: Houses 192x192, 512x512, maskable, and `apple-touch-icon.png` icons.
+   - In-app install banner in `resources/views/layouts/talentsys.blade.php` triggers `beforeinstallprompt` on Android/Chrome and instructions for iOS Safari.
+
+2. **Offline & Service Worker Support**:
+   - `public/sw.js`: Pre-caches offline shell, implements Network-First with offline fallback (`public/offline.html`) for navigation requests, and Stale-While-Revalidate for static assets.
+   - Service worker registration in `talentsys.blade.php`, `guest.blade.php`, and `welcome.blade.php`.
+
+3. **Native Mobile Navigation**:
+   - Role-specific fixed bottom navigation bar (`<nav class="lg:hidden fixed bottom-0 inset-x-0 ...">`) displaying 4-5 touch-optimized tabs per role (Student, Coordinator, Lecturer, ITC Admin, Committee, Student Affairs).
+   - Slide-up "More" drawer sheet with smooth backdrop blur for accessing secondary actions (notifications, announcements, reports, settings, logout).
+   - Componentized via `resources/views/components/mobile-nav-item.blade.php` and `resources/views/components/mobile-sheet-link.blade.php`.
+
+4. **Mobile Screen Ergonomics & Card Lists**:
+   - iOS safe-area utilities (`pt-safe`, `pb-safe`, `bottom-nav-safe`) in `resources/css/app.css`.
+   - Prevention of iOS Safari input zoom via 16px minimum font size on mobile form controls.
+   - Mobile-adaptive 2x2 stats grids (`grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6`) across dashboards.
+   - Dual-view data displays: wide tables are retained for tablet/desktop (`hidden md:block`) while touch-friendly card lists (`md:hidden`) are rendered on phones to prevent horizontal table scrolling fatigue.
+   - Touch-scrollable filter bars (`overflow-x-auto no-scrollbar flex-nowrap`) and 3-column responsive podiums on leaderboards.
+
+---
+
+## 8. Developer & Agent Rules of Engagement
 
 To keep the repository clean, reliable, and strictly aligned with UTHM FSKTM requirements, all agents MUST follow these rules:
 
@@ -246,7 +273,7 @@ To keep the repository clean, reliable, and strictly aligned with UTHM FSKTM req
 
 ---
 
-## 8. Operational Commands Reference
+## 9. Operational Commands Reference
 
 ```bash
 # Start development servers

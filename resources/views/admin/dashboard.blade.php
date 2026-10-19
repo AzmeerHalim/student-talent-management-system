@@ -29,91 +29,92 @@
 
 <div class="max-w-7xl mx-auto space-y-6">
 
-    <div class="flex justify-between items-center">
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">Admin Dashboard</h2>
-            <p class="text-sm text-slate-500">Welcome back, Administrator</p>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Admin Dashboard</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Welcome back, Administrator</p>
         </div>
-        <p class="text-sm text-slate-400">{{ now()->format('l, j F Y') }}</p>
+        <p class="text-xs sm:text-sm text-slate-400 hidden sm:block">{{ now()->format('l, j F Y') }}</p>
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                <i data-lucide="users" class="w-6 h-6"></i>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                <i data-lucide="users" class="w-5 h-5 sm:w-6 sm:h-6"></i>
             </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $totalStudents }}</p>
-                <p class="text-xs text-slate-500">Total Students</p>
-            </div>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
-                <i data-lucide="award" class="w-6 h-6"></i>
-            </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $totalAchievements }}</p>
-                <p class="text-xs text-slate-500">Total Achievements</p>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalStudents }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Students</p>
             </div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600">
-                <i data-lucide="clock" class="w-6 h-6"></i>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                <i data-lucide="award" class="w-5 h-5 sm:w-6 sm:h-6"></i>
             </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $pending }}</p>
-                <p class="text-xs text-slate-500">Pending Approvals</p>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalAchievements }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Achievements</p>
             </div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600">
-                <i data-lucide="trending-up" class="w-6 h-6"></i>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0">
+                <i data-lucide="clock" class="w-5 h-5 sm:w-6 sm:h-6"></i>
             </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $totalScore }}</p>
-                <p class="text-xs text-slate-500">Merit Points Awarded</p>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $pending }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Pending</p>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 flex-shrink-0">
+                <i data-lucide="trending-up" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalScore }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Merit Points</p>
             </div>
         </div>
     </div>
 
     <!-- Charts -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
             <h3 class="text-sm font-semibold text-slate-800 mb-4">Achievements by Programme</h3>
-            <div class="h-64"><canvas id="programmeChart"></canvas></div>
+            <div class="h-56 sm:h-64"><canvas id="programmeChart"></canvas></div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
             <h3 class="text-sm font-semibold text-slate-800 mb-4">Category Distribution</h3>
-            <div class="h-64"><canvas id="categoryChart"></canvas></div>
+            <div class="h-56 sm:h-64"><canvas id="categoryChart"></canvas></div>
         </div>
     </div>
 
     <!-- Top 3 Podium -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <h3 class="text-sm font-semibold text-slate-800 mb-4">Top Performers This Month</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-3 gap-2 sm:gap-4">
             @foreach($topStudents as $index => $s)
-            <div class="text-center p-4 rounded-xl border {{ $index === 0 ? 'border-amber-400 bg-amber-50' : ($index === 1 ? 'border-slate-300 bg-slate-50' : 'border-orange-300 bg-orange-50') }}">
-                <span class="text-2xl">{{ $index === 0 ? '🥇' : ($index === 1 ? '🥈' : '🥉') }}</span>
-                <div class="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center text-lg font-bold text-slate-600 mx-auto mt-2">
+            <div class="text-center p-2.5 sm:p-4 rounded-xl border {{ $index === 0 ? 'border-amber-400 bg-amber-50/50' : ($index === 1 ? 'border-slate-300 bg-slate-50' : 'border-orange-300 bg-orange-50/50') }}">
+                <span class="text-lg sm:text-2xl">{{ $index === 0 ? '🥇' : ($index === 1 ? '🥈' : '🥉') }}</span>
+                <div class="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-slate-200 flex items-center justify-center text-xs sm:text-lg font-bold text-slate-600 mx-auto mt-1 sm:mt-2">
                     {{ strtoupper(substr($s->user->name, 0, 1)) }}
                 </div>
-                <p class="font-semibold text-slate-800 mt-2">{{ $s->user->name }}</p>
-                <p class="text-xs text-slate-500">{{ $s->course }}</p>
-                <p class="text-lg font-bold text-violet-600 mt-1">{{ $s->getTotalScore() }} pts</p>
+                <p class="font-semibold text-slate-800 text-xs sm:text-sm mt-1 sm:mt-2 truncate">{{ $s->user->name }}</p>
+                <p class="text-[10px] sm:text-xs text-slate-500 truncate hidden sm:block">{{ $s->course }}</p>
+                <p class="text-xs sm:text-base font-bold text-violet-600 mt-0.5 sm:mt-1">{{ $s->getTotalScore() }} <span class="text-[10px] sm:text-xs font-normal">pts</span></p>
             </div>
             @endforeach
         </div>
     </div>
 
     <!-- Recent Pending -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-sm font-semibold text-slate-800">Recent Pending Approvals</h3>
             <a href="{{ route('admin.approvals') }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">View All</a>
         </div>
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-slate-400 border-b border-slate-100">
@@ -138,6 +139,24 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+        <!-- Mobile Feed -->
+        <div class="sm:hidden divide-y divide-slate-100">
+            @foreach($recentPending as $a)
+            <div class="py-3 first:pt-0 last:pb-0 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="font-semibold text-slate-800 text-xs">{{ $a->student->user->name }}</p>
+                        <p class="text-xs text-slate-600 line-clamp-1">{{ $a->title }}</p>
+                    </div>
+                    <a href="{{ route('admin.approvals') }}" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-50 text-violet-700 flex-shrink-0">Review</a>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>{{ $a->created_at->format('d M Y') }}</span>
+                    @if($a->score)<span class="font-medium text-slate-600">{{ $a->score }} pts</span>@endif
+                </div>
+            </div>
+            @endforeach
         </div>
     </div>
 

@@ -24,39 +24,39 @@
         </a>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-white shadow">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-white shadow flex-shrink-0">
                 <i data-lucide="trophy" class="w-5 h-5"></i>
             </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $totalPoints }}</p>
-                <p class="text-xs text-slate-500">Total Points</p>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalPoints }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Total Points</p>
             </div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Approved</p>
-            <p class="text-2xl font-bold text-emerald-600">{{ $approvedTotal }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Approved</p>
+            <p class="text-xl sm:text-2xl font-bold text-emerald-600">{{ $approvedTotal }}</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Pending</p>
-            <p class="text-2xl font-bold text-amber-600">{{ $statusCounts['pending'] ?? 0 }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Pending</p>
+            <p class="text-xl sm:text-2xl font-bold text-amber-600">{{ $statusCounts['pending'] ?? 0 }}</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Rejected</p>
-            <p class="text-2xl font-bold text-red-600">{{ $statusCounts['rejected'] ?? 0 }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Rejected</p>
+            <p class="text-xl sm:text-2xl font-bold text-red-600">{{ $statusCounts['rejected'] ?? 0 }}</p>
         </div>
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
                 <i data-lucide="trophy" class="w-4 h-4 text-violet-600"></i> All Achievements
                 <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $achievements->count() }}</span>
             </h3>
         </div>
 
-        <div class="px-5 py-3 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center gap-3">
+        <div class="px-4 sm:px-5 py-3 border-b border-slate-100 bg-slate-50 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap">
             @php
                 $statusTabs = [
                     'all' => 'All',
@@ -67,7 +67,7 @@
             @endphp
             @foreach($statusTabs as $key => $label)
                 <a href="{{ route('achievements.index', array_filter(['status' => $key === 'all' ? null : $key, 'source' => $currentSource === 'all' ? null : $currentSource, 'search' => $search])) }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition flex-shrink-0
                         {{ $currentStatus === $key ? 'gradient-primary text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100' }}">
                     {{ $label }}
                     <span class="px-1.5 rounded-full text-[10px] {{ $currentStatus === $key ? 'bg-white/20' : 'bg-slate-100' }}">{{ $key === 'all' ? $statusTotal : ($statusCounts[$key] ?? 0) }}</span>
@@ -85,14 +85,14 @@
             @endphp
             @foreach($sourceTabs as $key => $label)
                 <a href="{{ route('achievements.index', array_filter(['status' => $currentStatus === 'all' ? null : $currentStatus, 'source' => $key === 'all' ? null : $key, 'search' => $search])) }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition flex-shrink-0
                         {{ $currentSource === $key ? 'bg-violet-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100' }}">
                     {{ $label }}
                     <span class="px-1.5 rounded-full text-[10px] {{ $currentSource === $key ? 'bg-white/20' : 'bg-slate-100' }}">{{ $key === 'all' ? $statusTotal : ($sourceCounts[$key] ?? 0) }}</span>
                 </a>
             @endforeach
 
-            <form method="GET" class="flex-1 min-w-[180px]">
+            <form method="GET" class="flex-1 min-w-[160px] flex-shrink-0 sm:flex-shrink">
                 @if($currentStatus !== 'all')<input type="hidden" name="status" value="{{ $currentStatus }}">@endif
                 @if($currentSource !== 'all')<input type="hidden" name="source" value="{{ $currentSource }}">@endif
                 <div class="relative">
@@ -104,7 +104,8 @@
         </div>
 
         @if($achievements->count() > 0)
-        <div class="overflow-x-auto">
+        <!-- Desktop Table View -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
@@ -166,6 +167,58 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Card List View -->
+        <div class="md:hidden divide-y divide-slate-100">
+            @foreach($achievements as $a)
+            <div class="p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="font-semibold text-slate-800 text-sm leading-snug">{{ $a->title }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ ucfirst($a->level ?? '—') }}@if($a->event_name) · {{ $a->event_name }}@endif</p>
+                    </div>
+                    @if($a->status === 'approved')
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700 flex-shrink-0">
+                            <i data-lucide="check" class="w-3 h-3"></i> Approved
+                        </span>
+                    @elseif($a->status === 'pending')
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 flex-shrink-0">
+                            <i data-lucide="clock" class="w-3 h-3"></i> Pending
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700 flex-shrink-0">
+                            <i data-lucide="x" class="w-3 h-3"></i> Rejected
+                        </span>
+                    @endif
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        @if($a->category)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">{{ $a->category->name }}</span>
+                        @endif
+                        @if($a->participation_id)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700">Participation</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-violet-50 text-violet-700">Self-submitted</span>
+                        @endif
+                        <span>{{ $a->date_achieved?->format('d M Y') ?? '—' }}</span>
+                    </div>
+
+                    @if($a->status === 'approved' && $a->score)
+                        <span class="font-bold text-emerald-600 text-xs flex-shrink-0">+{{ $a->score }} pts</span>
+                    @endif
+                </div>
+
+                <div class="pt-1 flex items-center justify-end gap-3 text-xs font-medium">
+                    @if($a->status === 'pending' && ! $a->participation_id)
+                        <a href="{{ route('achievements.edit', $a) }}" class="text-blue-600 hover:text-blue-700">Edit</a>
+                    @endif
+                    <a href="{{ route('achievements.show', $a) }}" class="text-violet-600 hover:text-violet-700">View Details &rarr;</a>
+                </div>
+            </div>
+            @endforeach
         </div>
         @else
         <div class="text-center py-16 text-slate-400">

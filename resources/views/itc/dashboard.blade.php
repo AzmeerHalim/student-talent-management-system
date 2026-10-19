@@ -12,34 +12,34 @@
 @endphp
 
 <div class="max-w-7xl mx-auto space-y-6">
-    <div class="flex justify-between items-center">
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">ITC Admin Dashboard</h2>
-            <p class="text-sm text-slate-500">Welcome back, {{ auth()->user()->name }} — manage activities and student talent clusters.</p>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800">ITC Admin Dashboard</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Welcome back, {{ auth()->user()->name }} — manage activities and student talent clusters.</p>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600"><i data-lucide="calendar" class="w-6 h-6"></i></div>
-            <div><p class="text-2xl font-bold text-slate-800">{{ $totalActivities }}</p><p class="text-xs text-slate-500">Total Activities</p></div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0"><i data-lucide="calendar" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+            <div class="min-w-0"><p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalActivities }}</p><p class="text-[11px] sm:text-xs text-slate-500">Activities</p></div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600"><i data-lucide="check-circle" class="w-6 h-6"></i></div>
-            <div><p class="text-2xl font-bold text-slate-800">{{ $openActivities }}</p><p class="text-xs text-slate-500">Open for Registration</p></div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0"><i data-lucide="check-circle" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+            <div class="min-w-0"><p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $openActivities }}</p><p class="text-[11px] sm:text-xs text-slate-500">Open</p></div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600"><i data-lucide="layers" class="w-6 h-6"></i></div>
-            <div><p class="text-2xl font-bold text-slate-800">{{ $totalClusters }}</p><p class="text-xs text-slate-500">Talent Clusters</p></div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 flex-shrink-0"><i data-lucide="layers" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+            <div class="min-w-0"><p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalClusters }}</p><p class="text-[11px] sm:text-xs text-slate-500">Talent Clusters</p></div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600"><i data-lucide="users" class="w-6 h-6"></i></div>
-            <div><p class="text-2xl font-bold text-slate-800">{{ $totalParticipations }}</p><p class="text-xs text-slate-500">Total Participations</p></div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0"><i data-lucide="users" class="w-5 h-5 sm:w-6 sm:h-6"></i></div>
+            <div class="min-w-0"><p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalParticipations }}</p><p class="text-[11px] sm:text-xs text-slate-500">Participations</p></div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-sm font-semibold text-slate-800">Upcoming Activities</h3>
                 <a href="{{ route('itc.activities.index') }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">Manage All</a>

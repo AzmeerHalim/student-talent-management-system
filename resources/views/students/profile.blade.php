@@ -50,46 +50,46 @@
     </div>
 
     {{-- =================== STATS =================== --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-white shadow">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg gradient-primary flex items-center justify-center text-white shadow flex-shrink-0">
                 <i data-lucide="trophy" class="w-5 h-5"></i>
             </div>
-            <div>
-                <p class="text-2xl font-bold text-slate-800">{{ $totalScore }}</p>
-                <p class="text-xs text-slate-500">Total Points</p>
+            <div class="min-w-0">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalScore }}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">Total Points</p>
             </div>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Approved</p>
-            <p class="text-2xl font-bold text-emerald-600">{{ $approvedCount }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Approved</p>
+            <p class="text-xl sm:text-2xl font-bold text-emerald-600">{{ $approvedCount }}</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Pending</p>
-            <p class="text-2xl font-bold text-amber-600">{{ $pendingCount }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Pending</p>
+            <p class="text-xl sm:text-2xl font-bold text-amber-600">{{ $pendingCount }}</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Verified Participations</p>
-            <p class="text-2xl font-bold text-blue-600">{{ $verifiedParticipationsCount }}</p>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Participations</p>
+            <p class="text-xl sm:text-2xl font-bold text-blue-600">{{ $verifiedParticipationsCount }}</p>
         </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Leaderboard Rank</p>
-            <p class="text-2xl font-bold text-violet-600">{{ $rank ? '#'.$rank : '—' }}</p>
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+            <p class="text-[11px] sm:text-xs text-slate-500">Leaderboard Rank</p>
+            <p class="text-xl sm:text-2xl font-bold text-violet-600">{{ $rank ? '#'.$rank : '—' }}</p>
         </div>
     </div>
 
     {{-- =================== PROFILE CARD =================== --}}
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <div class="flex flex-col sm:flex-row gap-6 items-center sm:items-start">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center sm:items-start">
             <div class="flex-shrink-0">
-                <div class="w-28 h-28 rounded-full gradient-primary flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+                <div class="w-20 h-20 sm:w-28 sm:h-28 rounded-full gradient-primary flex items-center justify-center text-white text-2xl sm:text-3xl font-bold shadow-lg">
                     {{ strtoupper(substr($user->name, 0, 1)) }}
                 </div>
             </div>
-            <div class="flex-1 text-center sm:text-left">
-                <h2 class="text-2xl font-bold text-slate-800">{{ $user->name }}</h2>
-                <p class="text-sm text-slate-500 mt-0.5">@ {{ $user->email }}</p>
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+            <div class="flex-1 text-center sm:text-left min-w-0">
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800">{{ $user->name }}</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">@ {{ $user->email }}</p>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mt-3">
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">
                         <i data-lucide="hash" class="w-3 h-3"></i> {{ $student->matric_no }}
                     </span>
