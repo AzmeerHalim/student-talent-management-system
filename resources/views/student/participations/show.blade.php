@@ -15,16 +15,15 @@
         <div class="grid grid-cols-2 gap-4 text-sm">
             <div><p class="text-slate-500">Role</p><p class="font-medium text-slate-800">{{ $participation->participation_role ?? '—' }}</p></div>
             <div><p class="text-slate-500">Lecturer</p><p class="font-medium text-slate-800">{{ $participation->accompanyingLecturer?->lecturer_name ?? '—' }}</p></div>
-            <div><p class="text-slate-500">Status</p>
-                <p class="font-medium">
-                    @if($participation->participation_status === 'verified') <span class="text-emerald-600">Verified</span>
-                    @elseif($participation->participation_status === 'pending') <span class="text-amber-600">Pending</span>
-                    @else <span class="text-red-600">Rejected</span>
-                    @endif
-                </p>
+            <div><p class="mb-1 text-slate-500">Status</p>
+                <x-review-stage :stage="$participation->reviewStage()" />
             </div>
-            <div><p class="text-slate-500">Verified At</p><p class="font-medium text-slate-800">{{ $participation->verified_at?->format('d M Y H:i') ?? '—' }}</p></div>
+            <div><p class="text-slate-500">Approved At</p><p class="font-medium text-slate-800">{{ $participation->verified_at?->format('d M Y H:i') ?? '—' }}</p></div>
         </div>
+
+        @if($participation->reviewStage() === 'Awaiting Proof')
+            <p class="mt-4 text-sm text-slate-600">Upload a certificate or event photo after attending to send this participation for lecturer review.</p>
+        @endif
 
         @if($participation->verification_notes)
         <div class="mt-4 p-3 bg-slate-50 rounded-lg text-sm">
@@ -33,17 +32,17 @@
         </div>
         @endif
 
-        @if($participation->rejection_reason)
+        @if($participation->participation_status === 'rejected' && $participation->rejection_reason)
         <div class="mt-4 p-3 bg-red-50 rounded-lg text-sm">
-            <p class="text-xs text-red-500 mb-1">Rejection Reason</p>
-            <p class="text-red-700">{{ $participation->rejection_reason }}</p>
+            <p class="mb-1 font-semibold text-red-700">Correction requested by {{ $participation->coordinator_status === 'rejected' ? 'the coordinator' : 'the lecturer' }}</p>
+            <p class="whitespace-pre-line text-red-700">{{ $participation->rejection_reason }}</p>
         </div>
         @endif
 
-        <div class="mt-4 flex gap-3">
+        <div class="mt-4 flex flex-wrap gap-3">
             @if(in_array($participation->participation_status, ['pending', 'rejected']))
-                <a href="{{ route('student.participations.edit', $participation) }}" class="px-4 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 flex items-center gap-1">
-                    <i data-lucide="upload" class="w-4 h-4"></i> Upload Proof
+                <a href="{{ route('student.participations.edit', $participation) }}" class="flex items-center gap-1 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700">
+                    <i data-lucide="upload" class="w-4 h-4"></i> {{ $participation->proofActionLabel() }}
                 </a>
             @endif
             @if($participation->certificate_path)
@@ -55,6 +54,27 @@
                 <a href="{{ asset('storage/'.$participation->event_photo_path) }}" target="_blank" class="text-sm text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1">
                     <i data-lucide="image" class="w-4 h-4"></i> View Event Photo
                 </a>
+            @endif
+        </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+            <h3 class="font-semibold text-slate-800">Lecturer Review</h3>
+            @if($participation->lecturer_reviewed_at)
+                <p class="mt-2 text-slate-600">{{ $participation->lecturerReviewer?->name ?? 'Lecturer' }} · {{ $participation->lecturer_reviewed_at->format('d M Y H:i') }}</p>
+                @if($participation->lecturer_notes && $participation->lecturer_status !== 'rejected')
+                    <p class="mt-2 whitespace-pre-line text-slate-600">{{ $participation->lecturer_notes }}</p>
+                @endif
+            @else
+                <p class="mt-2 text-slate-500">{{ $participation->hasEvidence() ? 'Awaiting lecturer review.' : 'Review starts after you upload proof.' }}</p>
+            @endif
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+            <h3 class="font-semibold text-slate-800">Coordinator Approval</h3>
+            @if($participation->coordinator_reviewed_at)
+                <p class="mt-2 text-slate-600">{{ $participation->coordinatorReviewer?->name ?? 'Coordinator' }} · {{ $participation->coordinator_reviewed_at->format('d M Y H:i') }}</p>
+            @else
+                <p class="mt-2 text-slate-500">{{ $participation->lecturer_status === 'verified' ? 'Awaiting the final decision.' : 'The coordinator reviews after lecturer verification.' }}</p>
             @endif
         </div>
     </div>

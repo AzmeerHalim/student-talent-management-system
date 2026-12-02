@@ -149,17 +149,20 @@
                     <label class="block text-sm font-medium text-slate-700 mb-1.5">Select the accompanying lecturer who can verify this submission</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="user-check" class="w-4 h-4"></i></span>
-                        <select name="accompanying_id"
+                        <select name="accompanying_id" required
                             class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('accompanying_id') border-red-300 @enderror">
                             <option value="">-- Select lecturer --</option>
-                            @foreach(($lecturers ?? \App\Models\AccompanyingLecturer::where('is_active', true)->orderBy('lecturer_name')->get()) as $lecturer)
+                            @foreach($lecturers as $lecturer)
                                 <option value="{{ $lecturer->id }}" {{ (string) old('accompanying_id') === (string) $lecturer->id ? 'selected' : '' }}>
                                     {{ $lecturer->lecturer_name }} ({{ $lecturer->user?->email ?? $lecturer->lecturer_email }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                    <p class="mt-1 text-xs text-slate-400">Stage 1 of approval — the selected lecturer must verify before the talent coordinator's final sign-off.</p>
+                    <p class="mt-1 text-xs text-slate-500">The lecturer verifies your evidence before the coordinator gives final approval.</p>
+                    @if($lecturers->isEmpty())
+                        <p class="mt-1 text-xs text-slate-500">No lecturer is available. Contact your talent coordinator.</p>
+                    @endif
                     @error('accompanying_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                 </div>
             </section>
@@ -171,17 +174,17 @@
                 <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
                     <i data-lucide="file-check-2" class="w-4 h-4 text-violet-600"></i> Evidence
                 </h3>
-                <p class="text-xs text-slate-500 mb-4">Both uploads are recommended — the certificate proves the achievement; the event photo helps the lecturer verify.</p>
+                <p class="text-xs text-slate-500 mb-4">Upload at least one file. You can provide a certificate, an event photo, or both.</p>
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Certificate (recommended)</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Certificate</label>
                         <input type="file" name="certificate" accept=".pdf,.jpg,.jpeg,.png"
                             class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
                         <p class="mt-1 text-xs text-slate-400">PDF, JPG, PNG (max 5MB).</p>
                         @error('certificate') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Event Photo (optional)</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Event Photo</label>
                         <input type="file" name="event_photo" accept=".jpg,.jpeg,.png"
                             class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
                         <p class="mt-1 text-xs text-slate-400">JPG, PNG (max 5MB).</p>
@@ -190,11 +193,11 @@
                 </div>
             </section>
 
-            <div class="flex items-center justify-between pt-2">
-                <p class="text-xs text-slate-500">Status starts at <span class="font-semibold text-amber-600">Pending</span> until both stages approve.</p>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <p class="text-xs text-slate-500">Your submission goes to the selected lecturer first.</p>
                 <div class="flex gap-3">
                     <a href="{{ route('achievements.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">Cancel</a>
-                    <button type="submit" class="px-6 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md flex items-center gap-2">
+                    <button type="submit" @disabled($lecturers->isEmpty()) class="px-6 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md flex items-center gap-2 disabled:opacity-50">
                         <i data-lucide="send" class="w-4 h-4"></i> Submit Achievement
                     </button>
                 </div>

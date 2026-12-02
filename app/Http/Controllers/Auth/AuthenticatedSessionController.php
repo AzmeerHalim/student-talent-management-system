@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
@@ -22,16 +21,7 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        $role = auth()->user()->role;
-
-        return match ($role) {
-            UserRole::Coordinator => redirect()->route('coordinator.dashboard'),
-            UserRole::Lecturer => redirect()->route('lecturer.dashboard'),
-            UserRole::ItcAdmin => redirect()->route('itc.dashboard'),
-            UserRole::Committee => redirect()->route('committee.dashboard'),
-            UserRole::StudentAffairs => redirect()->route('affairs.dashboard'),
-            default => redirect()->route('student.dashboard'),
-        };
+        return redirect()->route($request->user()->role->dashboardRoute());
     }
 
     public function destroy(Request $request): RedirectResponse

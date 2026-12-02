@@ -30,14 +30,15 @@ class ActivityController extends Controller
     {
         $student = auth()->user()->studentProfile;
         $alreadyJoined = $student?->participations()->where('activity_id', $activity->id)->exists();
-        $deadlinePassed = $activity->registration_deadline && $activity->registration_deadline->isPast();
+        $activity->loadCount('participations');
+        $deadlinePassed = $activity->registration_deadline?->lt(today()) === true;
         $participantsCount = $activity->participantsCount();
         $spotsRemaining = $activity->spotsRemaining();
-        $isFull = $activity->isFull();
+        $registrationClosedReason = $activity->registrationClosedReason();
 
         return view('student.activities.show', compact(
             'activity', 'alreadyJoined', 'deadlinePassed',
-            'participantsCount', 'spotsRemaining', 'isFull'
+            'participantsCount', 'spotsRemaining', 'registrationClosedReason'
         ));
     }
 }

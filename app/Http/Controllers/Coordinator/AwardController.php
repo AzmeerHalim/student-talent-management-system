@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Coordinator;
 use App\Http\Controllers\Controller;
 use App\Models\StudentAward;
 use App\Models\StudentProfile;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AwardController extends Controller
 {
@@ -28,7 +30,7 @@ class AwardController extends Controller
         return view('coordinator.awards.create', compact('students'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, NotificationService $notifications)
     {
         $data = $request->validate([
             'student_id' => ['required', 'exists:student_profiles,id'],
@@ -40,7 +42,19 @@ class AwardController extends Controller
 
         $data['recommended_by'] = auth()->id();
 
-        StudentAward::create($data);
+        DB::transaction(function () use ($data, $notifications) {
+            $award = StudentAward::create($data);
+            $recipient = $award->student?->user;
+
+            if ($recipient?->isStudent()) {
+                $notifications->send(
+                    $recipient->id,
+                    "You received the award \"{$award->award_name}\".",
+                    'student_award',
+                    route('student.awards.index')
+                );
+            }
+        });
 
         return redirect()->route('coordinator.awards.index')
             ->with('success', 'Award recorded.');

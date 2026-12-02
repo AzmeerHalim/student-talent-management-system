@@ -2,19 +2,43 @@
 
 namespace App\Services;
 
+use App\Mail\ActivityInvitationMail;
+use App\Mail\GeneralNotificationMail;
+use App\Models\Activity;
 use App\Models\Notification;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class NotificationService
 {
     public function send(int $userId, string $message, string $type = 'general', ?string $link = null): Notification
     {
-        return Notification::create([
+        $notification = Notification::create([
             'user_id' => $userId,
             'notification_message' => $message,
             'type' => $type,
             'link' => $link,
             'notification_date' => now(),
         ]);
+
+        // If staff direct message, send email notification as well
+        if ($type === 'staff_notification') {
+            $user = User::find($userId);
+            if ($user && ! empty($user->email)) {
+                $this->safeSendMail($user->email, new GeneralNotificationMail(
+                    $user,
+                    'Staff Notification: Activity & Talent Alert',
+                    $message,
+                    $link,
+                    'View in TalentSys'
+                ));
+            }
+        }
+
+        return $notification;
     }
 
     public function achievementApproved(int $userId, string $title): void
@@ -59,13 +83,36 @@ class NotificationService
         );
     }
 
-    public function activityInvitation(int $userId, string $activityName, string $activityUrl): void
+    public function activityInvitation(User $user, Activity $activity): bool
     {
-        $this->send(
-            $userId,
-            "You may be interested in \"{$activityName}\" — your talent matches this activity!",
-            'activity_invitation',
-            $activityUrl
-        );
+        $activityUrl = route('student.activities.show', $activity);
+        $title = Str::limit($activity->activity_name, 180);
+        $notification = $activity->invitations()->firstOrCreate([
+            'user_id' => $user->id,
+        ], [
+            'notification_message' => "Your talents match \"{$title}\". View the activity to register.",
+            'type' => 'activity_invitation',
+            'link' => $activityUrl,
+            'notification_date' => now(),
+        ]);
+
+        if ($notification->wasRecentlyCreated && filled($user->email)) {
+            DB::afterCommit(fn () => $this->safeSendMail($user->email, new ActivityInvitationMail(
+                $user,
+                $activity,
+                $activityUrl
+            )));
+        }
+
+        return $notification->wasRecentlyCreated;
+    }
+
+    private function safeSendMail(string $recipientEmail, $mailable): void
+    {
+        try {
+            Mail::to($recipientEmail)->send($mailable);
+        } catch (\Throwable $e) {
+            Log::warning("[TalentSys Mail] Failed sending email to {$recipientEmail}: {$e->getMessage()}");
+        }
     }
 }

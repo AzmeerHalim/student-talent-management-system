@@ -32,9 +32,11 @@ Homestead.yaml
 Thumbs.db
 
 # Scratch and debug files
+*.sql
 debug_*
 check_*
 test_*
 verify_*
 server_*
 srv2_*
+

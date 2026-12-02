@@ -149,18 +149,12 @@
                             @endif
                         </td>
                         <td class="py-3 px-4">
-                            @if($a->status === 'approved')
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i data-lucide="check" class="w-3 h-3"></i> Approved</span>
-                            @elseif($a->status === 'pending')
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><i data-lucide="clock" class="w-3 h-3"></i> Pending</span>
-                            @else
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"><i data-lucide="x" class="w-3 h-3"></i> Rejected</span>
-                            @endif
+                            <x-review-stage :stage="$a->reviewStage()" />
                         </td>
                         <td class="py-3 px-4">
                             <a href="{{ route('achievements.show', $a) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">View</a>
-                            @if($a->status === 'pending' && ! $a->participation_id)
-                                <a href="{{ route('achievements.edit', $a) }}" class="ml-2 text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</a>
+                            @if($a->isSelfSubmitted() && $a->status !== 'approved')
+                                <a href="{{ route('achievements.edit', $a) }}" class="ml-2 text-xs text-violet-600 hover:text-violet-700 font-medium">{{ $a->status === 'rejected' ? 'Resubmit' : ($a->hasEvidence() ? 'Edit' : 'Upload Proof') }}</a>
                             @endif
                         </td>
                     </tr>
@@ -178,19 +172,7 @@
                         <p class="font-semibold text-slate-800 text-sm leading-snug">{{ $a->title }}</p>
                         <p class="text-xs text-slate-400 mt-0.5">{{ ucfirst($a->level ?? '—') }}@if($a->event_name) · {{ $a->event_name }}@endif</p>
                     </div>
-                    @if($a->status === 'approved')
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700 flex-shrink-0">
-                            <i data-lucide="check" class="w-3 h-3"></i> Approved
-                        </span>
-                    @elseif($a->status === 'pending')
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700 flex-shrink-0">
-                            <i data-lucide="clock" class="w-3 h-3"></i> Pending
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700 flex-shrink-0">
-                            <i data-lucide="x" class="w-3 h-3"></i> Rejected
-                        </span>
-                    @endif
+                    <x-review-stage :stage="$a->reviewStage()" class="shrink-0" />
                 </div>
 
                 <div class="flex items-center justify-between text-xs text-slate-500">
@@ -212,8 +194,8 @@
                 </div>
 
                 <div class="pt-1 flex items-center justify-end gap-3 text-xs font-medium">
-                    @if($a->status === 'pending' && ! $a->participation_id)
-                        <a href="{{ route('achievements.edit', $a) }}" class="text-blue-600 hover:text-blue-700">Edit</a>
+                    @if($a->isSelfSubmitted() && $a->status !== 'approved')
+                        <a href="{{ route('achievements.edit', $a) }}" class="text-violet-600 hover:text-violet-700">{{ $a->status === 'rejected' ? 'Resubmit' : ($a->hasEvidence() ? 'Edit' : 'Upload Proof') }}</a>
                     @endif
                     <a href="{{ route('achievements.show', $a) }}" class="text-violet-600 hover:text-violet-700">View Details &rarr;</a>
                 </div>

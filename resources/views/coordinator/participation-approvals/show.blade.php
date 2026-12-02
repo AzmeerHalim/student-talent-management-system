@@ -9,13 +9,13 @@
     </a>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <div class="flex justify-between items-start mb-4">
+        <div class="flex flex-wrap justify-between items-start gap-2 mb-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-800">{{ $participation->activity->activity_name }}</h2>
                 <p class="text-sm text-slate-500">{{ $participation->activity->activity_date->format('d M Y') }} · {{ $participation->activity->location }}</p>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
-                <i data-lucide="clock" class="w-3 h-3 inline"></i> Awaiting final approval
+            <span @class(['px-2.5 py-0.5 rounded-full text-xs font-medium', 'bg-emerald-100 text-emerald-700' => $participation->coordinator_status === 'approved', 'bg-red-100 text-red-700' => $participation->lecturer_status === 'rejected' || $participation->coordinator_status === 'rejected', 'bg-amber-100 text-amber-700' => $participation->lecturer_status !== 'rejected' && $participation->coordinator_status === 'pending'])>
+                <i data-lucide="clock" class="w-3 h-3 inline"></i> {{ $canReview ? 'Awaiting final approval' : $participation->reviewStage() }}
             </span>
         </div>
 
@@ -28,12 +28,12 @@
 
         <div class="mt-4 flex gap-3">
             @if($participation->certificate_path)
-                <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> Certificate
                 </a>
             @endif
             @if($participation->event_photo_path)
-                <a href="{{ asset('storage/'.$participation->event_photo_path) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                <a href="{{ asset('storage/'.$participation->event_photo_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="image" class="w-4 h-4"></i> Event Photo
                 </a>
             @endif
@@ -56,13 +56,38 @@
         @endif
     </div>
 
+    @if($participation->lecturerReassignments->isNotEmpty())
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+            @include('admin.approvals-reassignments', ['reassignments' => $participation->lecturerReassignments])
+        </div>
+    @endif
+
+    @if(in_array($participation->coordinator_status, ['approved', 'rejected']))
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <h3 class="text-sm font-semibold text-slate-800">Final Coordinator Decision</h3>
+            <p class="mt-1 text-sm text-slate-600">
+                {{ ucfirst($participation->coordinator_status) }} by {{ $participation->coordinatorReviewer?->name ?? 'Coordinator' }}
+                · {{ $participation->coordinator_reviewed_at?->format('d M Y H:i') ?? 'Date unavailable' }}
+            </p>
+            @if($participation->coordinator_notes)
+                <p class="mt-1 break-words whitespace-pre-line text-sm text-slate-600">{{ $participation->coordinator_notes }}</p>
+            @endif
+        </div>
+    @endif
+
+    @if($canReview)
+    @if($errors->any())
+        <div role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <form method="POST" action="{{ route('coordinator.participation-approvals.approve', $participation) }}" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
             @csrf
             <h3 class="text-sm font-semibold text-emerald-700">Final Approval</h3>
+            <p class="text-sm text-slate-600">Approval awards {{ $participation->approvalScore() }} merit points.</p>
             <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">Coordinator notes (optional)</label>
-                <textarea name="coordinator_notes" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none">{{ old('coordinator_notes') }}</textarea>
+                <label for="approve-notes" class="block text-xs font-medium text-slate-700 mb-1">Coordinator notes (optional)</label>
+                <textarea id="approve-notes" name="coordinator_notes" maxlength="1000" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none">{{ old('coordinator_notes') }}</textarea>
             </div>
             <button type="submit" class="w-full px-4 py-2 bg-emerald-500 text-white text-sm font-medium rounded-lg hover:bg-emerald-600 transition">Approve</button>
         </form>
@@ -71,11 +96,12 @@
             @csrf
             <h3 class="text-sm font-semibold text-red-700">Reject</h3>
             <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">Reason <span class="text-red-500">*</span></label>
-                <textarea name="coordinator_notes" rows="2" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none resize-none">{{ old('coordinator_notes') }}</textarea>
+                <label for="reject-reason" class="block text-xs font-medium text-slate-700 mb-1">Reason <span class="text-red-500">*</span></label>
+                <textarea id="reject-reason" name="coordinator_notes" maxlength="1000" rows="2" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none resize-none">{{ old('coordinator_notes') }}</textarea>
             </div>
             <button type="submit" onclick="return confirm('Reject this participation?')" class="w-full px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 transition">Reject</button>
         </form>
     </div>
+    @endif
 </div>
 @endsection

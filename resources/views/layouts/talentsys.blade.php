@@ -23,7 +23,6 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer>
         document.addEventListener('DOMContentLoaded', function () {
@@ -37,6 +36,16 @@
     $currentUser = auth()->user();
     $currentRole = $currentUser?->role;
     $unreadNotifications = $currentUser?->unreadNotificationsCount() ?? 0;
+    $studentActivitiesActive = request()->routeIs('student.activities.*', 'student.participations.*');
+
+    $coordinatorApprovalsActive = request()->routeIs(
+        'coordinator.approvals*',
+        'coordinator.achievements.history',
+        'coordinator.participation-approvals.*',
+        'admin.approvals*',
+        'admin.achievements.history',
+        'admin.participation-approvals.*'
+    );
 
     // Badges calculation for current user role
     $coordinatorAchPending = 0;
@@ -45,15 +54,16 @@
     $lecturerAchPending = 0;
 
     if ($currentRole === \App\Enums\UserRole::Coordinator) {
-        $coordinatorAchPending = \App\Models\Achievement::where('status', 'pending')->count();
-        $coordinatorPartPending = \App\Models\Participation::where('lecturer_status', 'verified')->where('coordinator_status', 'pending')->count();
+        $coordinatorAchPending = \App\Models\Achievement::awaitingCoordinatorReview()->count();
+        $coordinatorPartPending = \App\Models\Participation::awaitingCoordinatorReview()->count();
     } elseif ($currentRole === \App\Enums\UserRole::Lecturer) {
-        $lecturerProfileId = $currentUser->accompanyingLecturer?->id;
-        if ($lecturerProfileId) {
-            $lecturerPartPending = \App\Models\Participation::where('accompanying_id', $lecturerProfileId)->where('lecturer_status', 'pending')->count();
-            $lecturerAchPending = \App\Models\Achievement::whereNull('participation_id')->whereNotNull('accompanying_id')->where('accompanying_id', $lecturerProfileId)->where('lecturer_status', 'pending')->count();
+        $lecturerProfile = $currentUser->accompanyingLecturer;
+        if ($lecturerProfile?->is_active) {
+            $lecturerPartPending = \App\Models\Participation::awaitingLecturerReview()->where('accompanying_id', $lecturerProfile->id)->count();
+            $lecturerAchPending = \App\Models\Achievement::awaitingLecturerReview()->where('accompanying_id', $lecturerProfile->id)->count();
         }
     }
+
 @endphp
 
 <div x-data="{
@@ -137,14 +147,14 @@
         <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
             @if($currentRole === \App\Enums\UserRole::Coordinator)
                 <x-nav-link-talentsys href="{{ route('coordinator.dashboard') }}" active="{{ request()->routeIs('coordinator.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-nav-link-talentsys href="{{ route('coordinator.approvals') }}" active="{{ request()->routeIs('coordinator.approvals*') }}" icon="check-circle" label="Approvals" />
+                <x-nav-link-talentsys href="{{ route('coordinator.approvals') }}" active="{{ $coordinatorApprovalsActive }}" icon="check-circle" label="Approvals" />
                 <x-nav-link-talentsys href="{{ route('coordinator.students') }}" active="{{ request()->routeIs('coordinator.students*') }}" icon="users" label="Students" />
                 <x-nav-link-talentsys href="{{ route('coordinator.users.index') }}" active="{{ request()->routeIs('coordinator.users*') }}" icon="user-cog" label="Users" />
                 <x-nav-link-talentsys href="{{ route('coordinator.categories') }}" active="{{ request()->routeIs('coordinator.categories') }}" icon="folder-tree" label="Categories" />
                 <x-nav-link-talentsys href="{{ route('coordinator.awards.index') }}" active="{{ request()->routeIs('coordinator.awards*') }}" icon="award" label="Awards" />
                 <x-nav-link-talentsys href="{{ route('coordinator.reports') }}" active="{{ request()->routeIs('coordinator.reports') }}" icon="bar-chart-3" label="Reports" />
                 <x-nav-link-talentsys href="{{ route('coordinator.announcements.index') }}" active="{{ request()->routeIs('coordinator.announcements*') }}" icon="megaphone" label="Announcements" />
-                <x-nav-link-talentsys href="{{ route('coordinator.settings') }}" active="{{ request()->routeIs('coordinator.settings') }}" icon="settings" label="Settings" />
+                <x-nav-link-talentsys href="{{ route('coordinator.settings') }}" active="{{ request()->routeIs('coordinator.settings') }}" icon="settings" label="Account Settings" />
             @elseif($currentRole === \App\Enums\UserRole::Lecturer)
                 <x-nav-link-talentsys href="{{ route('lecturer.dashboard') }}" active="{{ request()->routeIs('lecturer.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
                 <x-nav-link-talentsys href="{{ route('lecturer.verifications.index') }}" active="{{ request()->routeIs('lecturer.verifications.index') }}" icon="clipboard-check" label="Participations" />
@@ -155,25 +165,11 @@
                 <x-nav-link-talentsys href="{{ route('itc.activities.index') }}" active="{{ request()->routeIs('itc.activities*') }}" icon="calendar" label="Activities" />
                 <x-nav-link-talentsys href="{{ route('itc.clusters.index') }}" active="{{ request()->routeIs('itc.clusters*') }}" icon="layers" label="Clusters" />
                 <x-nav-link-talentsys href="{{ route('itc.talent-search') }}" active="{{ request()->routeIs('itc.talent-search') }}" icon="search" label="Talent Search" />
-            @elseif($currentRole === \App\Enums\UserRole::Committee)
-                <x-nav-link-talentsys href="{{ route('committee.dashboard') }}" active="{{ request()->routeIs('committee.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-nav-link-talentsys href="{{ route('committee.search') }}" active="{{ request()->routeIs('committee.search') }}" icon="search" label="Search Talents" />
-                <x-nav-link-talentsys href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Leaderboard" />
-                <x-nav-link-talentsys href="{{ route('management.reports.achievements') }}" active="{{ request()->routeIs('management.reports.*') }}" icon="bar-chart-3" label="Reports" />
-            @elseif($currentRole === \App\Enums\UserRole::StudentAffairs)
-                <x-nav-link-talentsys href="{{ route('affairs.dashboard') }}" active="{{ request()->routeIs('affairs.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-nav-link-talentsys href="{{ route('management.reports.achievements') }}" active="{{ request()->routeIs('management.reports.achievements') }}" icon="trophy" label="Achievements" />
-                <x-nav-link-talentsys href="{{ route('management.reports.students') }}" active="{{ request()->routeIs('management.reports.students') }}" icon="users" label="Students" />
-                <x-nav-link-talentsys href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Leaderboard" />
             @else
                 <x-nav-link-talentsys href="{{ route('student.dashboard') }}" active="{{ request()->routeIs('student.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-nav-link-talentsys href="{{ route('student.activities.index') }}" active="{{ request()->routeIs('student.activities*') }}" icon="calendar" label="Activities" />
-                <x-nav-link-talentsys href="{{ route('student.participations.index') }}" active="{{ request()->routeIs('student.participations*') }}" icon="clipboard-list" label="Participations" />
+                <x-nav-link-talentsys href="{{ route('student.activities.index') }}" :active="$studentActivitiesActive" icon="calendar" label="Activities" />
                 <x-nav-link-talentsys href="{{ route('achievements.index') }}" active="{{ request()->routeIs('achievements.*') }}" icon="trophy" label="My Achievements" />
                 <x-nav-link-talentsys href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Leaderboard" />
-                <x-nav-link-talentsys href="{{ route('profile') }}" active="{{ request()->routeIs('profile') }}" icon="user" label="My Profile" />
-                <x-nav-link-talentsys href="{{ route('history') }}" active="{{ request()->routeIs('history') }}" icon="history" label="History" />
-                <x-nav-link-talentsys href="{{ route('student.announcements.index') }}" active="{{ request()->routeIs('student.announcements*') }}" icon="megaphone" label="Announcements" />
             @endif
         </nav>
 
@@ -324,17 +320,9 @@
                         @elseif($currentRole === \App\Enums\UserRole::Coordinator)
                         <a href="{{ route('coordinator.settings') }}"
                             class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-                            <i data-lucide="settings" class="w-4 h-4"></i> Settings
+                            <i data-lucide="settings" class="w-4 h-4"></i> Account Settings
                         </a>
                         @endif
-
-                        <!-- Install PWA option in user menu -->
-                        <button x-show="pwaInstallPrompt"
-                            @click="installPwa(); profileOpen = false"
-                            type="button"
-                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-indigo-600 hover:bg-indigo-50 font-medium transition text-left">
-                            <i data-lucide="download" class="w-4 h-4"></i> Install Mobile App
-                        </button>
 
                         <div class="border-t border-slate-100 mt-1 pt-1">
                             <form method="POST" action="{{ route('logout') }}">
@@ -411,7 +399,7 @@
         <div class="flex items-center justify-around max-w-lg mx-auto">
             @if($currentRole === \App\Enums\UserRole::Coordinator)
                 <x-mobile-nav-item href="{{ route('coordinator.dashboard') }}" active="{{ request()->routeIs('coordinator.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-mobile-nav-item href="{{ route('coordinator.approvals') }}" active="{{ request()->routeIs('coordinator.approvals*') }}" icon="check-circle" label="Approvals" :badge="$coordinatorAchPending" />
+                <x-mobile-nav-item href="{{ route('coordinator.approvals') }}" active="{{ $coordinatorApprovalsActive }}" icon="check-circle" label="Approvals" :badge="$coordinatorAchPending + $coordinatorPartPending" />
                 <x-mobile-nav-item href="{{ route('coordinator.students') }}" active="{{ request()->routeIs('coordinator.students*') }}" icon="users" label="Students" />
                 <x-mobile-nav-item href="{{ route('coordinator.awards.index') }}" active="{{ request()->routeIs('coordinator.awards*') }}" icon="award" label="Awards" />
                 <button @click="mobileMoreOpen = true"
@@ -439,30 +427,10 @@
                     <i data-lucide="grid" class="w-5 h-5 stroke-[1.8]"></i>
                     <span class="text-[10px] mt-0.5 tracking-tight font-normal text-slate-500">More</span>
                 </button>
-            @elseif($currentRole === \App\Enums\UserRole::Committee)
-                <x-mobile-nav-item href="{{ route('committee.dashboard') }}" active="{{ request()->routeIs('committee.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-mobile-nav-item href="{{ route('committee.search') }}" active="{{ request()->routeIs('committee.search') }}" icon="search" label="Search" />
-                <x-mobile-nav-item href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Rank" />
-                <x-mobile-nav-item href="{{ route('management.reports.achievements') }}" active="{{ request()->routeIs('management.reports.*') }}" icon="bar-chart-3" label="Reports" />
-                <button @click="mobileMoreOpen = true"
-                    class="relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 min-h-[54px] tap-highlight-transparent text-slate-500 hover:text-slate-700 active:scale-95">
-                    <i data-lucide="grid" class="w-5 h-5 stroke-[1.8]"></i>
-                    <span class="text-[10px] mt-0.5 tracking-tight font-normal text-slate-500">More</span>
-                </button>
-            @elseif($currentRole === \App\Enums\UserRole::StudentAffairs)
-                <x-mobile-nav-item href="{{ route('affairs.dashboard') }}" active="{{ request()->routeIs('affairs.dashboard') }}" icon="layout-dashboard" label="Dashboard" />
-                <x-mobile-nav-item href="{{ route('management.reports.achievements') }}" active="{{ request()->routeIs('management.reports.achievements') }}" icon="trophy" label="Achievements" />
-                <x-mobile-nav-item href="{{ route('management.reports.students') }}" active="{{ request()->routeIs('management.reports.students') }}" icon="users" label="Students" />
-                <x-mobile-nav-item href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Rank" />
-                <button @click="mobileMoreOpen = true"
-                    class="relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 min-h-[54px] tap-highlight-transparent text-slate-500 hover:text-slate-700 active:scale-95">
-                    <i data-lucide="grid" class="w-5 h-5 stroke-[1.8]"></i>
-                    <span class="text-[10px] mt-0.5 tracking-tight font-normal text-slate-500">More</span>
-                </button>
             @else
                 <!-- STUDENT TABS -->
                 <x-mobile-nav-item href="{{ route('student.dashboard') }}" active="{{ request()->routeIs('student.dashboard') }}" icon="layout-dashboard" label="Home" />
-                <x-mobile-nav-item href="{{ route('student.activities.index') }}" active="{{ request()->routeIs('student.activities*') }}" icon="calendar" label="Activities" />
+                <x-mobile-nav-item href="{{ route('student.activities.index') }}" :active="$studentActivitiesActive" icon="calendar" label="Activities" />
                 <x-mobile-nav-item href="{{ route('achievements.index') }}" active="{{ request()->routeIs('achievements.*') }}" icon="trophy" label="Talents" />
                 <x-mobile-nav-item href="{{ route('leaderboard') }}" active="{{ request()->routeIs('leaderboard') }}" icon="medal" label="Rank" />
                 <button @click="mobileMoreOpen = true"
@@ -539,13 +507,11 @@
                     <x-mobile-sheet-link href="{{ route('coordinator.reports') }}" icon="bar-chart-3" label="Reports & Exports" />
                     <x-mobile-sheet-link href="{{ route('coordinator.announcements.index') }}" icon="megaphone" label="Announcements" />
                     <x-mobile-sheet-link href="{{ route('coordinator.participation-approvals.index') }}" icon="clipboard-check" label="Participation Approvals" :badge="$coordinatorPartPending" badgeColor="bg-amber-100 text-amber-700" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.settings') }}" icon="settings" label="System Settings" />
+                    <x-mobile-sheet-link href="{{ route('coordinator.settings') }}" icon="settings" label="Account Settings" />
                 @elseif($currentRole === \App\Enums\UserRole::Student)
                     <x-mobile-sheet-link href="{{ route('profile') }}" icon="user" label="My Profile" />
-                    <x-mobile-sheet-link href="{{ route('student.participations.index') }}" icon="clipboard-list" label="My Participations" />
                     <x-mobile-sheet-link href="{{ route('history') }}" icon="history" label="Activity History" />
                     <x-mobile-sheet-link href="{{ route('student.notifications.index') }}" icon="bell" label="Notifications" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
-                    <x-mobile-sheet-link href="{{ route('student.announcements.index') }}" icon="megaphone" label="Announcements" />
                 @else
                     <x-mobile-sheet-link href="{{ route('leaderboard') }}" icon="medal" label="Global Leaderboard" />
                 @endif

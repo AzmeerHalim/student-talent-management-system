@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRole;
-use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\Category;
@@ -20,7 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->seedCategories();
         $this->seedClusters();
         $this->seedDemoUsers();
-        $this->seedLecturers();
+        $this->call(AccompanyingLecturerSeeder::class);
         $this->seedStudentProfiles();
         $this->seedActivities();
         $this->seedAnnouncements();
@@ -72,8 +71,6 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Talent Coordinator', 'username' => 'coordinator', 'email' => 'coordinator@strms.test', 'role' => UserRole::Coordinator],
             ['name' => 'Accompanying Lecturer', 'username' => 'lecturer', 'email' => 'lecturer@strms.test', 'role' => UserRole::Lecturer],
             ['name' => 'ITC Admin', 'username' => 'itcadmin', 'email' => 'itcadmin@strms.test', 'role' => UserRole::ItcAdmin],
-            ['name' => 'Committee Member', 'username' => 'committee', 'email' => 'committee@strms.test', 'role' => UserRole::Committee],
-            ['name' => 'Student Affairs Officer', 'username' => 'affairs', 'email' => 'affairs@strms.test', 'role' => UserRole::StudentAffairs],
         ];
 
         foreach ($demoAccounts as $account) {
@@ -88,13 +85,6 @@ class DatabaseSeeder extends Seeder
                     'email_verified_at' => now(),
                 ]
             );
-        }
-    }
-
-    private function seedLecturers(): void
-    {
-        if (AccompanyingLecturer::count() === 0) {
-            AccompanyingLecturer::factory()->count(5)->create();
         }
     }
 
@@ -131,9 +121,11 @@ class DatabaseSeeder extends Seeder
         if (Activity::count() === 0) {
             $itcAdmin = User::where('email', 'itcadmin@strms.test')->first();
 
+            $lecturer = User::where('email', 'lecturer@strms.test')->first()?->accompanyingLecturer;
+
             Activity::factory()
                 ->count(10)
-                ->create(['created_by' => $itcAdmin?->id]);
+                ->create(['created_by' => $itcAdmin?->id, 'accompanying_id' => $lecturer?->id]);
         }
     }
 

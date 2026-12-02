@@ -8,7 +8,9 @@ use App\Models\Notification;
 use App\Models\Participation;
 use App\Models\StudentProfile;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
@@ -146,6 +148,7 @@ test('lecturer1 verifies the participation; coordinator stage stays pending and 
         'activity_id' => $this->activity->id,
         'participation_role' => 'Participant',
         'accompanying_id' => $this->lecturer1Profile->id,
+        'event_photo_path' => 'event_photos/attendance.jpg',
         'participation_status' => 'pending',
         'lecturer_status' => 'pending',
         'coordinator_status' => 'pending',
@@ -174,6 +177,7 @@ test('lecturer2 cannot see or verify lecturer1 participation (per-lecturer scopi
         'activity_id' => $this->activity->id,
         'participation_role' => 'Participant',
         'accompanying_id' => $this->lecturer1Profile->id,
+        'certificate_path' => 'certificates/attendance.pdf',
         'participation_status' => 'pending',
         'lecturer_status' => 'pending',
         'coordinator_status' => 'pending',
@@ -266,4 +270,130 @@ test('coordinator rejects a lecturer-verified participation with a reason and th
 test('non-coordinator cannot access the coordinator participation approval index', function () {
     $response = $this->actingAs($this->itcAdmin)->get(route('coordinator.participation-approvals.index'));
     $response->assertStatus(403);
+});
+
+test('lecturer can bulk verify participations in one action', function () {
+    $p1 = Participation::create([
+        'student_id' => $this->studentProfile->id,
+        'activity_id' => $this->activity->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'certificate_path' => 'certificates/batch-a.pdf',
+        'participation_status' => 'pending',
+        'lecturer_status' => 'pending',
+        'coordinator_status' => 'pending',
+    ]);
+    $p2 = Participation::create([
+        'student_id' => $this->studentProfile->id,
+        'activity_id' => $this->activity->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'event_photo_path' => 'event_photos/batch-b.jpg',
+        'participation_status' => 'pending',
+        'lecturer_status' => 'pending',
+        'coordinator_status' => 'pending',
+    ]);
+
+    $response = $this->actingAs($this->lecturer1)->post(route('lecturer.verifications.bulk-verify'), [
+        'ids' => [$p1->id, $p2->id],
+        'verification_notes' => 'Batch verified for attendance.',
+    ]);
+
+    $response->assertRedirect(route('lecturer.verifications.index'));
+    expect($p1->fresh()->lecturer_status)->toBe('verified')
+        ->and($p2->fresh()->lecturer_status)->toBe('verified');
+});
+
+test('lecturer can bulk reject participations with reason', function () {
+    $p = Participation::create([
+        'student_id' => $this->studentProfile->id,
+        'activity_id' => $this->activity->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'certificate_path' => 'certificates/batch-incomplete.pdf',
+        'participation_status' => 'pending',
+        'lecturer_status' => 'pending',
+        'coordinator_status' => 'pending',
+    ]);
+
+    $response = $this->actingAs($this->lecturer1)->post(route('lecturer.verifications.bulk-reject'), [
+        'ids' => [$p->id],
+        'rejection_reason' => 'Attendance list missing.',
+    ]);
+
+    $response->assertRedirect(route('lecturer.verifications.index'));
+    expect($p->fresh()->lecturer_status)->toBe('rejected')
+        ->and($p->fresh()->rejection_reason)->toBe('Attendance list missing.');
+});
+
+test('a participation without proof stays out of the lecturer queue and cannot be reviewed', function () {
+    $participation = Participation::create([
+        'student_id' => $this->studentProfile->id,
+        'activity_id' => $this->activity->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'participation_status' => 'pending',
+    ]);
+
+    $this->actingAs($this->studentUser)->get(route('student.participations.show', $participation))
+        ->assertOk()->assertSeeText('Awaiting Proof');
+    $this->put(route('student.participations.update', $participation))->assertSessionHasErrors('certificate');
+
+    $this->actingAs($this->lecturer1)->get(route('lecturer.verifications.index'))
+        ->assertOk()->assertDontSeeText($this->activity->activity_name);
+    $this->post(route('lecturer.verifications.verify', $participation))->assertForbidden();
+    $this->post(route('lecturer.verifications.reject', $participation), ['rejection_reason' => 'No proof'])->assertForbidden();
+    $this->post(route('lecturer.verifications.bulk-verify'), ['ids' => [$participation->id]])->assertRedirect();
+    $this->post(route('lecturer.verifications.bulk-reject'), ['ids' => [$participation->id], 'rejection_reason' => 'No proof'])->assertRedirect();
+
+    expect($participation->fresh()->lecturer_status)->toBe('pending');
+});
+
+test('replacing verified participation proof sends it back to the lecturer', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('certificates/original.pdf', '%PDF-1.4');
+
+    $participation = Participation::create([
+        'student_id' => $this->studentProfile->id,
+        'activity_id' => $this->activity->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'certificate_path' => 'certificates/original.pdf',
+        'participation_status' => 'pending',
+        'lecturer_status' => 'verified',
+        'coordinator_status' => 'pending',
+        'lecturer_reviewed_by' => $this->lecturer1->id,
+        'lecturer_reviewed_at' => now(),
+    ]);
+
+    $this->actingAs($this->studentUser)->put(route('student.participations.update', $participation), [
+        'certificate' => UploadedFile::fake()->createWithContent('updated.pdf', '%PDF-1.4 updated'),
+    ])->assertRedirect(route('student.participations.show', $participation));
+
+    $participation->refresh();
+    expect($participation->lecturer_status)->toBe('pending')
+        ->and($participation->coordinator_status)->toBe('pending')
+        ->and($participation->lecturer_reviewed_at)->toBeNull();
+    Storage::disk('public')->assertMissing('certificates/original.pdf');
+    Storage::disk('public')->assertExists($participation->certificate_path);
+});
+
+test('lecturer filters their ready participations by activity and sees legacy submission age', function () {
+    $olderActivity = $this->activity->replicate()->fill(['activity_name' => 'Legacy ready activity']);
+    $olderActivity->save();
+    $otherActivity = $this->activity->replicate()->fill(['activity_name' => 'Other lecturer activity']);
+    $otherActivity->save();
+
+    $fields = [
+        'student_id' => $this->studentProfile->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'certificate_path' => 'certificates/attendance.pdf',
+        'participation_status' => 'pending',
+    ];
+    $older = Participation::create(['activity_id' => $olderActivity->id] + $fields);
+    Participation::whereKey($older->id)->update(['created_at' => now()->subDays(5), 'updated_at' => null]);
+    Participation::create(['activity_id' => $this->activity->id] + $fields);
+    Participation::create(['activity_id' => $otherActivity->id, 'accompanying_id' => $this->lecturer2Profile->id] + $fields);
+
+    $this->actingAs($this->lecturer1)->get(route('lecturer.verifications.index'))
+        ->assertOk()->assertSeeText('5 days ago')->assertDontSeeText('Other lecturer activity');
+
+    $this->get(route('lecturer.verifications.index', ['activity' => $olderActivity->id]))->assertOk()
+        ->assertSeeTextInOrder(['Last updated', '5 days ago', $olderActivity->activity_name])
+        ->assertDontSee(route('lecturer.verifications.show', Participation::where('activity_id', $this->activity->id)->first()), false);
 });

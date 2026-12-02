@@ -14,6 +14,7 @@ class Notification extends Model
         'user_id',
         'notification_message',
         'type',
+        'invited_activity_id',
         'link',
         'notification_date',
         'read_at',

@@ -362,6 +362,8 @@ test('editing a pending self-submitted achievement resets both stages', function
         'title' => 'Resettable',
         'level' => 'national',
         'category_id' => $this->category->id,
+        'accompanying_id' => $this->lecturerProfile->id,
+        'certificate' => 'certificates/resettable.pdf',
         'status' => 'pending',
         'score' => 0,
         'lecturer_status' => 'pending',
@@ -380,6 +382,7 @@ test('editing a pending self-submitted achievement resets both stages', function
             'title' => 'Resettable renamed',
             'level' => 'national',
             'category_id' => $this->category->id,
+            'accompanying_id' => $this->lecturerProfile->id,
             'description' => 'updated',
         ]
     );
@@ -458,6 +461,7 @@ test('lecturer sees only self-submitted achievements assigned to them', function
         'level' => 'faculty',
         'category_id' => $this->category->id,
         'accompanying_id' => $this->lecturerProfile->id,
+        'certificate' => 'certificates/mine.pdf',
         'status' => 'pending',
         'score' => 0,
         'lecturer_status' => 'pending',
@@ -469,19 +473,32 @@ test('lecturer sees only self-submitted achievements assigned to them', function
         'level' => 'faculty',
         'category_id' => $this->category->id,
         'accompanying_id' => $otherLecturerProfile->id,
+        'event_photo_path' => 'event_photos/other.jpg',
         'status' => 'pending',
         'score' => 0,
         'lecturer_status' => 'pending',
         'coordinator_status' => 'pending',
+    ]);
+    $withoutProof = Achievement::create([
+        'student_id' => $this->studentProfile->id,
+        'title' => 'Assigned without proof',
+        'level' => 'faculty',
+        'category_id' => $this->category->id,
+        'accompanying_id' => $this->lecturerProfile->id,
+        'status' => 'pending',
     ]);
 
     $response = $this->actingAs($this->lecturer)->get(route('lecturer.achievement-verifications.index'));
     $response->assertStatus(200);
     $response->assertSee('Assigned to me');
     $response->assertDontSee('Assigned to other');
+    $response->assertDontSee('Assigned without proof');
 
     $response = $this->actingAs($this->lecturer)->get(route('lecturer.achievement-verifications.show', $theirs));
     $response->assertStatus(403);
+    $this->post(route('lecturer.achievement-verifications.verify', $withoutProof))->assertForbidden();
+    $this->post(route('lecturer.achievement-verifications.bulk-verify'), ['ids' => [$withoutProof->id]])->assertRedirect();
+    expect($withoutProof->fresh()->lecturer_status)->toBe('pending');
 });
 
 test('lecturer cannot verify achievement assigned to a different lecturer', function () {
@@ -512,6 +529,7 @@ test('lecturer cannot verify achievement assigned to a different lecturer', func
         'level' => 'faculty',
         'category_id' => $this->category->id,
         'accompanying_id' => $otherLecturerProfile->id,
+        'certificate' => 'certificates/other-b.pdf',
         'status' => 'pending',
         'score' => 0,
         'lecturer_status' => 'pending',
@@ -526,4 +544,79 @@ test('lecturer cannot verify achievement assigned to a different lecturer', func
     $response->assertStatus(403);
     $achievement->refresh();
     expect($achievement->lecturer_status)->toBe('pending');
+});
+
+test('an achievement requires proof and an active linked lecturer and a returned submission can be corrected', function () {
+    Storage::fake('public');
+
+    $details = [
+        'title' => 'Correctable Achievement',
+        'level' => 'faculty',
+        'category_id' => $this->category->id,
+        'accompanying_id' => $this->lecturerProfile->id,
+    ];
+
+    $this->actingAs($this->studentUser)->post(route('achievements.store'), $details)
+        ->assertSessionHasErrors('certificate');
+    $this->post(route('achievements.store'), ['level' => 'state'] + $details + [
+        'certificate' => UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 original'),
+    ])->assertSessionHasErrors('level');
+    $this->lecturerProfile->update(['is_active' => false]);
+    $this->post(route('achievements.store'), $details + [
+        'certificate' => UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 original'),
+    ])->assertSessionHasErrors('accompanying_id');
+    $this->lecturerProfile->update(['is_active' => true]);
+    $this->post(route('achievements.store'), $details + [
+        'certificate' => UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 original'),
+    ])->assertRedirect(route('achievements.index'));
+
+    $achievement = Achievement::where('title', $details['title'])->firstOrFail();
+    $this->actingAs($this->lecturer)->post(route('lecturer.achievement-verifications.reject', $achievement), [
+        'rejection_reason' => 'Please upload a clearer certificate.',
+    ])->assertRedirect();
+    $this->actingAs($this->studentUser)->get(route('achievements.show', $achievement))->assertOk()
+        ->assertSeeText('Needs Correction')->assertSeeText('Please upload a clearer certificate.')
+        ->assertSeeText('Resubmit Achievement');
+    $this->put(route('achievements.update', $achievement), $details + [
+        'certificate' => UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 replacement'),
+    ])->assertRedirect(route('achievements.index'));
+
+    $achievement->refresh();
+    expect($achievement->lecturer_status)->toBe('pending')
+        ->and($achievement->coordinator_status)->toBe('pending')
+        ->and($achievement->rejection_reason)->toBeNull();
+});
+
+test('deleting a pending self-submission removes both uploads and approved submissions keep their evidence', function () {
+    Storage::fake('public');
+
+    $details = [
+        'student_id' => $this->studentProfile->id,
+        'level' => 'faculty',
+        'category_id' => $this->category->id,
+        'accompanying_id' => $this->lecturerProfile->id,
+    ];
+
+    $pending = Achievement::create($details + [
+        'title' => 'Pending with evidence',
+        'status' => 'pending',
+        'certificate' => 'certificates/pending.pdf',
+        'event_photo_path' => 'event_photos/pending.jpg',
+    ]);
+    $approved = Achievement::create($details + [
+        'title' => 'Approved with evidence',
+        'status' => 'approved',
+        'certificate' => 'certificates/approved.pdf',
+    ]);
+
+    Storage::disk('public')->put($pending->certificate, 'certificate');
+    Storage::disk('public')->put($pending->event_photo_path, 'photo');
+    Storage::disk('public')->put($approved->certificate, 'certificate');
+
+    $this->actingAs($this->studentUser)->delete(route('achievements.destroy', $approved))->assertSessionHas('error');
+    $this->delete(route('achievements.destroy', $pending))->assertSessionHas('success');
+
+    expect($pending->fresh())->toBeNull()->and($approved->fresh())->not->toBeNull();
+    Storage::disk('public')->assertMissing([$pending->certificate, $pending->event_photo_path]);
+    Storage::disk('public')->assertExists($approved->certificate);
 });

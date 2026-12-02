@@ -1,6 +1,6 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Find Students')
+@section('title', 'Talent Search')
 
 @section('content')
 <div class="max-w-7xl mx-auto space-y-6" x-data="{ selected: [], selectAll: false, message: '' }">

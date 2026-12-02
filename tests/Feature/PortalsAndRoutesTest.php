@@ -80,27 +80,6 @@ beforeEach(function () {
         ]
     );
 
-    $this->committeeUser = User::updateOrCreate(
-        ['email' => 'test_committee@strms.test'],
-        [
-            'name' => 'Test Committee',
-            'username' => 'testcommittee',
-            'password' => Hash::make('password'),
-            'role' => UserRole::Committee,
-            'email_verified_at' => now(),
-        ]
-    );
-
-    $this->affairsUser = User::updateOrCreate(
-        ['email' => 'test_affairs@strms.test'],
-        [
-            'name' => 'Test Affairs',
-            'username' => 'testaffairs',
-            'password' => Hash::make('password'),
-            'role' => UserRole::StudentAffairs,
-            'email_verified_at' => now(),
-        ]
-    );
 });
 
 test('student can access student portal pages', function () {
@@ -138,36 +117,65 @@ test('itc admin can access itc portal pages', function () {
     $this->actingAs($this->itcAdminUser)->get(route('itc.dashboard'))->assertOk();
     $this->actingAs($this->itcAdminUser)->get(route('itc.activities.index'))->assertOk();
     $this->actingAs($this->itcAdminUser)->get(route('itc.clusters.index'))->assertOk();
-    $this->actingAs($this->itcAdminUser)->get(route('itc.talent-search'))->assertOk();
+    $this->actingAs($this->itcAdminUser)->get(route('itc.talent-search', ['q' => 'AI220001']))
+        ->assertOk()
+        ->assertSee('Find Students by Talent')
+        ->assertSee('Test Student');
 });
 
-test('committee member can access committee portal pages', function () {
-    $this->actingAs($this->committeeUser)->get(route('committee.dashboard'))->assertOk();
-    $this->actingAs($this->committeeUser)->get(route('committee.search'))->assertOk();
-    $this->actingAs($this->committeeUser)->get(route('leaderboard'))->assertOk();
+test('the retired portals are gone from the welcome page and routes', function () {
+    $this->get('/')->assertOk()->assertDontSee('Committee Login')->assertDontSee('HEPA Login');
+
+    $this->actingAs($this->coordinatorUser)->get('/committee/dashboard')->assertNotFound();
+    $this->get('/committee/search')->assertNotFound();
+    $this->get('/affairs/dashboard')->assertNotFound();
 });
 
-test('student affairs can access affairs portal pages', function () {
-    $this->actingAs($this->affairsUser)->get(route('affairs.dashboard'))->assertOk();
-    $this->actingAs($this->affairsUser)->get(route('leaderboard'))->assertOk();
+test('coordinator cannot create an account with a retired role', function (string $role) {
+    $this->actingAs($this->coordinatorUser)->postJson(route('coordinator.users.store'), [
+        'name' => 'New Staff Member',
+        'username' => 'newstaff',
+        'email' => 'newstaff@strms.test',
+        'password' => 'password',
+        'role' => $role,
+    ])->assertUnprocessable()->assertJsonValidationErrors('role');
+})->with(['committee', 'student_affairs']);
+
+test('coordinator reports link to both downloads in all three formats', function () {
+    $page = $this->actingAs($this->coordinatorUser)->get(route('coordinator.reports'))->assertOk();
+
+    foreach (['csv', 'pdf', 'xlsx'] as $format) {
+        $achievements = route('management.reports.achievements', ['status' => 'approved', 'format' => $format]);
+        $students = route('management.reports.students', ['format' => $format]);
+
+        $page->assertSee($achievements)->assertSee($students);
+        $this->get($achievements)->assertDownload("achievements-report.{$format}");
+        $this->get($students)->assertDownload("students-report.{$format}");
+    }
 });
 
-test('management and coordinator can export reports in csv, pdf and excel formats', function () {
-    // Achievements CSV and PDF
-    $csvResponse = $this->actingAs($this->affairsUser)->get(route('management.reports.achievements', ['format' => 'csv']));
-    $csvResponse->assertOk();
-    $csvResponse->assertHeader('Content-Disposition', 'attachment; filename="achievements-report.csv"');
+test('only coordinators may download faculty reports', function () {
+    foreach ([$this->studentUser, $this->lecturerUser, $this->itcAdminUser] as $user) {
+        $this->actingAs($user)->get(route('management.reports.achievements'))->assertForbidden();
+        $this->get(route('management.reports.students'))->assertForbidden();
+    }
+});
 
-    $pdfResponse = $this->actingAs($this->affairsUser)->get(route('management.reports.achievements', ['format' => 'pdf']));
-    $pdfResponse->assertOk();
+test('only itc admins and coordinators may notify selected students', function () {
+    $payload = [
+        'student_ids' => [$this->studentProfile->id],
+        'message' => 'Faculty activity invitation',
+    ];
 
-    // Students CSV and PDF
-    $studentCsv = $this->actingAs($this->affairsUser)->get(route('management.reports.students', ['format' => 'csv']));
-    $studentCsv->assertOk();
-    $studentCsv->assertHeader('Content-Disposition', 'attachment; filename="students-report.csv"');
+    foreach ([$this->studentUser, $this->lecturerUser] as $user) {
+        $this->actingAs($user)->post(route('notify.students'), $payload)->assertForbidden();
+    }
 
-    $studentPdf = $this->actingAs($this->affairsUser)->get(route('management.reports.students', ['format' => 'pdf']));
-    $studentPdf->assertOk();
+    foreach ([$this->itcAdminUser, $this->coordinatorUser] as $user) {
+        $this->actingAs($user)->post(route('notify.students'), $payload)->assertRedirect();
+    }
+
+    expect($this->studentUser->notifications()->where('type', 'staff_notification')->count())->toBe(2);
 });
 
 test('itc admin can create activity and invite matching students', function () {

@@ -5,15 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Category;
-use App\Services\MeritService;
+use App\Models\Participation;
+use App\Models\StudentProfile;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+use Throwable;
 
 class AchievementController extends Controller
 {
     public function __construct(
-        private MeritService $merit,
         private NotificationService $notifications
     ) {}
 
@@ -22,7 +27,7 @@ class AchievementController extends Controller
      */
     private function getStudent()
     {
-        $student = auth()->user()->student;
+        $student = auth()->user()->studentProfile;
 
         if (! $student) {
             abort(403, 'Access denied: Student profile not found');
@@ -91,7 +96,7 @@ class AchievementController extends Controller
         $this->getStudent(); // 🔥 ensure only student access
 
         $categories = Category::orderBy('name')->get();
-        $lecturers = AccompanyingLecturer::where('is_active', true)->orderBy('lecturer_name')->get();
+        $lecturers = AccompanyingLecturer::assignable()->with('user')->orderBy('lecturer_name')->get();
 
         return view('achievements.create', compact('categories', 'lecturers'));
     }
@@ -101,50 +106,7 @@ class AchievementController extends Controller
      */
     public function store(Request $request)
     {
-        $student = $this->getStudent();
-
-        $request->validate([
-            'title' => 'required|string',
-            'level' => 'required|string',
-            'category_id' => 'required|exists:categories,id',
-            'accompanying_id' => ['nullable', 'integer', 'exists:accompanying_lecturers,id'],
-            'certificate' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
-            'event_photo' => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
-            'description' => 'nullable|string|max:500',
-            'event_name' => 'nullable|string',
-            'organizer' => 'nullable|string',
-            'location' => 'nullable|string',
-            'date_achieved' => 'nullable|date',
-        ]);
-
-        $certPath = null;
-        $photoPath = null;
-
-        if ($request->hasFile('certificate')) {
-            $certPath = $request->file('certificate')->store('certificates', 'public');
-        }
-        if ($request->hasFile('event_photo')) {
-            $photoPath = $request->file('event_photo')->store('event_photos', 'public');
-        }
-
-        Achievement::create([
-            'student_id' => $student->id,
-            'title' => $request->title,
-            'level' => $request->level,
-            'category_id' => $request->category_id,
-            'accompanying_id' => $request->accompanying_id ?: null,
-            'description' => $request->description,
-            'event_name' => $request->event_name,
-            'organizer' => $request->organizer,
-            'location' => $request->location,
-            'date_achieved' => $request->date_achieved,
-            'certificate' => $certPath,
-            'event_photo_path' => $photoPath,
-            'status' => 'pending',
-            'score' => 0,
-            'lecturer_status' => 'pending',
-            'coordinator_status' => 'pending',
-        ]);
+        $this->saveStudentSubmission($request, $this->getStudent()->id);
 
         return redirect()->route('achievements.index')
             ->with('success', 'Achievement submitted for two-stage approval (Accompanying Lecturer → Talent Coordinator).');
@@ -155,7 +117,7 @@ class AchievementController extends Controller
      */
     public function show($id)
     {
-        $achievement = Achievement::with('category', 'participation.activity', 'lecturerReviewer', 'coordinatorReviewer')
+        $achievement = Achievement::with('category', 'participation.activity', 'accompanyingLecturer', 'lecturerReviewer', 'coordinatorReviewer')
             ->findOrFail($id);
 
         if ($achievement->student_id != $this->getStudent()->id) {
@@ -174,11 +136,13 @@ class AchievementController extends Controller
 
         $achievement = Achievement::findOrFail($id);
         $categories = Category::orderBy('name')->get();
-        $lecturers = AccompanyingLecturer::where('is_active', true)->orderBy('lecturer_name')->get();
+        $lecturers = AccompanyingLecturer::assignable()->with('user')->orderBy('lecturer_name')->get();
 
         if ($achievement->student_id != $student->id) {
             abort(403);
         }
+
+        abort_unless($achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
 
         return view('achievements.edit', compact('achievement', 'categories', 'lecturers'));
     }
@@ -188,89 +152,102 @@ class AchievementController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $student = $this->getStudent();
-
-        $achievement = Achievement::findOrFail($id);
-
-        if ($achievement->student_id != $student->id) {
-            abort(403);
-        }
-
-        if ($achievement->status == 'approved') {
-            return back()->with('error', 'Cannot edit approved achievement');
-        }
-
-        $request->validate([
-            'title' => 'required|string',
-            'level' => 'required|string',
-            'category_id' => 'required|exists:categories,id',
-            'accompanying_id' => ['nullable', 'integer', 'exists:accompanying_lecturers,id'],
-            'certificate' => 'nullable|file|mimes:pdf,jpg,png|max:5120',
-            'event_photo' => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
-            'description' => 'nullable|string|max:500',
-            'event_name' => 'nullable|string',
-            'organizer' => 'nullable|string',
-            'location' => 'nullable|string',
-            'date_achieved' => 'nullable|date',
-        ]);
-
-        $certPath = $achievement->certificate;
-        $photoPath = $achievement->event_photo_path;
-
-        if ($request->hasFile('certificate')) {
-            if ($certPath) {
-                \Storage::disk('public')->delete($certPath);
-            }
-            $certPath = $request->file('certificate')->store('certificates', 'public');
-        }
-        if ($request->hasFile('event_photo')) {
-            if ($photoPath) {
-                \Storage::disk('public')->delete($photoPath);
-            }
-            $photoPath = $request->file('event_photo')->store('event_photos', 'public');
-        }
-
-        $update = [
-            'title' => $request->title,
-            'level' => $request->level,
-            'category_id' => $request->category_id,
-            'accompanying_id' => $request->accompanying_id ?: null,
-            'description' => $request->description,
-            'event_name' => $request->event_name,
-            'organizer' => $request->organizer,
-            'location' => $request->location,
-            'date_achieved' => $request->date_achieved,
-            'certificate' => $certPath,
-            'event_photo_path' => $photoPath,
-        ];
-
-        if ($achievement->lecturer_status !== 'pending' && $achievement->participation_id === null) {
-            $update['lecturer_status'] = 'pending';
-            $update['lecturer_reviewed_by'] = null;
-            $update['lecturer_reviewed_at'] = null;
-            $update['lecturer_notes'] = null;
-            $update['coordinator_status'] = 'pending';
-            $update['coordinator_reviewed_by'] = null;
-            $update['coordinator_reviewed_at'] = null;
-            $update['coordinator_notes'] = null;
-            $update['status'] = 'pending';
-            $update['score'] = 0;
-        }
-
-        $achievement->update($update);
+        $this->saveStudentSubmission($request, $this->getStudent()->id, $id);
 
         return redirect()->route('achievements.index')
-            ->with('success', 'Achievement updated. Both review stages have been reset to pending.');
+            ->with('success', 'Achievement submitted for lecturer review.');
     }
 
-    public function history()
+    private function saveStudentSubmission(Request $request, int $studentId, ?int $id = null): void
     {
-        $achievements = Achievement::with('student.user', 'category')
-            ->whereIn('status', ['approved', 'rejected'])
-            ->latest()
-            ->get();
+        $newPaths = [];
+        $oldPaths = [];
+        try {
+            DB::transaction(function () use ($request, $studentId, $id, &$newPaths, &$oldPaths) {
+                $achievement = $id === null
+                    ? new Achievement(['student_id' => $studentId])
+                    : Achievement::lockForUpdate()->findOrFail($id);
 
-        return view('admin.achievements-history', compact('achievements'));
+                abort_unless($achievement->student_id == $studentId && $achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
+
+                $request->validate([
+                    'title' => 'required|string',
+                    'level' => ['required', 'string', Rule::in(array_keys(config('achievements.scores')))],
+                    'category_id' => 'required|exists:categories,id',
+                    'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
+                    'certificate' => [
+                        'nullable', $achievement->hasEvidence() ? 'sometimes' : 'required_without:event_photo',
+                        'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120',
+                    ],
+                    'event_photo' => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
+                    'description' => 'nullable|string|max:500',
+                    'event_name' => 'nullable|string',
+                    'organizer' => 'nullable|string',
+                    'location' => 'nullable|string',
+                    'date_achieved' => 'nullable|date',
+                ], [
+                    'certificate.required_without' => 'Upload a certificate or event photo to submit this achievement.',
+                ]);
+
+                foreach (['certificate' => 'certificates', 'event_photo' => 'event_photos'] as $field => $directory) {
+                    if ($file = $request->file($field)) {
+                        $column = $field === 'certificate' ? 'certificate' : 'event_photo_path';
+                        $path = $file->store($directory, 'public');
+                        throw_if($path === false, RuntimeException::class, 'Could not store achievement proof.');
+                        $newPaths[] = $path;
+                        $oldPaths[] = $achievement->$column;
+                        $achievement->$column = $path;
+                    }
+                }
+
+                $achievement->fill([
+                    'title' => $request->title,
+                    'level' => $request->level,
+                    'category_id' => $request->category_id,
+                    'accompanying_id' => $request->accompanying_id,
+                    'description' => $request->description,
+                    'event_name' => $request->event_name,
+                    'organizer' => $request->organizer,
+                    'location' => $request->location,
+                    'date_achieved' => $request->date_achieved,
+                    'status' => 'pending',
+                    'score' => 0,
+                    'rejection_reason' => null,
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'lecturer_status' => 'pending',
+                    'lecturer_notes' => null,
+                    'lecturer_reviewed_by' => null,
+                    'lecturer_reviewed_at' => null,
+                    'coordinator_status' => 'pending',
+                    'coordinator_notes' => null,
+                    'coordinator_reviewed_by' => null,
+                    'coordinator_reviewed_at' => null,
+                ])->save();
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($newPaths);
+            throw $exception;
+        }
+        Storage::disk('public')->delete(array_filter($oldPaths));
+    }
+
+    public function history(Request $request)
+    {
+        $query = Achievement::with(['student.user', 'category', 'lecturerReviewer', 'coordinatorReviewer', 'reviewedBy', 'lecturerReassignments'])
+            ->whereNull('participation_id')
+            ->where(fn (Builder $achievements) => $achievements
+                ->whereIn('coordinator_status', ['approved', 'rejected'])
+                ->orWhere(fn (Builder $legacy) => $legacy->where('coordinator_status', 'pending')
+                    ->where('lecturer_status', 'pending')
+                    ->whereIn('status', ['approved', 'rejected'])));
+        $this->filterAchievements($query, $request);
+
+        return view('admin.achievements-history', [
+            'achievements' => $query->orderByRaw('COALESCE(coordinator_reviewed_at, reviewed_at, updated_at) DESC')->paginate(15)->withQueryString(),
+            'categories' => Category::orderBy('name')->get(),
+            'programmes' => StudentProfile::whereNotNull('programme')->select('programme')->distinct()->orderBy('programme')->pluck('programme'),
+        ]);
     }
 
     /**
@@ -280,38 +257,85 @@ class AchievementController extends Controller
     {
         $student = $this->getStudent();
 
-        $achievement = Achievement::findOrFail($id);
+        $paths = DB::transaction(function () use ($id, $student) {
+            $achievement = Achievement::lockForUpdate()->findOrFail($id);
+            abort_unless($achievement->student_id == $student->id && $achievement->isSelfSubmitted(), 403);
 
-        if ($achievement->student_id != $student->id) {
-            abort(403);
-        }
+            if ($achievement->status !== 'pending') {
+                return null;
+            }
 
-        if ($achievement->status !== 'pending') {
+            $paths = array_filter([$achievement->certificate, $achievement->event_photo_path]);
+            $achievement->delete();
+
+            return $paths;
+        });
+
+        if ($paths === null) {
             return back()->with('error', 'Cannot delete this achievement');
         }
-
-        if ($achievement->certificate) {
-            \Storage::disk('public')->delete($achievement->certificate);
-        }
-
-        $achievement->delete();
+        Storage::disk('public')->delete($paths);
 
         return back()->with('success', 'Achievement deleted');
     }
 
     /**
-     * ADMIN: View all (approval page)
+     * ADMIN: View self-submissions ready for final approval.
      */
-    public function adminIndex()
+    public function adminIndex(Request $request)
     {
-        $achievements = Achievement::with('student.user', 'category')
-            ->where('lecturer_status', 'pending')
-            ->whereNull('participation_id')
-            ->where('status', 'pending')
-            ->latest()
-            ->paginate(10);
+        $query = Achievement::with(['student.user', 'category', 'lecturerReviewer', 'lecturerReassignments'])
+            ->awaitingCoordinatorReview();
+        $this->filterAchievements($query, $request);
 
-        return view('admin.approvals', compact('achievements'));
+        return view('admin.approvals', [
+            'achievements' => $query->oldest('lecturer_reviewed_at')->paginate(15)->withQueryString(),
+            'categories' => Category::orderBy('name')->get(),
+            'programmes' => StudentProfile::whereNotNull('programme')->select('programme')->distinct()->orderBy('programme')->pluck('programme'),
+        ]);
+    }
+
+    public function coordinatorAwaitingLecturer(Request $request)
+    {
+        $type = $request->query('type') === 'participations' ? 'participations' : 'achievements';
+        $relations = ['student.user', 'accompanyingLecturer', 'lecturerReassignments'];
+        $query = $type === 'achievements'
+            ? Achievement::awaitingLecturerReview()->with($relations)
+            : Participation::awaitingLecturerReview()->with([...$relations, 'activity']);
+        if ($search = $request->string('search')->trim()->toString()) {
+            $query->where(function (Builder $query) use ($type, $search) {
+                $query->whereHas('student.user', fn (Builder $user) => $user->where('name', 'like', "%{$search}%"));
+                if ($type === 'achievements') {
+                    $query->orWhere('title', 'like', "%{$search}%");
+                } else {
+                    $query->orWhereHas('activity', fn (Builder $activity) => $activity->where('activity_name', 'like', "%{$search}%"));
+                }
+            });
+        }
+
+        return view('admin.approvals-awaiting-lecturer', [
+            'submissions' => $query->oldest()->paginate(15)->withQueryString(),
+            'type' => $type,
+            'lecturers' => AccompanyingLecturer::assignable()->orderBy('lecturer_name')->get(),
+        ]);
+    }
+
+    private function filterAchievements(Builder $query, Request $request): void
+    {
+        if ($search = $request->string('search')->trim()->toString()) {
+            $query->where(fn (Builder $achievements) => $achievements
+                ->where('title', 'like', "%{$search}%")
+                ->orWhereHas('student.user', fn (Builder $user) => $user->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('student', fn (Builder $student) => $student->where('matric_no', 'like', "%{$search}%")));
+        }
+
+        if ($categoryId = $request->integer('category_id')) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($programme = $request->string('programme')->trim()->toString()) {
+            $query->whereHas('student', fn (Builder $student) => $student->where('programme', $programme));
+        }
     }
 
     /**
@@ -361,139 +385,101 @@ class AchievementController extends Controller
     /**
      * COORDINATOR: Final approval of a self-submitted achievement (stage 2 of 2).
      */
-    public function approve($id)
+    public function approve(Request $request, int $id)
     {
-        $achievement = Achievement::findOrFail($id);
+        $data = $request->validate(['coordinator_notes' => ['nullable', 'string', 'max:1000']]);
 
-        abort_if($achievement->participation_id === null && $achievement->lecturer_status !== 'verified', 403, 'Achievement is not awaiting coordinator approval.');
-        abort_if($achievement->coordinator_status !== 'pending', 403, 'Achievement has already been finalised.');
+        $this->reviewAchievement($id, 'approved', $data['coordinator_notes'] ?? null);
 
-        $score = config('achievements.scores')[$achievement->level] ?? config('achievements.default_score');
-
-        $achievement->update([
-            'status' => 'approved',
-            'score' => $score,
-            'coordinator_status' => 'approved',
-            'coordinator_reviewed_by' => auth()->id(),
-            'coordinator_reviewed_at' => now(),
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
-
-        $this->merit->recomputeForStudent($achievement->student_id);
-
-        if ($achievement->student?->user) {
-            $this->notifications->achievementApproved(
-                $achievement->student->user_id,
-                $achievement->title
-            );
-        }
-
-        return back()->with('success', 'Achievement approved');
+        return back()->with('success', 'Achievement approved.');
     }
 
     /**
      * COORDINATOR: Reject a self-submitted achievement at stage 2.
      */
-    public function reject($id)
+    public function reject(Request $request, int $id)
     {
-        $achievement = Achievement::findOrFail($id);
+        $data = $request->validate(['rejection_reason' => ['required', 'string', 'max:1000']]);
 
-        abort_if($achievement->participation_id === null && $achievement->lecturer_status !== 'verified', 403, 'Achievement is not awaiting coordinator approval.');
-        abort_if($achievement->coordinator_status !== 'pending', 403, 'Achievement has already been finalised.');
+        $this->reviewAchievement($id, 'rejected', $data['rejection_reason']);
 
-        $request = request();
-        $data = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:1000'],
-        ]);
-
-        $achievement->update([
-            'status' => 'rejected',
-            'score' => 0,
-            'coordinator_status' => 'rejected',
-            'coordinator_notes' => $data['rejection_reason'],
-            'coordinator_reviewed_by' => auth()->id(),
-            'coordinator_reviewed_at' => now(),
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-            'rejection_reason' => $data['rejection_reason'],
-        ]);
-
-        $this->merit->recomputeForStudent($achievement->student_id);
-
-        if ($achievement->student?->user) {
-            $this->notifications->achievementRejected(
-                $achievement->student->user_id,
-                $achievement->title,
-                $data['rejection_reason']
-            );
-        }
-
-        return back()->with('success', 'Achievement rejected');
+        return back()->with('success', 'Achievement rejected.');
     }
 
     public function bulkApprove(Request $request)
     {
-        $ids = explode(',', $request->ids ?: '');
-        $achievements = Achievement::whereIn('id', $ids)
-            ->whereNull('participation_id')
-            ->where('lecturer_status', 'verified')
-            ->where('coordinator_status', 'pending')
-            ->get();
-
-        $studentIds = [];
-        DB::transaction(function () use ($achievements, &$studentIds) {
-            foreach ($achievements as $a) {
-                $score = config('achievements.scores')[$a->level] ?? config('achievements.default_score');
-                $a->update([
-                    'status' => 'approved',
-                    'score' => $score,
-                    'coordinator_status' => 'approved',
-                    'coordinator_reviewed_by' => auth()->id(),
-                    'coordinator_reviewed_at' => now(),
-                    'reviewed_by' => auth()->id(),
-                    'reviewed_at' => now(),
-                ]);
-                $studentIds[$a->student_id] = true;
-            }
-        });
-
-        foreach (array_keys($studentIds) as $sid) {
-            $this->merit->recomputeForStudent($sid);
-        }
-
-        return back()->with('success', count($achievements).' achievements approved');
+        return $this->reviewAchievementSelection($request, 'approved');
     }
 
     public function bulkReject(Request $request)
     {
-        $ids = explode(',', $request->ids ?: '');
-        $achievements = Achievement::whereIn('id', $ids)
-            ->whereNull('participation_id')
-            ->where('lecturer_status', 'verified')
-            ->where('coordinator_status', 'pending')
-            ->get();
+        return $this->reviewAchievementSelection($request, 'rejected');
+    }
 
-        $studentIds = [];
-        DB::transaction(function () use ($achievements, &$studentIds) {
-            foreach ($achievements as $a) {
-                $a->update([
-                    'status' => 'rejected',
-                    'score' => 0,
-                    'coordinator_status' => 'rejected',
-                    'coordinator_reviewed_by' => auth()->id(),
-                    'coordinator_reviewed_at' => now(),
-                    'reviewed_by' => auth()->id(),
-                    'reviewed_at' => now(),
-                ]);
-                $studentIds[$a->student_id] = true;
+    private function reviewAchievement(int $id, string $decision, ?string $notes): void
+    {
+        DB::transaction(function () use ($id, $decision, $notes) {
+            $achievement = Achievement::with('student')->awaitingCoordinatorReview()
+                ->lockForUpdate()->find($id);
+
+            if (! $achievement) {
+                abort_unless(Achievement::whereKey($id)->exists(), 404);
+                abort(403, 'Achievement is not awaiting coordinator approval.');
             }
-        });
 
-        foreach (array_keys($studentIds) as $sid) {
-            $this->merit->recomputeForStudent($sid);
+            $this->applyAchievementDecision($achievement, $decision, $notes);
+        });
+    }
+
+    private function reviewAchievementSelection(Request $request, string $decision)
+    {
+        // Accept the comma-separated selection sent by the earlier Approvals page.
+        if (is_string($request->input('ids'))) {
+            $request->merge(['ids' => explode(',', $request->input('ids'))]);
         }
 
-        return back()->with('success', count($achievements).' achievements rejected');
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+            'rejection_reason' => [$decision === 'rejected' ? 'required' : 'nullable', 'string', 'max:1000'],
+        ]);
+
+        $count = DB::transaction(function () use ($data, $decision) {
+            $achievements = Achievement::with('student')->awaitingCoordinatorReview()
+                ->whereKey($data['ids'])->orderBy('id')->lockForUpdate()->get();
+
+            foreach ($achievements as $achievement) {
+                $this->applyAchievementDecision($achievement, $decision, $data['rejection_reason'] ?? null);
+            }
+
+            return $achievements->count();
+        });
+
+        return back()->with('success', $count === 0
+            ? 'No selected achievements are awaiting your approval.'
+            : "{$count} achievement(s) {$decision}.");
+    }
+
+    private function applyAchievementDecision(Achievement $achievement, string $decision, ?string $notes): void
+    {
+        $approved = $decision === 'approved';
+        $reviewedAt = now();
+        $achievement->update([
+            'status' => $decision,
+            'score' => $approved ? $achievement->approvalScore() : 0,
+            'coordinator_status' => $decision,
+            'coordinator_notes' => $notes,
+            'coordinator_reviewed_by' => auth()->id(),
+            'coordinator_reviewed_at' => $reviewedAt,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => $reviewedAt,
+            'rejection_reason' => $approved ? null : $notes,
+        ]);
+
+        if ($approved) {
+            $this->notifications->achievementApproved($achievement->student->user_id, $achievement->title);
+        } else {
+            $this->notifications->achievementRejected($achievement->student->user_id, $achievement->title, $notes);
+        }
     }
 }

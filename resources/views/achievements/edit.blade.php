@@ -1,6 +1,6 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Edit Achievement')
+@section('title', $achievement->status === 'rejected' ? 'Resubmit Achievement' : 'Edit Achievement')
 
 @section('content')
 <div class="max-w-3xl mx-auto">
@@ -14,10 +14,14 @@
                 <i data-lucide="pencil" class="w-5 h-5"></i>
             </div>
             <div>
-                <h2 class="text-lg font-bold text-slate-800">Edit Achievement</h2>
-                <p class="text-xs text-slate-500">Editing an achievement resets it to the lecturer's queue for re-verification.</p>
+                <h2 class="text-lg font-bold text-slate-800">{{ $achievement->status === 'rejected' ? 'Resubmit Achievement' : 'Edit Achievement' }}</h2>
+                <p class="text-xs text-slate-500">Submitting changes sends the achievement back to the lecturer for review.</p>
             </div>
         </div>
+
+        @if($achievement->status === 'rejected' && $achievement->rejection_reason)
+            <p class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 whitespace-pre-line">{{ $achievement->rejection_reason }}</p>
+        @endif
 
         <form method="POST" action="{{ route('achievements.update', $achievement->id) }}" enctype="multipart/form-data" class="space-y-8 mt-6">
             @csrf @method('PUT')
@@ -143,17 +147,20 @@
                     <label class="block text-sm font-medium text-slate-700 mb-1.5">Select the accompanying lecturer who can verify this submission</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="user-check" class="w-4 h-4"></i></span>
-                        <select name="accompanying_id"
+                        <select name="accompanying_id" required
                             class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('accompanying_id') border-red-300 @enderror">
                             <option value="">-- Select lecturer --</option>
-                            @foreach(($lecturers ?? \App\Models\AccompanyingLecturer::where('is_active', true)->orderBy('lecturer_name')->get()) as $lecturer)
+                            @foreach($lecturers as $lecturer)
                                 <option value="{{ $lecturer->id }}" {{ (string) old('accompanying_id', $achievement->accompanying_id) === (string) $lecturer->id ? 'selected' : '' }}>
                                     {{ $lecturer->lecturer_name }} ({{ $lecturer->user?->email ?? $lecturer->lecturer_email }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                    <p class="mt-1 text-xs text-slate-400">Stage 1 of approval — the selected lecturer must verify before the talent coordinator's final sign-off.</p>
+                    <p class="mt-1 text-xs text-slate-500">The lecturer verifies your evidence before the coordinator gives final approval.</p>
+                    @if($lecturers->isEmpty())
+                        <p class="mt-1 text-xs text-slate-500">No lecturer is available. Contact your talent coordinator.</p>
+                    @endif
                     @error('accompanying_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                 </div>
             </section>
@@ -165,9 +172,10 @@
                 <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
                     <i data-lucide="file-check-2" class="w-4 h-4 text-violet-600"></i> Evidence
                 </h3>
+                <p class="text-xs text-slate-500 mb-4">Keep existing proof or upload a certificate or event photo. At least one file is required for review.</p>
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Certificate (recommended)</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Certificate</label>
                         @if($achievement->certificate)
                             <div class="mb-2 text-xs text-slate-500">
                                 Current file:
@@ -180,7 +188,7 @@
                         @error('certificate') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Event Photo (optional)</label>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Event Photo</label>
                         @if($achievement->event_photo_path)
                             <div class="mb-2 text-xs text-slate-500">
                                 Current file:
@@ -197,8 +205,8 @@
 
             <div class="flex items-center justify-end gap-3 pt-2">
                 <a href="{{ route('achievements.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">Cancel</a>
-                <button type="submit" class="px-6 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md flex items-center gap-2">
-                    <i data-lucide="save" class="w-4 h-4"></i> Update Achievement
+                <button type="submit" @disabled($lecturers->isEmpty()) class="px-6 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md flex items-center gap-2 disabled:opacity-50">
+                    <i data-lucide="save" class="w-4 h-4"></i> {{ $achievement->status === 'rejected' ? 'Resubmit Achievement' : 'Submit Changes' }}
                 </button>
             </div>
         </form>

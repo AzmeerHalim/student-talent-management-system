@@ -1,13 +1,13 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Settings')
+@section('title', 'Account Settings')
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
 
     <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
         <i data-lucide="settings" class="w-6 h-6 text-violet-600"></i>
-        Settings
+        Account Settings
     </h2>
 
     @if(session('success'))
@@ -18,7 +18,7 @@
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <h3 class="text-sm font-semibold text-slate-800 mb-4">Profile Information</h3>
-        <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-4">
+        <form method="POST" action="{{ route('coordinator.settings.update') }}" class="space-y-4">
             @csrf @method('PUT')
 
             <div>

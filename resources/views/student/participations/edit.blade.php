@@ -1,6 +1,6 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Upload Proof')
+@section('title', $participation->proofActionLabel())
 
 @section('content')
 <div class="max-w-2xl mx-auto">
@@ -10,16 +10,21 @@
                 <i data-lucide="upload" class="w-5 h-5"></i>
             </div>
             <div>
-                <h2 class="text-lg font-bold text-slate-800">Upload Proof Documents</h2>
+                <h2 class="text-lg font-bold text-slate-800">{{ $participation->proofActionLabel() }}</h2>
                 <p class="text-xs text-slate-500">{{ $participation->activity->activity_name }}</p>
             </div>
         </div>
 
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-5 text-sm text-amber-800">
             <i data-lucide="alert-triangle" class="w-4 h-4 inline mr-1"></i>
-            Only upload these documents after you have attended the event. Your participation is currently
-            <span class="font-semibold">{{ $participation->participation_status }}</span>.
+            Upload a certificate or event photo after attending the activity.
+            @if($participation->lecturer_status === 'verified' || $participation->participation_status === 'rejected')
+                New proof sends this participation back to the lecturer for review.
+            @endif
         </div>
+        @if($participation->participation_status === 'rejected' && $participation->rejection_reason)
+            <p class="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700 whitespace-pre-line">{{ $participation->rejection_reason }}</p>
+        @endif
 
         <form method="POST" action="{{ route('student.participations.update', $participation) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf
@@ -57,7 +62,7 @@
                 <a href="{{ route('student.participations.show', $participation) }}"
                     class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</a>
                 <button type="submit" class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">
-                    Upload Documents
+                    Submit Proof
                 </button>
             </div>
         </form>

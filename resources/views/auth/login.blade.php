@@ -35,6 +35,12 @@
             <p class="text-sm text-center text-slate-500 mt-1">FSKTM Student Talent Management System</p>
             <p class="text-xs text-center text-slate-400 mt-0.5">Student Affairs FSKTM</p>
 
+            @if (session('status'))
+                <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                    {{ session('status') }} Sign in below with your new password and account role.
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
                 @csrf
 

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
 use App\Models\Participation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VerificationController extends Controller
 {
@@ -13,13 +15,16 @@ class VerificationController extends Controller
         return view('lecturer.dashboard');
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $profileId = auth()->user()->accompanyingLecturer?->id;
+        $profileId = $this->activeProfileId();
+        $activityId = $request->integer('activity');
 
         $query = Participation::with('student.user', 'activity', 'accompanyingLecturer')
-            ->where('lecturer_status', 'pending')
-            ->latest();
+            ->awaitingLecturerReview()
+            ->when($activityId, fn ($participations) => $participations->where('activity_id', $activityId))
+            ->orderByRaw('COALESCE(updated_at, created_at)')
+            ->orderBy('id');
 
         if ($profileId) {
             $query->where('accompanying_id', $profileId);
@@ -27,9 +32,14 @@ class VerificationController extends Controller
             $query->whereRaw('1 = 0');
         }
 
-        $pending = $query->paginate(15);
+        $pending = $query->paginate(15)->withQueryString();
+        $activities = $profileId
+            ? Activity::whereHas('participations', fn ($participations) => $participations
+                ->awaitingLecturerReview()->where('accompanying_id', $profileId))
+                ->orderBy('activity_name')->pluck('activity_name', 'id')
+            : collect();
 
-        return view('lecturer.verifications.index', compact('pending'));
+        return view('lecturer.verifications.index', compact('pending', 'activities', 'activityId'));
     }
 
     public function history()
@@ -62,18 +72,19 @@ class VerificationController extends Controller
 
     public function verify(Request $request, Participation $participation)
     {
-        $this->authorizeAccess($participation);
-
-        $data = $request->validate([
-            'verification_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $participation->update([
-            'lecturer_status' => 'verified',
-            'lecturer_notes' => $data['verification_notes'] ?? null,
-            'lecturer_reviewed_by' => auth()->id(),
-            'lecturer_reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($participation, $request) {
+            $participation = Participation::lockForUpdate()->findOrFail($participation->id);
+            $this->authorizeAccess($participation);
+            $data = $request->validate([
+                'verification_notes' => ['nullable', 'string', 'max:1000'],
+            ]);
+            $participation->update([
+                'lecturer_status' => 'verified',
+                'lecturer_notes' => $data['verification_notes'] ?? null,
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+        });
 
         return redirect()->route('lecturer.verifications.index')
             ->with('success', 'Participation forwarded to the coordinator for final approval.');
@@ -81,35 +92,104 @@ class VerificationController extends Controller
 
     public function reject(Request $request, Participation $participation)
     {
-        $this->authorizeAccess($participation);
-
-        $data = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:1000'],
-        ]);
-
-        $participation->update([
-            'lecturer_status' => 'rejected',
-            'lecturer_notes' => $data['rejection_reason'],
-            'participation_status' => 'rejected',
-            'rejection_reason' => $data['rejection_reason'],
-            'lecturer_reviewed_by' => auth()->id(),
-            'lecturer_reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($participation, $request) {
+            $participation = Participation::lockForUpdate()->findOrFail($participation->id);
+            $this->authorizeAccess($participation);
+            $data = $request->validate([
+                'rejection_reason' => ['required', 'string', 'max:1000'],
+            ]);
+            $participation->update([
+                'lecturer_status' => 'rejected',
+                'lecturer_notes' => $data['rejection_reason'],
+                'participation_status' => 'rejected',
+                'rejection_reason' => $data['rejection_reason'],
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+        });
 
         return redirect()->route('lecturer.verifications.index')
-            ->with('success', 'Participation rejected. The student may resubmit with a different lecturer.');
+            ->with('success', 'Participation returned. The student can upload corrected proof.');
+    }
+
+    public function bulkVerify(Request $request)
+    {
+        $profileId = $this->activeProfileId();
+        if (! $profileId) {
+            abort(403, 'Accompanying lecturer profile required.');
+        }
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:participations,id'],
+            'verification_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $count = Participation::whereIn('id', $data['ids'])
+            ->where('accompanying_id', $profileId)
+            ->awaitingLecturerReview()
+            ->update([
+                'lecturer_status' => 'verified',
+                'lecturer_notes' => $data['verification_notes'] ?? 'Batch verified by lecturer',
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+
+        return redirect()->route('lecturer.verifications.index')
+            ->with('success', "{$count} participation(s) verified and forwarded to coordinator.");
+    }
+
+    public function bulkReject(Request $request)
+    {
+        $profileId = $this->activeProfileId();
+        if (! $profileId) {
+            abort(403, 'Accompanying lecturer profile required.');
+        }
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:participations,id'],
+            'rejection_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $count = Participation::whereIn('id', $data['ids'])
+            ->where('accompanying_id', $profileId)
+            ->awaitingLecturerReview()
+            ->update([
+                'lecturer_status' => 'rejected',
+                'lecturer_notes' => $data['rejection_reason'],
+                'participation_status' => 'rejected',
+                'rejection_reason' => $data['rejection_reason'],
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+
+        return redirect()->route('lecturer.verifications.index')
+            ->with('success', "{$count} participation(s) rejected.");
     }
 
     private function authorizeAccess(Participation $participation): void
     {
-        $profileId = auth()->user()->accompanyingLecturer?->id;
+        $profileId = $this->activeProfileId();
 
         if (! $profileId || (int) $participation->accompanying_id !== (int) $profileId) {
             abort(403, 'This participation is not assigned to you.');
         }
 
-        if ($participation->lecturer_status !== 'pending') {
-            abort(403, 'This participation has already been reviewed.');
-        }
+        abort_unless(
+            $participation->participation_status === 'pending'
+                && $participation->lecturer_status === 'pending'
+                && $participation->coordinator_status === 'pending'
+                && $participation->hasEvidence(),
+            403,
+            'This participation is not awaiting lecturer review with submitted proof.'
+        );
+    }
+
+    private function activeProfileId(): ?int
+    {
+        $profile = auth()->user()->accompanyingLecturer;
+
+        return $profile?->is_active ? $profile->id : null;
     }
 }

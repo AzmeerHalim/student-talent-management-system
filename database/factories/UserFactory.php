@@ -54,16 +54,6 @@ class UserFactory extends Factory
         return $this->withRole(UserRole::ItcAdmin);
     }
 
-    public function committee(): static
-    {
-        return $this->withRole(UserRole::Committee);
-    }
-
-    public function studentAffairs(): static
-    {
-        return $this->withRole(UserRole::StudentAffairs);
-    }
-
     public function unverified(): static
     {
         return $this->state(fn () => ['email_verified_at' => null]);

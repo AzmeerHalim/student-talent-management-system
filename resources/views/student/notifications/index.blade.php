@@ -15,6 +15,8 @@
         </form>
     </div>
 
+    <x-student-section-tabs section="updates" />
+
     @if($notifications->count() > 0)
         <div class="space-y-2">
             @foreach($notifications as $n)

@@ -24,7 +24,7 @@ beforeEach(function () {
         [
             'student_name' => 'Profile Student',
             'matric_no' => 'A600001',
-            'programme' => 'BIP',
+            'programme' => 'Bachelor of Computer Science (Software Engineering)',
             'year' => 2,
             'student_status' => 'active',
             'status' => 'active',
@@ -40,9 +40,8 @@ test('profile page shows all relevant data sections', function () {
 
     $response->assertStatus(200);
     $response->assertSee('My Profile');
-    $response->assertSee('Personal Information');
-    $response->assertSee('Academic');
-    $response->assertSee('Emergency Contact');
+    $response->assertSee('Academic & Contact', false);
+    $response->assertSee('Talent Specialisation');
     $response->assertSee('Talent Cluster');
     $response->assertSee('Points by Category');
     $response->assertSee('Skills');
@@ -51,33 +50,28 @@ test('profile page shows all relevant data sections', function () {
     $response->assertSee($this->studentProfile->matric_no);
 });
 
-test('edit profile form exposes all editable fields', function () {
+test('edit profile form exposes streamlined talent fields and excludes personal clutter', function () {
     $response = $this->actingAs($this->studentUser)->get(route('profile.edit'));
 
     $response->assertStatus(200);
     foreach (['programme', 'year', 'cgpa', 'expected_graduation',
-        'ic_number', 'date_of_birth', 'gender', 'nationality', 'phone', 'address',
-        'emergency_contact_name', 'emergency_contact_phone',
-        'talent', 'skills', 'interests'] as $field) {
+        'phone', 'talent', 'skills', 'interests'] as $field) {
         $response->assertSee('name="'.$field.'"', false);
     }
-    $response->assertSee('FSKTM', false);
+
+    foreach (['ic_number', 'date_of_birth', 'gender', 'nationality', 'address',
+        'emergency_contact_name', 'emergency_contact_phone'] as $field) {
+        $response->assertDontSee('name="'.$field.'"', false);
+    }
 });
 
-test('student can update the full profile with the new fields', function () {
+test('student can update the full talent profile with the streamlined fields', function () {
     $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
         'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 3,
         'cgpa' => 3.85,
         'expected_graduation' => 'July 2027',
-        'ic_number' => '030512101234',
-        'date_of_birth' => '2003-05-12',
-        'gender' => 'Male',
-        'nationality' => 'Malaysian',
         'phone' => '0123456789',
-        'address' => '12 Jalan Cempaka',
-        'emergency_contact_name' => 'Parent Name',
-        'emergency_contact_phone' => '0198765432',
         'talent' => 'Web Development',
         'skills' => 'PHP, Laravel, JavaScript',
         'interests' => 'Hackathons, Open Source',
@@ -90,14 +84,29 @@ test('student can update the full profile with the new fields', function () {
         ->and((int) $this->studentProfile->year)->toBe(3)
         ->and((string) $this->studentProfile->cgpa)->toBe('3.85')
         ->and($this->studentProfile->expected_graduation)->toBe('July 2027')
-        ->and($this->studentProfile->ic_number)->toBe('030512101234')
-        ->and($this->studentProfile->gender)->toBe('Male')
         ->and($this->studentProfile->phone)->toBe('0123456789')
-        ->and($this->studentProfile->address)->toBe('12 Jalan Cempaka')
-        ->and($this->studentProfile->emergency_contact_name)->toBe('Parent Name')
         ->and($this->studentProfile->talent)->toBe('Web Development')
         ->and($this->studentProfile->skills)->toBe(['PHP', 'Laravel', 'JavaScript'])
         ->and($this->studentProfile->interests)->toBe(['Hackathons', 'Open Source']);
+});
+
+test('profile update safely handles legacy personal fields if submitted', function () {
+    $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
+        'programme' => 'Bachelor of Computer Science (Software Engineering)',
+        'year' => 3,
+        'ic_number' => '030512101234',
+        'gender' => 'Male',
+        'address' => '12 Jalan Cempaka',
+        'emergency_contact_name' => 'Parent Name',
+    ]);
+
+    $response->assertRedirect(route('profile'));
+
+    $this->studentProfile->refresh();
+    expect($this->studentProfile->ic_number)->toBe('030512101234')
+        ->and($this->studentProfile->gender)->toBe('Male')
+        ->and($this->studentProfile->address)->toBe('12 Jalan Cempaka')
+        ->and($this->studentProfile->emergency_contact_name)->toBe('Parent Name');
 });
 
 test('profile update validates programme and year are required', function () {
@@ -111,7 +120,7 @@ test('profile update validates programme and year are required', function () {
 
 test('profile update validates cgpa is within 0-4', function () {
     $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => 'BIP',
+        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 2,
         'cgpa' => 5.0,
     ]);

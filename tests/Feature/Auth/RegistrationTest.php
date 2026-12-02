@@ -11,7 +11,7 @@ test('registration screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('new students can register with the comprehensive payload', function () {
+test('new students can register with the streamlined payload', function () {
     $payload = [
         'name' => 'Ahmad bin Ali',
         'username' => 'ahmad2024',
@@ -22,18 +22,6 @@ test('new students can register with the comprehensive payload', function () {
         'matric_no' => 'A200100',
         'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 2,
-        'cluster_id' => null,
-
-        'gender' => 'Male',
-        'date_of_birth' => '2003-05-12',
-        'nationality' => 'Malaysian',
-        'ic_number' => '030512101234',
-        'phone' => '0123456789',
-        'address' => 'Parit Raja, Johor',
-
-        'talent' => 'Web Development',
-        'skills' => 'PHP, Laravel, JavaScript',
-        'interests' => 'Hackathons, Open Source',
     ];
 
     $response = $this->post('/register', $payload);
@@ -56,11 +44,7 @@ test('new students can register with the comprehensive payload', function () {
     expect($profile->faculty)->toBe('FSKTM (Faculty of Computer Science and Information Technology)');
     expect($profile->student_status)->toBe('active');
     expect($profile->status)->toBe('active');
-    expect($profile->gender)->toBe('Male');
-    expect($profile->ic_number)->toBe('030512101234');
-    expect($profile->phone)->toBe('0123456789');
-    expect($profile->skills)->toBe(['PHP', 'Laravel', 'JavaScript']);
-    expect($profile->interests)->toBe(['Hackathons', 'Open Source']);
+    expect($profile->nationality)->toBe('Malaysian');
 });
 
 test('registration rejects duplicate username', function () {
@@ -79,7 +63,7 @@ test('registration rejects duplicate username', function () {
         'password' => 'password',
         'password_confirmation' => 'password',
         'matric_no' => 'A200200',
-        'programme' => 'BIP',
+        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 1,
     ]);
 
@@ -98,7 +82,7 @@ test('registration rejects duplicate matric number', function () {
     StudentProfile::create([
         'user_id' => $existing->id,
         'matric_no' => 'A999999',
-        'programme' => 'BIP',
+        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 1,
         'status' => 'active',
     ]);
@@ -110,7 +94,7 @@ test('registration rejects duplicate matric number', function () {
         'password' => 'password',
         'password_confirmation' => 'password',
         'matric_no' => 'A999999',
-        'programme' => 'BIP',
+        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 1,
     ]);
 
@@ -118,15 +102,20 @@ test('registration rejects duplicate matric number', function () {
     $this->assertGuest();
 });
 
-test('register page exposes all student fields and no role selector', function () {
+test('register page exposes essential student fields and hides sensitive personal clutter', function () {
     $response = $this->get('/register');
     $response->assertStatus(200);
 
+    // Essential fields exposed
     foreach (['name', 'username', 'email', 'password', 'password_confirmation',
-        'matric_no', 'programme', 'year',
-        'gender', 'date_of_birth', 'nationality', 'ic_number', 'phone', 'address',
-        'talent', 'skills', 'interests'] as $field) {
+        'matric_no', 'programme', 'year'] as $field) {
         $response->assertSee('name="'.$field.'"', false);
+    }
+
+    // Decluttered fields NOT exposed on registration
+    foreach (['ic_number', 'date_of_birth', 'gender', 'nationality', 'address',
+        'talent', 'skills', 'interests', 'cluster_id', 'role'] as $field) {
+        $response->assertDontSee('name="'.$field.'"', false);
     }
 
     foreach ([
@@ -140,7 +129,4 @@ test('register page exposes all student fields and no role selector', function (
     }
 
     $response->assertSee('FSKTM', false);
-    $response->assertSee('Faculty', false);
-    $response->assertDontSee('Department', false);
-    $response->assertDontSee('name="role"', false);
 });

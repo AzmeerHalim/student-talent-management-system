@@ -72,21 +72,6 @@ class User extends Authenticatable
         return $this->hasRole(UserRole::ItcAdmin);
     }
 
-    public function isCommittee(): bool
-    {
-        return $this->hasRole(UserRole::Committee);
-    }
-
-    public function isStudentAffairs(): bool
-    {
-        return $this->hasRole(UserRole::StudentAffairs);
-    }
-
-    public function isManagement(): bool
-    {
-        return $this->isCommittee() || $this->isStudentAffairs() || $this->isCoordinator();
-    }
-
     /**
      * The attributes that are mass assignable.
      *

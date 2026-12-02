@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,6 +46,11 @@ class Activity extends Model
         return $this->hasMany(Participation::class);
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'invited_activity_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -79,7 +86,7 @@ class Activity extends Model
 
     public function participantsCount(): int
     {
-        return $this->participations()->count();
+        return $this->participations_count ?? $this->participations()->count();
     }
 
     public function spotsRemaining(): ?int
@@ -100,6 +107,17 @@ class Activity extends Model
         return $this->participantsCount() >= $this->max_participants;
     }
 
+    public function registrationClosedReason(): ?string
+    {
+        return match (true) {
+            ! $this->is_open => 'Registration for this activity is closed.',
+            $this->activity_date->lt(today()) => 'This activity has already taken place.',
+            $this->registration_deadline?->lt(today()) === true => 'The registration deadline has passed.',
+            $this->isFull() => 'This activity is already full. No spots remaining.',
+            default => null,
+        };
+    }
+
     public function getTalentsArray(): array
     {
         return $this->required_talents ?? [];
@@ -107,18 +125,41 @@ class Activity extends Model
 
     public function matchingStudentsCount(): int
     {
-        if (empty($this->getTalentsArray())) {
-            return 0;
+        return $this->matchingStudents()->count();
+    }
+
+    public function matchingStudents(): Builder
+    {
+        $talents = $this->getTalentsArray();
+        $students = StudentProfile::where('student_status', 'active')
+            ->whereHas('user', fn (Builder $users) => $users->where('role', UserRole::Student->value));
+
+        if ($talents === []) {
+            return $students->whereRaw('1 = 0');
         }
 
-        return StudentProfile::where('student_status', 'active')
-            ->where(function ($q) {
-                foreach ($this->getTalentsArray() as $talent) {
-                    $q->orWhere('talent', 'like', "%{$talent}%")
-                        ->orWhere('skills', 'like', "%{$talent}%")
-                        ->orWhere('interests', 'like', "%{$talent}%");
-                }
-            })
+        return $students->where(function (Builder $matches) use ($talents) {
+            foreach ($talents as $talent) {
+                $matches->orWhere('talent', 'like', "%{$talent}%")
+                    ->orWhere('skills', 'like', "%{$talent}%")
+                    ->orWhere('interests', 'like', "%{$talent}%");
+            }
+        });
+    }
+
+    public function invitationRecipients(): Builder
+    {
+        return $this->matchingStudents()
+            ->whereDoesntHave('participations', fn (Builder $participations) => $participations->where('activity_id', $this->id))
+            ->whereNotIn('user_id', $this->invitations()->select('user_id'));
+    }
+
+    public function registeredInviteesCount(): int
+    {
+        return $this->invitations()
+            ->whereHas('user.studentProfile.participations', fn (Builder $participations) => $participations
+                ->where('activity_id', $this->id)
+                ->whereColumn('participations.created_at', '>=', 'notifications.notification_date'))
             ->count();
     }
 }

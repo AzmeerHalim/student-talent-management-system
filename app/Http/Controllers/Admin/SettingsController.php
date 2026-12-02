@@ -24,7 +24,7 @@ class SettingsController extends Controller
             'email' => $request->email,
         ]);
 
-        return redirect()->route('admin.settings')
+        return redirect()->route('coordinator.settings')
             ->with('success', 'Profile updated successfully');
     }
 }

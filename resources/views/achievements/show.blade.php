@@ -23,13 +23,7 @@
             @if($achievement->category)
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{{ $achievement->category->name }}</span>
             @endif
-            @if($achievement->status === 'approved')
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i data-lucide="check" class="w-3 h-3"></i> Approved</span>
-            @elseif($achievement->status === 'pending')
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><i data-lucide="clock" class="w-3 h-3"></i> Pending</span>
-            @else
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"><i data-lucide="x" class="w-3 h-3"></i> Rejected</span>
-            @endif
+            <x-review-stage :stage="$achievement->reviewStage()" />
         </div>
         <h2 class="text-2xl font-bold text-slate-800 mb-2">{{ $achievement->title }}</h2>
         @if($achievement->event_name)
@@ -68,6 +62,17 @@
 
         @if($achievement->description)
         <p class="mt-4 text-sm text-slate-600">{{ $achievement->description }}</p>
+        @endif
+
+        @if($achievement->status === 'rejected' && $achievement->rejection_reason)
+            <div class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                <p class="font-semibold">Correction requested by {{ $achievement->coordinator_status === 'rejected' ? 'the coordinator' : 'the lecturer' }}</p>
+                <p class="mt-1 whitespace-pre-line">{{ $achievement->rejection_reason }}</p>
+            </div>
+        @elseif($achievement->reviewStage() === 'Awaiting Proof')
+            <p class="mt-4 text-sm text-slate-600">Upload a certificate or event photo to send this achievement for lecturer review.</p>
+        @elseif($achievement->reviewStage() === 'Awaiting Lecturer' && ! $achievement->accompanying_id)
+            <p class="mt-4 text-sm text-slate-600">Select a lecturer to send this achievement for review.</p>
         @endif
 
         <div class="mt-6 flex flex-wrap gap-3">
@@ -127,13 +132,15 @@
         </div>
     </div>
 
-    @if($achievement->status === 'pending' && ! $achievement->participation_id)
+    @if($achievement->isSelfSubmitted() && $achievement->status !== 'approved')
     <div class="flex justify-end gap-3">
-        <a href="{{ route('achievements.edit', $achievement) }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Edit</a>
-        <form action="{{ route('achievements.destroy', $achievement) }}" method="POST" onsubmit="return confirm('Delete this achievement?')">
-            @csrf @method('DELETE')
-            <button class="px-5 py-2.5 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 transition">Delete</button>
-        </form>
+        <a href="{{ route('achievements.edit', $achievement) }}" class="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-violet-700">{{ $achievement->status === 'rejected' ? 'Resubmit Achievement' : ($achievement->hasEvidence() ? 'Edit Achievement' : 'Upload Proof') }}</a>
+        @if($achievement->status === 'pending')
+            <form action="{{ route('achievements.destroy', $achievement) }}" method="POST" onsubmit="return confirm('Delete this achievement?')">
+                @csrf @method('DELETE')
+                <button class="px-5 py-2.5 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 transition">Delete</button>
+            </form>
+        @endif
     </div>
     @endif
 </div>

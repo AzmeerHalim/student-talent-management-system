@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Student;
+use App\Models\StudentProfile;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -40,52 +41,44 @@ class StudentController extends Controller
         }
 
         $data = $request->validate([
-            'programme' => ['required', 'string', Rule::in([
-                'Bachelor of Computer Science (Information Security)',
-                'Bachelor of Computer Science (Multimedia Computing)',
-                'Bachelor of Computer Science (Software Engineering)',
-                'Bachelor of Computer Science (Web Technology)',
-                'Bachelor of Information Technology',
-            ])],
+            'programme' => ['required', 'string', Rule::in(StudentProfile::PROGRAMMES)],
             'year' => ['required', 'integer', 'min:1', 'max:4'],
             'cgpa' => ['nullable', 'numeric', 'min:0', 'max:4'],
             'expected_graduation' => ['nullable', 'string', 'max:100'],
-
-            'ic_number' => ['nullable', 'string', 'max:20'],
-            'date_of_birth' => ['nullable', 'date'],
-            'gender' => ['nullable', 'string', 'in:Male,Female,Prefer not to say'],
-            'nationality' => ['nullable', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string', 'max:1000'],
-
-            'emergency_contact_name' => ['nullable', 'string', 'max:255'],
-            'emergency_contact_phone' => ['nullable', 'string', 'max:30'],
 
             'talent' => ['nullable', 'string', 'max:255'],
             'skills' => ['nullable', 'string', 'max:1000'],
             'interests' => ['nullable', 'string', 'max:1000'],
+
+            // Legacy optional fields kept safe for backward compatibility
+            'ic_number' => ['nullable', 'string', 'max:20'],
+            'date_of_birth' => ['nullable', 'date'],
+            'gender' => ['nullable', 'string', 'in:Male,Female,Prefer not to say'],
+            'nationality' => ['nullable', 'string', 'max:100'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:255'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:30'],
         ]);
 
-        $student->update([
+        $updateData = [
             'programme' => $data['programme'],
             'year' => $data['year'],
             'cgpa' => $data['cgpa'] ?? null,
             'expected_graduation' => $data['expected_graduation'] ?? null,
-
-            'ic_number' => $data['ic_number'] ?? null,
-            'date_of_birth' => $data['date_of_birth'] ?? null,
-            'gender' => $data['gender'] ?? null,
-            'nationality' => $data['nationality'] ?? 'Malaysian',
             'phone' => $data['phone'] ?? null,
-            'address' => $data['address'] ?? null,
-
-            'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
-            'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
-
             'talent' => $data['talent'] ?? null,
             'skills' => $this->csvToArray($data['skills'] ?? null),
             'interests' => $this->csvToArray($data['interests'] ?? null),
-        ]);
+        ];
+
+        foreach (['ic_number', 'date_of_birth', 'gender', 'nationality', 'address', 'emergency_contact_name', 'emergency_contact_phone'] as $legacyField) {
+            if (array_key_exists($legacyField, $data)) {
+                $updateData[$legacyField] = $data[$legacyField];
+            }
+        }
+
+        $student->update($updateData);
 
         return redirect()->route('profile')->with('success', 'Profile updated successfully.');
     }
@@ -106,9 +99,9 @@ class StudentController extends Controller
 
         $programme = $request->programme;
 
-        $students = Student::with('user')
+        $students = StudentProfile::with('user')
             ->when($programme, function ($query) use ($programme) {
-                $query->where('course', $programme);
+                $query->where('programme', $programme);
             })
             ->get()
             ->map(function ($s) use ($id) {
@@ -123,7 +116,7 @@ class StudentController extends Controller
             ->sortByDesc('score')
             ->values();
 
-        $programmes = Student::select('course')->distinct()->pluck('course');
+        $programmes = StudentProfile::select('programme')->distinct()->pluck('programme');
 
         return view('admin.category-leaderboard', compact(
             'students',

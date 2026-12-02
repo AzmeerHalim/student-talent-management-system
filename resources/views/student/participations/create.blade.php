@@ -37,7 +37,7 @@
             <div class="mt-3 pt-3 border-t border-slate-200">
                 <p class="text-xs text-slate-500">
                     <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
-                    You can upload your certificate and event photos after the event from the My Participations page.
+                    Upload your certificate or event photo after attending from My Participations.
                 </p>
             </div>
         </div>
@@ -54,18 +54,23 @@
 
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1.5">Accompanying Lecturer <span class="text-red-500">*</span></label>
-                <select name="accompanying_id" required
+                @if($assignedLecturer)
+                    <p class="text-sm font-medium text-slate-800">{{ $assignedLecturer->lecturer_name }}</p>
+                    <p class="mt-1 text-xs text-slate-500">Assigned by the ITC Admin.</p>
+                @else
+                    <select name="accompanying_id" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 outline-none @error('accompanying_id') border-red-300 @enderror">
                     <option value="">Select lecturer</option>
                     @foreach($lecturers as $l)
                         <option value="{{ $l->id }}"
-                            {{ old('accompanying_id', $activity->accompanying_id) == $l->id ? 'selected' : '' }}>
+                            {{ old('accompanying_id') == $l->id ? 'selected' : '' }}>
                             {{ $l->lecturer_name }} ({{ $l->user?->email ?? $l->lecturer_email }})
                         </option>
                     @endforeach
-                </select>
-                @if($activity->accompanying_id)
-                    <p class="mt-1 text-xs text-blue-600">Pre-assigned by the ITC admin for this activity.</p>
+                    </select>
+                    @if($lecturers->isEmpty())
+                        <p class="mt-1 text-xs text-slate-500">No lecturer is available. Ask the activity organizer for an assignment.</p>
+                    @endif
                 @endif
                 @error('accompanying_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
             </div>
@@ -73,7 +78,7 @@
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{{ route('student.activities.show', $activity) }}"
                     class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</a>
-                <button type="submit" class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">
+                <button type="submit" @disabled($lecturers->isEmpty()) class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md disabled:opacity-50">
                     Submit Participation
                 </button>
             </div>

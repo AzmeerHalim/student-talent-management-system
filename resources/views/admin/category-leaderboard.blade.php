@@ -41,7 +41,7 @@
                                 <span class="font-medium text-slate-800">{{ $s->user->name }}</span>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-slate-600">{{ $s->course }}</td>
+                        <td class="py-3 px-4 text-slate-600">{{ $s->programme }}</td>
                         <td class="py-3 px-4 text-right font-semibold text-violet-600">{{ $s->score }} pts</td>
                     </tr>
                     @endforeach

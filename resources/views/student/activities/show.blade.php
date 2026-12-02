@@ -13,7 +13,7 @@
         <div class="flex flex-wrap gap-2 mb-3">
             <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ ucfirst($activity->activity_level) }}</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{{ $activity->activity_type }}</span>
-            @if($activity->is_open && !$deadlinePassed && !$isFull)
+            @if(! $registrationClosedReason)
                 <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Open</span>
             @else
                 <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Closed</span>
@@ -63,16 +63,12 @@
         <p class="mt-4 text-sm text-slate-600">{{ $activity->description }}</p>
         @endif
 
-        <div class="mt-6 flex gap-3">
+        <div class="mt-6 flex flex-wrap gap-3">
             @if($alreadyJoined)
                 <span class="px-4 py-2 rounded-lg text-sm font-medium bg-emerald-100 text-emerald-700">You have joined this activity</span>
                 <a href="{{ route('student.participations.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">View My Participations</a>
-            @elseif(!$activity->is_open)
-                <span class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-500">Registration closed</span>
-            @elseif($deadlinePassed)
-                <span class="px-4 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600">Registration deadline has passed</span>
-            @elseif($isFull)
-                <span class="px-4 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600">Activity is full — no spots remaining</span>
+            @elseif($registrationClosedReason)
+                <span class="px-4 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600">{{ $registrationClosedReason }}</span>
             @else
                 <a href="{{ route('student.participations.create', $activity) }}" class="px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">Join Activity</a>
             @endif

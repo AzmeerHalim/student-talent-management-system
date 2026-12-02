@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\UserRole;
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportsController;
@@ -9,6 +8,7 @@ use App\Http\Controllers\Admin\StudentManagementController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Coordinator\AnnouncementBroadcastController;
 use App\Http\Controllers\Coordinator\AwardController;
+use App\Http\Controllers\Coordinator\LecturerReassignmentController;
 use App\Http\Controllers\Coordinator\ParticipationApprovalController;
 use App\Http\Controllers\Coordinator\UserManagementController;
 use App\Http\Controllers\Itc\ActivityController as ItcActivityController;
@@ -19,9 +19,13 @@ use App\Http\Controllers\Management\SearchController as ManagementSearchControll
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Student\ActivityController as StudentActivityController;
 use App\Http\Controllers\Student\AnnouncementController as StudentAnnouncementController;
+use App\Http\Controllers\Student\AwardController as StudentAwardController;
 use App\Http\Controllers\Student\NotificationController as StudentNotificationController;
 use App\Http\Controllers\Student\ParticipationController;
 use App\Http\Controllers\StudentController;
+use App\Models\Achievement;
+use App\Models\Activity;
+use App\Models\StudentProfile;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,7 +34,16 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', fn () => view('welcome'));
+Route::get('/', function () {
+    $stats = [
+        'students' => StudentProfile::where('student_status', 'active')->count(),
+        'achievements' => Achievement::where('status', 'approved')->count(),
+        'points' => (int) (Achievement::where('status', 'approved')->sum('score') ?? 0),
+        'activities' => Activity::count(),
+    ];
+
+    return view('welcome', compact('stats'));
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -39,18 +52,7 @@ Route::get('/', fn () => view('welcome'));
 */
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', function () {
-        $role = auth()->user()->role;
-
-        return match ($role) {
-            UserRole::Coordinator => redirect()->route('coordinator.dashboard'),
-            UserRole::Lecturer => redirect()->route('lecturer.dashboard'),
-            UserRole::ItcAdmin => redirect()->route('itc.dashboard'),
-            UserRole::Committee => redirect()->route('committee.dashboard'),
-            UserRole::StudentAffairs => redirect()->route('affairs.dashboard'),
-            default => redirect()->route('student.dashboard'),
-        };
-    })->name('dashboard');
+    Route::get('/dashboard', fn () => redirect()->route(auth()->user()->role->dashboardRoute()))->name('dashboard');
 });
 
 // Shared: leaderboard accessible to all authenticated roles
@@ -82,6 +84,8 @@ Route::middleware(['auth', 'student'])->group(function () {
         Route::get('participations/{participation}/upload', [ParticipationController::class, 'edit'])->name('participations.edit');
         Route::put('participations/{participation}/upload', [ParticipationController::class, 'update'])->name('participations.update');
 
+        Route::get('awards', [StudentAwardController::class, 'index'])->name('awards.index');
+
         Route::get('announcements', [StudentAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('announcements/{announcement}', [StudentAnnouncementController::class, 'show'])->name('announcements.show');
 
@@ -102,12 +106,15 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
 
     // Achievement approvals
     Route::get('/approvals', [AchievementController::class, 'adminIndex'])->name('approvals');
+    Route::get('/approvals/awaiting-lecturer', [AchievementController::class, 'coordinatorAwaitingLecturer'])->name('approvals.awaiting-lecturer');
+    Route::post('/approvals/awaiting-lecturer/{type}/{id}/reassign', [LecturerReassignmentController::class, 'store'])
+        ->whereIn('type', ['achievements', 'participations'])->whereNumber('id')->name('approvals.reassign-lecturer');
     Route::post('/approvals/bulk-approve', [AchievementController::class, 'bulkApprove'])->name('approvals.bulk-approve');
     Route::post('/approvals/bulk-reject', [AchievementController::class, 'bulkReject'])->name('approvals.bulk-reject');
 
     Route::get('/achievements/history', [AchievementController::class, 'history'])->name('achievements.history');
-    Route::post('/achievements/{id}/approve', [AchievementController::class, 'approve'])->name('achievements.approve');
-    Route::post('/achievements/{id}/reject', [AchievementController::class, 'reject'])->name('achievements.reject');
+    Route::post('/achievements/{id}/approve', [AchievementController::class, 'approve'])->whereNumber('id')->name('achievements.approve');
+    Route::post('/achievements/{id}/reject', [AchievementController::class, 'reject'])->whereNumber('id')->name('achievements.reject');
 
     // Categories
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
@@ -166,6 +173,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
     Route::get('/verifications/history', [VerificationController::class, 'history'])->name('verifications.history');
     Route::get('/verifications/{participation}', [VerificationController::class, 'show'])->name('verifications.show');
+    Route::post('/verifications/bulk-verify', [VerificationController::class, 'bulkVerify'])->name('verifications.bulk-verify');
+    Route::post('/verifications/bulk-reject', [VerificationController::class, 'bulkReject'])->name('verifications.bulk-reject');
     Route::post('/verifications/{participation}/verify', [VerificationController::class, 'verify'])->name('verifications.verify');
     Route::post('/verifications/{participation}/reject', [VerificationController::class, 'reject'])->name('verifications.reject');
 
@@ -173,8 +182,11 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     Route::get('/achievement-verifications', [AchievementVerificationController::class, 'index'])->name('achievement-verifications.index');
     Route::get('/achievement-verifications/history', [AchievementVerificationController::class, 'history'])->name('achievement-verifications.history');
     Route::get('/achievement-verifications/{achievement}', [AchievementVerificationController::class, 'show'])->name('achievement-verifications.show');
+    Route::post('/achievement-verifications/bulk-verify', [AchievementVerificationController::class, 'bulkVerify'])->name('achievement-verifications.bulk-verify');
+    Route::post('/achievement-verifications/bulk-reject', [AchievementVerificationController::class, 'bulkReject'])->name('achievement-verifications.bulk-reject');
     Route::post('/achievement-verifications/{achievement}/verify', [AchievementVerificationController::class, 'verify'])->name('achievement-verifications.verify');
     Route::post('/achievement-verifications/{achievement}/reject', [AchievementVerificationController::class, 'reject'])->name('achievement-verifications.reject');
+
 });
 
 /*
@@ -186,7 +198,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
 Route::middleware(['auth', 'itc'])->prefix('itc')->name('itc.')->group(function () {
     Route::get('/dashboard', [ItcActivityController::class, 'dashboard'])->name('dashboard');
 
-    Route::resource('activities', ItcActivityController::class)->except(['show']);
+    Route::resource('activities', ItcActivityController::class);
     Route::post('activities/{activity}/invite', [ItcActivityController::class, 'inviteMatchedStudents'])->name('activities.invite');
 
     Route::get('/talent-search', [ManagementSearchController::class, 'index'])->name('talent-search');
@@ -199,28 +211,17 @@ Route::middleware(['auth', 'itc'])->prefix('itc')->name('itc.')->group(function 
 
 /*
 |--------------------------------------------------------------------------
-| MANAGEMENT (Committee + Student Affairs + Coordinator) — Read-only reports
+| Coordinator report exports (existing public URLs)
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'management'])->prefix('management')->name('management.')->group(function () {
+Route::middleware(['auth', 'coordinator'])->prefix('management')->name('management.')->group(function () {
     Route::get('/reports/achievements', [ReportExportController::class, 'achievements'])->name('reports.achievements');
     Route::get('/reports/students', [ReportExportController::class, 'students'])->name('reports.students');
 });
 
-// Committee dashboard
-Route::middleware(['auth', 'management'])->prefix('committee')->name('committee.')->group(function () {
-    Route::get('/dashboard', [ManagementSearchController::class, 'dashboard'])->name('dashboard');
-    Route::get('/search', [ManagementSearchController::class, 'index'])->name('search');
-});
-
-// Shared: notify selected students (ITC + Management)
+// Shared: notify selected students (ITC Admin + Coordinator)
 Route::middleware(['auth'])->post('/notify-students', [ManagementSearchController::class, 'notifySelected'])->name('notify.students');
-
-// Student Affairs dashboard
-Route::middleware(['auth', 'management'])->prefix('affairs')->name('affairs.')->group(function () {
-    Route::get('/dashboard', [ReportsController::class, 'dashboard'])->name('dashboard');
-});
 
 /*
 |--------------------------------------------------------------------------
@@ -234,8 +235,8 @@ Route::middleware(['auth', 'coordinator'])->prefix('admin')->name('admin.')->gro
     Route::post('/approvals/bulk-approve', [AchievementController::class, 'bulkApprove'])->name('approvals.bulk-approve');
     Route::post('/approvals/bulk-reject', [AchievementController::class, 'bulkReject'])->name('approvals.bulk-reject');
     Route::get('/achievements/history', [AchievementController::class, 'history'])->name('achievements.history');
-    Route::post('/achievements/{id}/approve', [AchievementController::class, 'approve'])->name('achievements.approve');
-    Route::post('/achievements/{id}/reject', [AchievementController::class, 'reject'])->name('achievements.reject');
+    Route::post('/achievements/{id}/approve', [AchievementController::class, 'approve'])->whereNumber('id')->name('achievements.approve');
+    Route::post('/achievements/{id}/reject', [AchievementController::class, 'reject'])->whereNumber('id')->name('achievements.reject');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');

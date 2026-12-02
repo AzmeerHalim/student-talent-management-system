@@ -7,13 +7,17 @@ use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Participation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class ParticipationController extends Controller
 {
     public function index()
     {
         $student = auth()->user()->studentProfile;
+        abort_unless($student, 403);
 
         $participations = Participation::with('activity', 'accompanyingLecturer', 'verifiedBy')
             ->where('student_id', $student->id)
@@ -25,53 +29,55 @@ class ParticipationController extends Controller
 
     public function create(Activity $activity)
     {
-        $lecturers = AccompanyingLecturer::with('user')
-            ->where('is_active', true)
+        $lecturers = AccompanyingLecturer::assignable()->with('user')
             ->orderBy('lecturer_name')
             ->get();
 
-        return view('student.participations.create', compact('activity', 'lecturers'));
+        if ($reason = $activity->registrationClosedReason()) {
+            return redirect()->route('student.activities.show', $activity)->with('error', $reason);
+        }
+
+        $assignedLecturer = $lecturers->find($activity->accompanying_id);
+
+        return view('student.participations.create', compact('activity', 'lecturers', 'assignedLecturer'));
     }
 
     public function store(Request $request, Activity $activity)
     {
         $student = auth()->user()->studentProfile;
+        abort_unless($student, 403);
 
-        if ($activity->isFull()) {
-            return back()->with('error', 'This activity is already full. No spots remaining.');
-        }
+        return DB::transaction(function () use ($request, $activity, $student) {
+            $activity = Activity::lockForUpdate()->findOrFail($activity->id);
 
-        if (! $activity->is_open) {
-            return back()->with('error', 'Registration for this activity is closed.');
-        }
+            if ($reason = $activity->registrationClosedReason()) {
+                return back()->with('error', $reason);
+            }
 
-        if ($activity->registration_deadline && $activity->registration_deadline->isPast()) {
-            return back()->with('error', 'The registration deadline has passed.');
-        }
+            if ($student->participations()->where('activity_id', $activity->id)->exists()) {
+                return back()->with('error', 'You have already joined this activity.');
+            }
 
-        if ($student->participations()->where('activity_id', $activity->id)->exists()) {
-            return back()->with('error', 'You have already joined this activity.');
-        }
+            if ($activity->accompanying_id && AccompanyingLecturer::assignable()->whereKey($activity->accompanying_id)->exists()) {
+                $request->merge(['accompanying_id' => $activity->accompanying_id]);
+            }
 
-        if ($activity->accompanying_id && ! $request->filled('accompanying_id')) {
-            $request->merge(['accompanying_id' => $activity->accompanying_id]);
-        }
+            $data = $request->validate([
+                'participation_role' => ['nullable', 'string', 'max:255'],
+                'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
+            ]);
 
-        $data = $request->validate([
-            'participation_role' => ['nullable', 'string', 'max:255'],
-            'accompanying_id' => ['required', 'exists:accompanying_lecturers,id'],
-        ]);
+            Participation::create([
+                'student_id' => $student->id,
+                'activity_id' => $activity->id,
+                'participation_role' => $data['participation_role'] ?? null,
+                'accompanying_id' => $data['accompanying_id'],
+                'participation_status' => 'pending',
+            ]);
 
-        Participation::create([
-            'student_id' => $student->id,
-            'activity_id' => $activity->id,
-            'participation_role' => $data['participation_role'] ?? null,
-            'accompanying_id' => $data['accompanying_id'],
-            'participation_status' => 'pending',
-        ]);
-
-        return redirect()->route('student.participations.index')
-            ->with('success', 'You have joined the activity. You can upload your certificate and event photo later.');
+            return redirect()->route('student.participations.index')
+                ->with('success', 'You have joined the activity. Upload your certificate or event photo after attending.');
+        });
     }
 
     public function show(Participation $participation)
@@ -80,7 +86,7 @@ class ParticipationController extends Controller
             abort(403);
         }
 
-        $participation->load('activity', 'accompanyingLecturer', 'verifiedBy');
+        $participation->load('activity', 'accompanyingLecturer', 'lecturerReviewer', 'coordinatorReviewer');
 
         return view('student.participations.show', compact('participation'));
     }
@@ -110,47 +116,63 @@ class ParticipationController extends Controller
             return back()->with('error', 'You can only upload proof for pending or rejected participations.');
         }
 
-        $data = $request->validate([
-            'certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        $request->validate([
+            'certificate' => ['nullable', 'required_without:event_photo', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'event_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ], [
+            'certificate.required_without' => 'Upload a certificate or event photo to submit proof.',
         ]);
 
-        if ($request->hasFile('certificate')) {
-            if ($participation->certificate_path) {
-                Storage::disk('public')->delete($participation->certificate_path);
-            }
-            $participation->certificate_path = $request->file('certificate')->store('certificates', 'public');
+        $newPaths = [];
+        $oldPaths = [];
+        try {
+            $restarted = DB::transaction(function () use ($request, $participation, &$newPaths, &$oldPaths) {
+                $participation = Participation::lockForUpdate()->findOrFail($participation->id);
+                abort_unless(in_array($participation->participation_status, ['pending', 'rejected'], true), 403);
+
+                foreach (['certificate' => ['certificate_path', 'certificates'], 'event_photo' => ['event_photo_path', 'event_photos']] as $field => [$column, $directory]) {
+                    if ($file = $request->file($field)) {
+                        $path = $file->store($directory, 'public');
+                        throw_if($path === false, RuntimeException::class, 'Could not store participation proof.');
+                        $newPaths[] = $path;
+                        $oldPaths[] = $participation->$column;
+                        $participation->$column = $path;
+                    }
+                }
+
+                $restarted = $participation->participation_status === 'rejected'
+                    || $participation->lecturer_status === 'verified';
+                if ($restarted) {
+                    $participation->fill([
+                        'participation_status' => 'pending',
+                        'lecturer_status' => 'pending',
+                        'rejection_reason' => null,
+                        'lecturer_notes' => null,
+                        'lecturer_reviewed_by' => null,
+                        'lecturer_reviewed_at' => null,
+                        'verification_notes' => null,
+                        'verified_by' => null,
+                        'verified_at' => null,
+                        'coordinator_status' => 'pending',
+                        'coordinator_notes' => null,
+                        'coordinator_reviewed_by' => null,
+                        'coordinator_reviewed_at' => null,
+                    ]);
+                }
+
+                $participation->save();
+
+                return $restarted;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($newPaths);
+            throw $exception;
         }
+        Storage::disk('public')->delete(array_filter($oldPaths));
 
-        if ($request->hasFile('event_photo')) {
-            if ($participation->event_photo_path) {
-                Storage::disk('public')->delete($participation->event_photo_path);
-            }
-            $participation->event_photo_path = $request->file('event_photo')->store('event_photos', 'public');
-        }
-
-        $wasRejected = $participation->participation_status === 'rejected';
-
-        if ($wasRejected) {
-            $participation->participation_status = 'pending';
-            $participation->lecturer_status = 'pending';
-            $participation->rejection_reason = null;
-            $participation->lecturer_notes = null;
-            $participation->lecturer_reviewed_by = null;
-            $participation->lecturer_reviewed_at = null;
-            $participation->verified_by = null;
-            $participation->verified_at = null;
-            $participation->coordinator_status = 'pending';
-            $participation->coordinator_notes = null;
-            $participation->coordinator_reviewed_by = null;
-            $participation->coordinator_reviewed_at = null;
-        }
-
-        $participation->save();
-
-        $message = $wasRejected
+        $message = $restarted
             ? 'Proof uploaded and sent back to the lecturer for re-verification.'
-            : 'Proof documents uploaded successfully.';
+            : 'Proof submitted for lecturer review.';
 
         return redirect()->route('student.participations.show', $participation)
             ->with('success', $message);

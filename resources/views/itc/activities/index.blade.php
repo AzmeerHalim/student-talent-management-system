@@ -22,7 +22,7 @@
                         <th class="py-3 px-4 font-medium">Level</th>
                         <th class="py-3 px-4 font-medium">Date</th>
                         <th class="py-3 px-4 font-medium">Status</th>
-                        <th class="py-3 px-4 font-medium">Matching</th>
+                        <th class="py-3 px-4 font-medium">Invitations</th>
                         <th class="py-3 px-4 font-medium">Actions</th>
                     </tr>
                 </thead>
@@ -30,7 +30,9 @@
                     @forelse($activities as $a)
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4 font-medium text-slate-800">
-                            {{ $a->activity_name }}
+                            <a href="{{ route('itc.activities.show', $a) }}" class="text-violet-700 hover:underline focus-visible:underline">
+                                {{ $a->activity_name }}
+                            </a>
                             @if($a->required_talents)
                                 <div class="flex flex-wrap gap-1 mt-1">
                                     @foreach($a->required_talents as $t)
@@ -58,18 +60,9 @@
                         </td>
                         <td class="py-3 px-4">
                             @if($a->required_talents)
-                                @php $matchCount = $a->matchingStudentsCount(); @endphp
-                                <div class="flex items-center gap-2">
-                                    <a href="{{ route('itc.talent-search', ['talents' => $a->getTalentsArray()]) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">
-                                        {{ $matchCount }} student{{ $matchCount !== 1 ? 's' : '' }}
-                                    </a>
-                                    @if($matchCount > 0)
-                                    <form method="POST" action="{{ route('itc.activities.invite', $a) }}" onsubmit="return confirm('Notify {{ $matchCount }} students about this activity?')">
-                                        @csrf
-                                        <button class="text-xs text-amber-600 hover:text-amber-700 font-medium">Invite</button>
-                                    </form>
-                                    @endif
-                                </div>
+                                <a href="{{ route('itc.activities.show', $a) }}#invitations" class="text-xs font-medium text-violet-700 hover:underline">
+                                    Preview invitations
+                                </a>
                             @else
                                 <span class="text-xs text-slate-400">—</span>
                             @endif
@@ -77,10 +70,12 @@
                         <td class="py-3 px-4">
                             <div class="flex gap-2">
                                 <a href="{{ route('itc.activities.edit', $a) }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</a>
-                                <form method="POST" action="{{ route('itc.activities.destroy', $a) }}" onsubmit="return confirm('Delete this activity?')">
-                                    @csrf @method('DELETE')
-                                    <button class="text-xs text-red-600 hover:text-red-700 font-medium">Delete</button>
-                                </form>
+                                @if($a->participations_count === 0)
+                                    <form method="POST" action="{{ route('itc.activities.destroy', $a) }}" onsubmit="return confirm('Delete this activity?')">
+                                        @csrf @method('DELETE')
+                                        <button class="text-xs text-red-600 hover:text-red-700 font-medium">Delete</button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

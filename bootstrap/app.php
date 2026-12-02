@@ -3,7 +3,6 @@
 use App\Http\Middleware\CoordinatorMiddleware;
 use App\Http\Middleware\ItcAdminMiddleware;
 use App\Http\Middleware\LecturerMiddleware;
-use App\Http\Middleware\ManagementMiddleware;
 use App\Http\Middleware\StudentMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,7 +21,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'coordinator' => CoordinatorMiddleware::class,
             'lecturer' => LecturerMiddleware::class,
             'itc' => ItcAdminMiddleware::class,
-            'management' => ManagementMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

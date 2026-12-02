@@ -4,47 +4,109 @@
 
 @section('content')
 @php
-    $categories = \App\Models\Category::all();
-    $programmeStats = \App\Models\Student::with('achievements')->get()->groupBy('course')->map(function($students, $course) {
-        $total = $students->sum(fn($s) => $s->achievements->where('status', 'approved')->sum('score'));
-        return ['programme' => $course, 'score' => $total];
-    })->values();
-
-    $monthlyData = collect();
-    for ($i = 11; $i >= 0; $i--) {
-        $m = now()->subMonths($i);
-        $score = \App\Models\Achievement::where('status', 'approved')
-            ->whereYear('created_at', $m->year)
-            ->whereMonth('created_at', $m->month)
-            ->sum('score');
-        $monthlyData->push(['label' => $m->format('M Y'), 'score' => $score]);
-    }
+    $exports = [
+        ['title' => 'Approved Achievements', 'route' => 'management.reports.achievements', 'filters' => ['status' => 'approved']],
+        ['title' => 'Students', 'route' => 'management.reports.students', 'filters' => []],
+    ];
+    $formats = ['csv' => 'CSV', 'pdf' => 'PDF', 'xlsx' => 'Excel'];
 @endphp
 
 <div class="max-w-7xl mx-auto space-y-6">
 
-    <div class="flex justify-between items-center">
-        <div>
-            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <i data-lucide="bar-chart-3" class="w-6 h-6 text-violet-600"></i>
-                Reports
-            </h2>
-            <p class="text-sm text-slate-500">Overview of achievement data and statistics</p>
-        </div>
-        <a href="{{ route('coordinator.reports.export') }}"
-            class="inline-flex items-center gap-2 px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">
-            <i data-lucide="download" class="w-4 h-4"></i> Export CSV
-        </a>
+    <div>
+        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-6 h-6 text-violet-600"></i>
+            Reports
+        </h2>
+        <p class="text-sm text-slate-500">Overview of achievement data and statistics</p>
     </div>
+
+    <form method="GET" action="{{ route('coordinator.reports') }}" class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <div>
+                <label for="programme" class="mb-1 block text-sm font-medium text-slate-700">Programme</label>
+                <select id="programme" name="programme" class="w-full rounded-lg border-slate-300 text-sm focus:ring-violet-500">
+                    <option value="">All programmes</option>
+                    @foreach($programmes as $programme)
+                        <option value="{{ $programme }}" @selected(($filters['programme'] ?? '') === $programme)>{{ $programme }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="date_from" class="mb-1 block text-sm font-medium text-slate-700">From Date</label>
+                <input id="date_from" name="date_from" type="date" value="{{ old('date_from', $filters['date_from'] ?? '') }}"
+                    class="w-full rounded-lg border-slate-300 text-sm focus:ring-violet-500">
+            </div>
+            <div>
+                <label for="date_to" class="mb-1 block text-sm font-medium text-slate-700">To Date</label>
+                <input id="date_to" name="date_to" type="date" value="{{ old('date_to', $filters['date_to'] ?? '') }}"
+                    class="w-full rounded-lg border-slate-300 text-sm focus:ring-violet-500">
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button class="min-h-11 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">Apply Filters</button>
+                @if($filters)
+                    <a href="{{ route('coordinator.reports') }}" class="text-sm font-medium text-violet-700 hover:underline">Clear</a>
+                @endif
+            </div>
+        </div>
+        @foreach($errors->all() as $error)
+            <p class="text-sm text-red-600" role="alert">{{ $error }}</p>
+        @endforeach
+        <p class="text-xs text-slate-500">Dates refer to achievement submission or student profile creation.</p>
+    </form>
+
+    <section aria-labelledby="report-downloads" class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+        <h3 id="report-downloads" class="mb-4 text-base font-semibold text-slate-800">Report Downloads</h3>
+        <div class="grid gap-4 sm:grid-cols-2">
+            @foreach($exports as $export)
+                <div>
+                    <h4 class="mb-2 text-sm font-medium text-slate-700">{{ $export['title'] }}</h4>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($formats as $format => $formatLabel)
+                            <a href="{{ route($export['route'], array_merge($filters, $export['filters'], ['format' => $format])) }}"
+                                aria-label="Download {{ $export['title'] }} report as {{ $formatLabel }}"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                                <i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i> {{ $formatLabel }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Achievements by Programme</h3>
-            <div class="h-72"><canvas id="reportsProgrammeChart"></canvas></div>
+            <h3 class="text-sm font-semibold text-slate-800 mb-4">Approved Points by Programme</h3>
+            @if($programmeStats->isNotEmpty())
+                <div class="hidden h-72"><canvas id="reportsProgrammeChart" aria-hidden="true"></canvas></div>
+                <dl id="reportsProgrammeData" class="divide-y divide-slate-100 text-sm">
+                    @foreach($programmeStats as $row)
+                        <div class="flex justify-between gap-4 py-2">
+                            <dt class="text-slate-600">{{ $row['programme'] }}</dt>
+                            <dd class="shrink-0 font-semibold text-slate-800">{{ number_format($row['score']) }} pts</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @else
+                <p class="text-sm text-slate-500">No approved points match these filters.</p>
+            @endif
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Monthly Points Trend (12 Months)</h3>
-            <div class="h-72"><canvas id="reportsMonthlyChart"></canvas></div>
+            <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ $hasDateFilter ? 'Monthly Points in Selected Dates' : 'Monthly Points Trend (12 Months)' }}</h3>
+            @if($monthlyData->contains('score', '>', 0))
+                <div class="hidden h-72"><canvas id="reportsMonthlyChart" aria-hidden="true"></canvas></div>
+                <dl id="reportsMonthlyData" class="divide-y divide-slate-100 text-sm">
+                    @foreach($monthlyData as $row)
+                        <div class="flex justify-between gap-4 py-2">
+                            <dt class="text-slate-600">{{ $row['label'] }}</dt>
+                            <dd class="shrink-0 font-semibold text-slate-800">{{ number_format($row['score']) }} pts</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @else
+                <p class="text-sm text-slate-500">No approved points in this period.</p>
+            @endif
         </div>
     </div>
 
@@ -56,13 +118,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const programmeCtx = document.getElementById('reportsProgrammeChart')?.getContext('2d');
     if (programmeCtx) {
+        programmeCtx.canvas.parentElement.classList.remove('hidden');
         new Chart(programmeCtx, {
             type: 'bar',
             data: {
-                labels: {!! json_encode($programmeStats->pluck('programme')) !!},
+                labels: @json($programmeStats->pluck('programme')),
                 datasets: [{
                     label: 'Points',
-                    data: {!! json_encode($programmeStats->pluck('score')) !!},
+                    data: @json($programmeStats->pluck('score')),
                     backgroundColor: ['#8b5cf6', '#3b82f6', '#22c55e', '#f97316', '#ec4899'],
                     borderRadius: 6,
                 }]
@@ -73,17 +136,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } }
             }
         });
+        document.getElementById('reportsProgrammeData').classList.add('sr-only');
     }
 
     const monthlyCtx = document.getElementById('reportsMonthlyChart')?.getContext('2d');
     if (monthlyCtx) {
+        monthlyCtx.canvas.parentElement.classList.remove('hidden');
         new Chart(monthlyCtx, {
             type: 'line',
             data: {
-                labels: {!! json_encode($monthlyData->pluck('label')) !!},
+                labels: @json($monthlyData->pluck('label')),
                 datasets: [{
                     label: 'Points',
-                    data: {!! json_encode($monthlyData->pluck('score')) !!},
+                    data: @json($monthlyData->pluck('score')),
                     borderColor: '#8b5cf6',
                     backgroundColor: 'rgba(139, 92, 246, 0.1)',
                     fill: true,
@@ -97,6 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 } } }
             }
         });
+        document.getElementById('reportsMonthlyData').classList.add('sr-only');
     }
 });
 </script>

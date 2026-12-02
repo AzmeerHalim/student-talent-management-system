@@ -11,11 +11,6 @@ class SearchController extends Controller
 {
     public function __construct(private NotificationService $notifications) {}
 
-    public function dashboard()
-    {
-        return view('committee.dashboard');
-    }
-
     public function index(Request $request)
     {
         $query = StudentProfile::with(['user', 'cluster'])->where('student_status', 'active');
@@ -70,12 +65,12 @@ class SearchController extends Controller
             ? (is_array($request->talents) ? $request->talents : explode(',', $request->talents))
             : [];
 
-        return view('committee.search', compact('students', 'programmes', 'allTalents', 'selectedTalents'));
+        return view('itc.talent-search', compact('students', 'programmes', 'allTalents', 'selectedTalents'));
     }
 
     public function notifySelected(Request $request)
     {
-        if (! auth()->user()->isItcAdmin() && ! auth()->user()->isManagement()) {
+        if (! $request->user()->isItcAdmin() && ! $request->user()->isCoordinator()) {
             abort(403);
         }
 

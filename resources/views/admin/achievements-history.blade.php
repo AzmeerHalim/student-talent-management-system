@@ -1,48 +1,56 @@
 @extends('layouts.talentsys')
 
-@section('title', 'History')
+@section('title', 'Achievement Approval History')
 
 @section('content')
-<div class="max-w-6xl mx-auto space-y-6">
-
-    <h2 class="text-xl font-bold text-slate-800">Approval History</h2>
-
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table class="w-full text-sm">
-            <thead>
-                <tr class="text-left text-slate-400 bg-slate-50 border-b border-slate-100">
-                    <th class="py-3 px-4 font-medium">Achievement</th>
-                    <th class="py-3 px-4 font-medium">Student</th>
-                    <th class="py-3 px-4 font-medium">Category</th>
-                    <th class="py-3 px-4 font-medium">Status</th>
-                    <th class="py-3 px-4 font-medium">Date</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach($achievements as $a)
-                <tr class="hover:bg-slate-50">
-                    <td class="py-3 px-4 font-medium text-slate-800">{{ $a->title }}</td>
-                    <td class="py-3 px-4">{{ $a->student->user->name }}</td>
-                    <td class="py-3 px-4">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $a->category->name }}</span>
-                    </td>
-                    <td class="py-3 px-4">
-                        @if($a->status == 'approved')
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
-                                <i data-lucide="check" class="w-3 h-3"></i> Approved
-                            </span>
-                        @else
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
-                                <i data-lucide="x" class="w-3 h-3"></i> Rejected
-                            </span>
-                        @endif
-                    </td>
-                    <td class="py-3 px-4 text-slate-500">{{ $a->created_at->diffForHumans() }}</td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
+<div class="max-w-7xl mx-auto space-y-5">
+    <div>
+        <h2 class="text-xl font-bold text-slate-800">Achievement Approval History</h2>
+        <p class="mt-1 text-sm text-slate-500">Final coordinator decisions for self-submitted achievements.</p>
     </div>
 
+    @include('admin.approvals-tabs')
+    @include('admin.approvals-filters')
+
+    <div class="space-y-3">
+        @forelse($achievements as $achievement)
+            @php
+                $legacyDecision = $achievement->coordinator_status === 'pending';
+                $decision = $legacyDecision ? $achievement->status : $achievement->coordinator_status;
+                $reviewer = $legacyDecision ? $achievement->reviewedBy : $achievement->coordinatorReviewer;
+                $decisionAt = $legacyDecision ? $achievement->reviewed_at : $achievement->coordinator_reviewed_at;
+                $notes = $achievement->coordinator_notes ?? $achievement->rejection_reason;
+            @endphp
+            <article class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <div class="min-w-0">
+                    <h3 class="font-semibold text-slate-800 break-words">{{ $achievement->title }}</h3>
+                    <p class="text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
+                    <p class="mt-1 text-xs text-slate-500">{{ $achievement->category?->name ?? 'Uncategorised' }}</p>
+                </div>
+                <div class="min-w-0 space-y-1 text-sm text-slate-600">
+                    @if(! $legacyDecision)
+                        <p>Verified by {{ $achievement->lecturerReviewer?->name ?? 'Lecturer' }}</p>
+                    @endif
+                    <p>{{ $reviewer ? 'Reviewed by '.$reviewer->name : 'Reviewer unavailable' }}</p>
+                    @if($notes)
+                        <p class="break-words whitespace-pre-line">{{ $notes }}</p>
+                    @endif
+                    @include('admin.approvals-reassignments', ['reassignments' => $achievement->lecturerReassignments])
+                </div>
+                <div>
+                    @if($decision === 'approved')
+                        <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Approved · {{ $achievement->score }} points</span>
+                    @else
+                        <span class="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Rejected</span>
+                    @endif
+                    <p class="mt-1 text-xs text-slate-500">{{ $decisionAt?->format('d M Y H:i') ?? 'Date unavailable' }}</p>
+                </div>
+            </article>
+        @empty
+            <p class="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">No final achievement decisions match these filters.</p>
+        @endforelse
+
+        {{ $achievements->links() }}
+    </div>
 </div>
 @endsection

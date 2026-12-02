@@ -5,49 +5,32 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Achievement;
 use App\Models\Category;
-use App\Models\Student;
+use App\Models\Participation;
+use App\Models\StudentProfile;
+use Illuminate\Database\Eloquent\Builder;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $totalStudents = Student::count();
-        $totalAchievements = Achievement::count();
-        $pending = Achievement::where('status', 'pending')->count();
-
-        $categories = Category::all();
-
-        $recentPending = Achievement::with('student.user')
-            ->where('status', 'pending')
-            ->latest()
-            ->take(5)
+        $students = StudentProfile::with('user')
+            ->withSum(['achievements as approved_points' => fn (Builder $query) => $query->where('status', 'approved')], 'score')
             ->get();
 
-        $programmeStats = Student::with('achievements')
-            ->get()
-            ->groupBy('course')
-            ->map(function ($students, $course) {
-
-                $totalScore = $students->sum(function ($s) {
-                    return $s->achievements
-                        ->where('status', 'approved')
-                        ->sum('score');
-                });
-
-                return [
-                    'programme' => $course,
-                    'score' => $totalScore,
-                ];
-            })
-            ->values();
-
-        return view('admin.dashboard', compact(
-            'totalStudents',
-            'totalAchievements',
-            'pending',
-            'categories',
-            'recentPending',
-            'programmeStats',
-        ));
+        return view('admin.dashboard', [
+            'totalStudents' => $students->count(),
+            'totalAchievements' => Achievement::count(),
+            'readyAchievements' => Achievement::awaitingCoordinatorReview()->count(),
+            'readyParticipations' => Participation::awaitingCoordinatorReview()->count(),
+            'totalScore' => $students->sum('approved_points'),
+            'programmeStats' => $students->groupBy(fn (StudentProfile $student) => $student->programme ?: 'Unspecified')
+                ->map(fn ($programmeStudents, $programme) => ['programme' => $programme, 'score' => $programmeStudents->sum('approved_points')])
+                ->values(),
+            'categoryStats' => Category::withCount('achievements')->orderBy('name')->get()
+                ->map(fn (Category $category) => ['name' => $category->name, 'count' => $category->achievements_count]),
+            'recentPending' => Achievement::with('student.user')->awaitingCoordinatorReview()->oldest('lecturer_reviewed_at')->take(5)->get(),
+            'topStudents' => $students->filter(fn (StudentProfile $student) => $student->approved_points > 0)
+                ->sortBy([['approved_points', 'desc'], ['id', 'asc']])->take(3)->values(),
+        ]);
     }
 }

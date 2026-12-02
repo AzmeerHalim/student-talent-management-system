@@ -9,17 +9,18 @@ $accounts = [
     'coordinator' => ['coordinator@strms.test', UserRole::Coordinator,     'coordinator.dashboard', '/coordinator/dashboard'],
     'lecturer' => ['lecturer@strms.test',    UserRole::Lecturer,        'lecturer.dashboard',    '/lecturer/dashboard'],
     'itc_admin' => ['itcadmin@strms.test',    UserRole::ItcAdmin,        'itc.dashboard',         '/itc/dashboard'],
-    'committee' => ['committee@strms.test',   UserRole::Committee,       'committee.dashboard',   '/committee/dashboard'],
-    'student_affairs' => ['affairs@strms.test',     UserRole::StudentAffairs,  'affairs.dashboard',     '/affairs/dashboard'],
 ];
 
-test('login form exposes all six roles', function () {
+test('login form exposes the four active roles', function () {
     $response = $this->get('/login');
     $response->assertStatus(200);
 
     foreach (UserRole::cases() as $role) {
         $response->assertSee('value="'.$role->value.'"', false);
     }
+
+    $response->assertDontSee('value="committee"', false)
+        ->assertDontSee('value="student_affairs"', false);
 });
 
 dataset('roleAccounts', $accounts);
@@ -70,7 +71,7 @@ test('login fails when the selected role does not match the user', function () u
     $this->assertGuest();
 });
 
-test('login rejects an unknown role value', function () use ($accounts) {
+test('login rejects a retired or unknown role value', function (string $role) use ($accounts) {
     [$email] = $accounts['student'];
     User::updateOrCreate(
         ['email' => $email],
@@ -86,9 +87,9 @@ test('login rejects an unknown role value', function () use ($accounts) {
     $response = $this->post('/login', [
         'email' => $email,
         'password' => 'password',
-        'role' => 'superuser',
+        'role' => $role,
     ]);
 
     $response->assertSessionHasErrors('role');
     $this->assertGuest();
-});
+})->with(['committee', 'student_affairs', 'superuser']);

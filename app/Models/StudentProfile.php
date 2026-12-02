@@ -12,6 +12,14 @@ class StudentProfile extends Model
 {
     use HasFactory;
 
+    public const PROGRAMMES = [
+        'BIS' => 'Bachelor of Computer Science (Information Security)',
+        'BIM' => 'Bachelor of Computer Science (Multimedia Computing)',
+        'BIP' => 'Bachelor of Computer Science (Software Engineering)',
+        'BIW' => 'Bachelor of Computer Science (Web Technology)',
+        'BIT' => 'Bachelor of Information Technology',
+    ];
+
     protected $table = 'student_profiles';
 
     protected $fillable = [

@@ -8,8 +8,6 @@ enum UserRole: string
     case Coordinator = 'coordinator';
     case Lecturer = 'lecturer';
     case ItcAdmin = 'itc_admin';
-    case Committee = 'committee';
-    case StudentAffairs = 'student_affairs';
 
     public function label(): string
     {
@@ -18,8 +16,6 @@ enum UserRole: string
             self::Coordinator => 'Talent Unit Coordinator',
             self::Lecturer => 'Accompanying Lecturer',
             self::ItcAdmin => 'ITC Admin',
-            self::Committee => 'Committee Member FSKTM',
-            self::StudentAffairs => 'Student Affairs UTHM',
         };
     }
 
@@ -30,8 +26,6 @@ enum UserRole: string
             self::Coordinator => 'Coordinator Portal',
             self::Lecturer => 'Lecturer Portal',
             self::ItcAdmin => 'ITC Admin Portal',
-            self::Committee => 'Committee Portal',
-            self::StudentAffairs => 'Student Affairs Portal',
         };
     }
 
@@ -42,21 +36,12 @@ enum UserRole: string
             self::Coordinator => 'coordinator.dashboard',
             self::Lecturer => 'lecturer.dashboard',
             self::ItcAdmin => 'itc.dashboard',
-            self::Committee => 'committee.dashboard',
-            self::StudentAffairs => 'affairs.dashboard',
         };
     }
 
     public function homeRoute(): string
     {
-        return match ($this) {
-            self::Student => 'dashboard',
-            self::Coordinator => 'coordinator.dashboard',
-            self::Lecturer => 'lecturer.dashboard',
-            self::ItcAdmin => 'itc.dashboard',
-            self::Committee => 'committee.dashboard',
-            self::StudentAffairs => 'affairs.dashboard',
-        };
+        return $this === self::Student ? 'dashboard' : $this->dashboardRoute();
     }
 
     public static function values(): array

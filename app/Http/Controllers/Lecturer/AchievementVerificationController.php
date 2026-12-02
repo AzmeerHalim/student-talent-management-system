@@ -5,18 +5,18 @@ namespace App\Http\Controllers\Lecturer;
 use App\Http\Controllers\Controller;
 use App\Models\Achievement;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AchievementVerificationController extends Controller
 {
     public function index()
     {
-        $profileId = auth()->user()->accompanyingLecturer?->id;
+        $profileId = $this->activeProfileId();
 
         $query = Achievement::with('student.user', 'category', 'accompanyingLecturer')
-            ->whereNull('participation_id')
-            ->whereNotNull('accompanying_id')
-            ->where('lecturer_status', 'pending')
-            ->latest();
+            ->awaitingLecturerReview()
+            ->orderByRaw('COALESCE(updated_at, created_at)')
+            ->orderBy('id');
 
         if ($profileId) {
             $query->where('accompanying_id', $profileId);
@@ -61,18 +61,19 @@ class AchievementVerificationController extends Controller
 
     public function verify(Request $request, Achievement $achievement)
     {
-        $this->authorize($achievement);
-
-        $data = $request->validate([
-            'verification_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $achievement->update([
-            'lecturer_status' => 'verified',
-            'lecturer_notes' => $data['verification_notes'] ?? null,
-            'lecturer_reviewed_by' => auth()->id(),
-            'lecturer_reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($achievement, $request) {
+            $achievement = Achievement::lockForUpdate()->findOrFail($achievement->id);
+            $this->authorize($achievement);
+            $data = $request->validate([
+                'verification_notes' => ['nullable', 'string', 'max:1000'],
+            ]);
+            $achievement->update([
+                'lecturer_status' => 'verified',
+                'lecturer_notes' => $data['verification_notes'] ?? null,
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+        });
 
         return redirect()->route('lecturer.achievement-verifications.index')
             ->with('success', 'Achievement forwarded to the talent coordinator for final approval.');
@@ -80,34 +81,107 @@ class AchievementVerificationController extends Controller
 
     public function reject(Request $request, Achievement $achievement)
     {
-        $this->authorize($achievement);
-
-        $data = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:1000'],
-        ]);
-
-        $achievement->update([
-            'lecturer_status' => 'rejected',
-            'lecturer_notes' => $data['rejection_reason'],
-            'lecturer_reviewed_by' => auth()->id(),
-            'lecturer_reviewed_at' => now(),
-            'status' => 'rejected',
-            'rejection_reason' => $data['rejection_reason'],
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($achievement, $request) {
+            $achievement = Achievement::lockForUpdate()->findOrFail($achievement->id);
+            $this->authorize($achievement);
+            $data = $request->validate([
+                'rejection_reason' => ['required', 'string', 'max:1000'],
+            ]);
+            $achievement->update([
+                'lecturer_status' => 'rejected',
+                'lecturer_notes' => $data['rejection_reason'],
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+                'status' => 'rejected',
+                'rejection_reason' => $data['rejection_reason'],
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+            ]);
+        });
 
         return redirect()->route('lecturer.achievement-verifications.index')
             ->with('success', 'Achievement rejected at lecturer stage. The student can resubmit.');
+    }
+
+    public function bulkVerify(Request $request)
+    {
+        $profileId = $this->activeProfileId();
+        if (! $profileId) {
+            abort(403, 'Accompanying lecturer profile required.');
+        }
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:achievements,id'],
+            'verification_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $count = Achievement::whereIn('id', $data['ids'])
+            ->where('accompanying_id', $profileId)
+            ->awaitingLecturerReview()
+            ->update([
+                'lecturer_status' => 'verified',
+                'lecturer_notes' => $data['verification_notes'] ?? 'Batch verified by lecturer',
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+            ]);
+
+        return redirect()->route('lecturer.achievement-verifications.index')
+            ->with('success', "{$count} achievement(s) verified and forwarded to coordinator.");
+    }
+
+    public function bulkReject(Request $request)
+    {
+        $profileId = $this->activeProfileId();
+        if (! $profileId) {
+            abort(403, 'Accompanying lecturer profile required.');
+        }
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:achievements,id'],
+            'rejection_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $count = Achievement::whereIn('id', $data['ids'])
+            ->where('accompanying_id', $profileId)
+            ->awaitingLecturerReview()
+            ->update([
+                'lecturer_status' => 'rejected',
+                'lecturer_notes' => $data['rejection_reason'],
+                'status' => 'rejected',
+                'rejection_reason' => $data['rejection_reason'],
+                'lecturer_reviewed_by' => auth()->id(),
+                'lecturer_reviewed_at' => now(),
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+            ]);
+
+        return redirect()->route('lecturer.achievement-verifications.index')
+            ->with('success', "{$count} achievement(s) rejected.");
     }
 
     private function authorize(Achievement $achievement): void
     {
         abort_if($achievement->participation_id !== null, 403, 'Auto-created achievements do not need lecturer verification.');
 
-        $profileId = auth()->user()->accompanyingLecturer?->id;
+        $profileId = $this->activeProfileId();
         abort_unless($profileId && (int) $achievement->accompanying_id === (int) $profileId, 403, 'This achievement was not assigned to you.');
 
-        abort_unless($achievement->lecturer_status === 'pending', 403, 'This achievement is not awaiting lecturer verification.');
+        abort_unless(
+            $achievement->status === 'pending'
+                && $achievement->lecturer_status === 'pending'
+                && $achievement->coordinator_status === 'pending'
+                && $achievement->hasEvidence(),
+            403,
+            'This achievement is not awaiting lecturer review with submitted proof.'
+        );
+    }
+
+    private function activeProfileId(): ?int
+    {
+        $profile = auth()->user()->accompanyingLecturer;
+
+        return $profile?->is_active ? $profile->id : null;
     }
 }

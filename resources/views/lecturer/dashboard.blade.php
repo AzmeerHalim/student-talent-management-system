@@ -4,20 +4,21 @@
 
 @section('content')
 @php
-    $profileId = auth()->user()->accompanyingLecturer?->id;
+    $lecturerProfile = auth()->user()->accompanyingLecturer;
+    $profileId = $lecturerProfile?->is_active ? $lecturerProfile->id : null;
     $pendingParticipations = $profileId
-        ? \App\Models\Participation::where('accompanying_id', $profileId)->where('lecturer_status', 'pending')->count()
+        ? \App\Models\Participation::awaitingLecturerReview()->where('accompanying_id', $profileId)->count()
         : 0;
     $pendingAchievements = $profileId
-        ? \App\Models\Achievement::whereNull('participation_id')->where('accompanying_id', $profileId)->where('lecturer_status', 'pending')->count()
+        ? \App\Models\Achievement::awaitingLecturerReview()->where('accompanying_id', $profileId)->count()
         : 0;
     $verifiedTotal = $profileId
         ? \App\Models\Participation::where('accompanying_id', $profileId)->whereIn('lecturer_status', ['verified', 'rejected'])->count()
         : 0;
-    $recentPending = \App\Models\Participation::with('activity', 'student.user')
-        ->where('accompanying_id', $profileId)
-        ->where('lecturer_status', 'pending')
-        ->latest()->take(5)->get();
+    $recentPending = $profileId
+        ? \App\Models\Participation::awaitingLecturerReview()->with('activity', 'student.user')
+            ->where('accompanying_id', $profileId)->orderByRaw('COALESCE(updated_at, created_at)')->orderBy('id')->take(5)->get()
+        : collect();
 @endphp
 
 <div class="max-w-7xl mx-auto space-y-6">

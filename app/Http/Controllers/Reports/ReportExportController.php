@@ -5,18 +5,16 @@ namespace App\Http\Controllers\Reports;
 use App\Exports\AchievementsExport;
 use App\Exports\StudentsExport;
 use App\Http\Controllers\Controller;
-use App\Models\Achievement;
-use App\Models\StudentProfile;
+use App\Http\Requests\FacultyReportRequest;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\Response;
 
 class ReportExportController extends Controller
 {
-    public function achievements(Request $request): Response
+    public function achievements(FacultyReportRequest $request): Response
     {
-        $achievements = Achievement::with('student.user', 'category')
+        $achievements = $request->achievements()->with('student.user', 'category')
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->when($request->category_id, fn ($q) => $q->where('category_id', $request->category_id))
             ->latest()
@@ -47,9 +45,9 @@ class ReportExportController extends Controller
         ]), ['Student', 'Matric', 'Programme', 'Title', 'Category', 'Level', 'Points', 'Status', 'Date'], 'achievements-report.csv');
     }
 
-    public function students(Request $request): Response
+    public function students(FacultyReportRequest $request): Response
     {
-        $students = StudentProfile::with('user', 'cluster')->get();
+        $students = $request->students()->with('user', 'cluster')->get();
         $format = $request->get('format', 'csv');
 
         if ($format === 'pdf') {

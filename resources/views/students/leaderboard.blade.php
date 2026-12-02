@@ -57,7 +57,7 @@
         <!-- 1st -->
         <div class="bg-white rounded-xl shadow-sm border-2 border-amber-400 p-3 sm:p-6 text-center order-2 scale-[1.02] sm:scale-105 relative bg-amber-50/20">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-                <span class="text-xl sm:text-2xl">👑</span>
+                <span class="text-xl sm:text-2xl"></span>
             </div>
             <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-white mx-auto mb-1.5 sm:mb-3 mt-1 sm:mt-2">
                 <i data-lucide="crown" class="w-4 h-4 sm:w-6 sm:h-6"></i>

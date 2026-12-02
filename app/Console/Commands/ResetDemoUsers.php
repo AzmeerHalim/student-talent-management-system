@@ -26,6 +26,7 @@ class ResetDemoUsers extends Command
         'student_awards',
         'leaderboards',
         'merits',
+        'lecturer_reassignments',
         'participations',
         'student_profiles',
         'achievements',
@@ -54,7 +55,7 @@ class ResetDemoUsers extends Command
             ['Role', 'Count'],
             collect(UserRole::cases())->map(fn ($r) => [
                 $r->value,
-                $r === UserRole::Student ? 12 : 1,
+                $r === UserRole::Student ? 4 : 1,
             ])->all()
         );
         $this->newLine();

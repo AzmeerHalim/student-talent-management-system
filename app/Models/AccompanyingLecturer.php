@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,5 +38,20 @@ class AccompanyingLecturer extends Model
     public function participations(): HasMany
     {
         return $this->hasMany(Participation::class, 'accompanying_id');
+    }
+
+    public function scopeAssignable(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->whereHas('user', fn (Builder $users) => $users->where('role', UserRole::Lecturer->value));
+    }
+
+    public static function assignmentRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if (! static::assignable()->whereKey($value)->exists()) {
+                $fail('Select an active lecturer with a TalentSys account.');
+            }
+        };
     }
 }

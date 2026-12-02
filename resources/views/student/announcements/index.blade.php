@@ -9,6 +9,8 @@
         Announcements
     </h2>
 
+    <x-student-section-tabs section="updates" />
+
     @if($announcements->count() > 0)
         <div class="space-y-3">
             @foreach($announcements as $a)

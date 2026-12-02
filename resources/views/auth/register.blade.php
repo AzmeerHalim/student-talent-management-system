@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register — TalentSys</title>
+    <title>Register — TalentSys FSKTM</title>
     @vite(['resources/css/app.css'])
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
     <script defer>
@@ -12,299 +12,225 @@
         });
     </script>
 </head>
-<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-100 via-blue-50 to-indigo-100 relative overflow-x-hidden py-10">
+<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-100 via-blue-50 to-indigo-100 relative overflow-x-hidden py-10 px-4">
 
-    <div class="absolute top-20 -left-20 w-72 h-72 bg-violet-300/30 rounded-full blur-3xl animate-pulse"></div>
-    <div class="absolute bottom-20 -right-20 w-96 h-96 bg-blue-300/30 rounded-full blur-3xl animate-pulse" style="animation-delay: 1s;"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-indigo-300/20 rounded-full blur-3xl animate-pulse" style="animation-delay: 2s;"></div>
+    <!-- Decorative ambient glows -->
+    <div class="absolute top-16 -left-20 w-80 h-80 bg-violet-300/30 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
+    <div class="absolute bottom-16 -right-20 w-96 h-96 bg-blue-300/30 rounded-full blur-3xl animate-pulse pointer-events-none" style="animation-delay: 1s;"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-indigo-300/20 rounded-full blur-3xl animate-pulse pointer-events-none" style="animation-delay: 2s;"></div>
 
-    <div class="relative w-full max-w-3xl mx-4 my-auto">
-        <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/20 p-8">
+    <div class="relative w-full max-w-2xl my-auto">
+        <div class="bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 p-6 sm:p-10 transition-all">
 
-            <div class="flex justify-center mb-6">
-                <div class="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center text-white shadow-lg">
-                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
-                </div>
+            <!-- Logo & Brand Header -->
+            <div class="flex flex-col items-center text-center mb-6">
+                <a href="{{ url('/') }}" class="inline-flex items-center gap-3 group mb-3">
+                    <div class="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-transform duration-300">
+                        <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+                    </div>
+                </a>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 mb-2">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-600"></i>
+                    Quick Student Registration
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Create Student Account</h2>
+                <p class="text-sm text-slate-500 mt-1 max-w-md">
+                    TalentSys — FSKTM Student Talent & Achievement System, Universiti Tun Hussein Onn Malaysia
+                </p>
             </div>
 
-            <h2 class="text-2xl font-bold text-center text-slate-900">Create a Student Account</h2>
-            <p class="text-sm text-center text-slate-500 mt-1">TalentSys — FSKTM Student Talent Management System</p>
-            <p class="text-xs text-center text-slate-400 mt-0.5">Student Affairs FSKTM</p>
-            <p class="text-xs text-center text-slate-400 mt-3 max-w-xl mx-auto">
-                This page registers <strong>Student</strong> accounts only. Staff accounts (Coordinator, Lecturer, ITC Admin, Committee, Student Affairs) are created by the Talent Unit Coordinator.
-            </p>
-
-            <form method="POST" action="{{ route('register') }}" class="mt-8 space-y-8">
+            <!-- Form -->
+            <form method="POST" action="{{ route('register') }}" class="space-y-6">
                 @csrf
 
-                {{-- =================== ACCOUNT =================== --}}
-                <section>
-                    <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
-                        <i data-lucide="user-round" class="w-4 h-4 text-violet-600"></i> Account
+                <!-- Section: Student Identity -->
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-3.5">
+                        <i data-lucide="user-circle" class="w-4 h-4 text-violet-600"></i> Account & Identity
                     </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Full Name -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="user" class="w-4 h-4"></i></span>
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </span>
                                 <input type="text" name="name" value="{{ old('name') }}" required autofocus
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('name') border-red-300 @enderror">
+                                    placeholder="e.g. Muhammad Azmeer bin Halim"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('name') border-rose-300 ring-1 ring-rose-300 @enderror">
                             </div>
-                            @error('name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            @error('name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- Matric Number -->
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Username <span class="text-red-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Matric Number <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="at-sign" class="w-4 h-4"></i></span>
-                                <input type="text" name="username" value="{{ old('username') }}" required pattern="[a-zA-Z0-9_.\-]+"
-                                    placeholder="e.g. ahmad2024"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('username') border-red-300 @enderror">
-                            </div>
-                            <p class="mt-1 text-xs text-slate-400">Letters, numbers, dot, dash, underscore. Must be unique.</p>
-                            @error('username') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Email <span class="text-red-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="mail" class="w-4 h-4"></i></span>
-                                <input type="email" name="email" value="{{ old('email') }}" required
-                                    placeholder="you@example.com"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('email') border-red-300 @enderror">
-                            </div>
-                            @error('email') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Password <span class="text-red-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="lock" class="w-4 h-4"></i></span>
-                                <input type="password" name="password" required
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('password') border-red-300 @enderror">
-                            </div>
-                            <p class="mt-1 text-xs text-slate-400">Minimum 8 characters.</p>
-                            @error('password') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Confirm Password <span class="text-red-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="lock-keyhole" class="w-4 h-4"></i></span>
-                                <input type="password" name="password_confirmation" required
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('password_confirmation') border-red-300 @enderror">
-                            </div>
-                            @error('password_confirmation') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-                </section>
-
-                <hr class="border-slate-200">
-
-                {{-- =================== ACADEMIC =================== --}}
-                <section>
-                    <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
-                        <i data-lucide="book-open" class="w-4 h-4 text-violet-600"></i> Academic
-                    </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Matric Number <span class="text-red-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="hash" class="w-4 h-4"></i></span>
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="hash" class="w-4 h-4"></i>
+                                </span>
                                 <input type="text" name="matric_no" value="{{ old('matric_no') }}" required
-                                    placeholder="e.g. A123456"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('matric_no') border-red-300 @enderror">
+                                    placeholder="e.g. AI210000"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm uppercase focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('matric_no') border-rose-300 ring-1 ring-rose-300 @enderror">
                             </div>
-                            @error('matric_no') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            <p class="mt-1 text-[11px] text-slate-400">Official UTHM Matric ID</p>
+                            @error('matric_no') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
 
-                            <div>
-                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Programme <span class="text-red-500">*</span></label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="graduation-cap" class="w-4 h-4"></i></span>
-                                    <select name="programme" required
-                                        class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('programme') border-red-300 @enderror">
-                                        <option value="">-- Select Programme --</option>
-                                        <option value="Bachelor of Computer Science (Information Security)" {{ old('programme') === 'Bachelor of Computer Science (Information Security)' ? 'selected' : '' }}>Bachelor of Computer Science (Information Security)</option>
-                                        <option value="Bachelor of Computer Science (Multimedia Computing)" {{ old('programme') === 'Bachelor of Computer Science (Multimedia Computing)' ? 'selected' : '' }}>Bachelor of Computer Science (Multimedia Computing)</option>
-                                        <option value="Bachelor of Computer Science (Software Engineering)" {{ old('programme') === 'Bachelor of Computer Science (Software Engineering)' ? 'selected' : '' }}>Bachelor of Computer Science (Software Engineering)</option>
-                                        <option value="Bachelor of Computer Science (Web Technology)" {{ old('programme') === 'Bachelor of Computer Science (Web Technology)' ? 'selected' : '' }}>Bachelor of Computer Science (Web Technology)</option>
-                                        <option value="Bachelor of Information Technology" {{ old('programme') === 'Bachelor of Information Technology' ? 'selected' : '' }}>Bachelor of Information Technology</option>
-                                    </select>
-                                </div>
-                                @error('programme') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                            </div>
-                            @error('programme') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
+                        <!-- Username -->
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Year of Study <span class="text-red-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Username <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="calendar" class="w-4 h-4"></i></span>
-                                <input type="number" name="year" value="{{ old('year') }}" required min="1" max="4"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('year') border-red-300 @enderror">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="at-sign" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" name="username" value="{{ old('username') }}" required pattern="[a-zA-Z0-9_.\-]+"
+                                    placeholder="e.g. azmeer24"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('username') border-rose-300 ring-1 ring-rose-300 @enderror">
                             </div>
-                            @error('year') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            <p class="mt-1 text-[11px] text-slate-400">Letters, numbers, dot, dash, underscore</p>
+                            @error('username') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- Email -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="mail" class="w-4 h-4"></i>
+                                </span>
+                                <input type="email" name="email" value="{{ old('email') }}" required
+                                    placeholder="e.g. ai210000@siswa.uthm.edu.my"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('email') border-rose-300 ring-1 ring-rose-300 @enderror">
+                            </div>
+                            @error('email') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                        </div>
+
+                        <!-- Password -->
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Faculty</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="building" class="w-4 h-4"></i></span>
-                                <input type="text" name="faculty_display" value="FSKTM (Faculty of Computer Science and Information Technology)" disabled
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm cursor-not-allowed">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                </span>
+                                <input type="password" name="password" required
+                                    placeholder="At least 8 characters"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('password') border-rose-300 ring-1 ring-rose-300 @enderror">
                             </div>
-                            <p class="mt-1 text-xs text-slate-400">This system is for FSKTM students only.</p>
+                            @error('password') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
 
-                        @if(isset($clusters) && $clusters->isNotEmpty())
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Talent Cluster <span class="text-slate-400 text-xs">(optional)</span></label>
+                        <!-- Confirm Password -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm Password <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="layers" class="w-4 h-4"></i></span>
-                                <select name="cluster_id"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none appearance-none @error('cluster_id') border-red-300 @enderror">
-                                    <option value="">-- Select Cluster --</option>
-                                    @foreach($clusters as $cluster)
-                                        <option value="{{ $cluster->id }}" {{ (string) old('cluster_id') === (string) $cluster->id ? 'selected' : '' }}>{{ $cluster->cluster_name }}</option>
-                                    @endforeach
-                                </select>
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                </span>
+                                <input type="password" name="password_confirmation" required
+                                    placeholder="Re-type your password"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('password_confirmation') border-rose-300 ring-1 ring-rose-300 @enderror">
                             </div>
-                            <p class="mt-1 text-xs text-slate-400">Used for cluster-based leaderboard filtering.</p>
-                            @error('cluster_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            @error('password_confirmation') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
-                        @endif
                     </div>
-                </section>
+                </div>
 
-                <hr class="border-slate-200">
+                <hr class="border-slate-200/80">
 
-                {{-- =================== PERSONAL =================== --}}
-                <section>
-                    <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
-                        <i data-lucide="id-card" class="w-4 h-4 text-violet-600"></i> Personal <span class="text-xs font-normal text-slate-400">(optional, can be filled later)</span>
+                <!-- Section: Academic Details -->
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-3.5">
+                        <i data-lucide="book-open" class="w-4 h-4 text-violet-600"></i> FSKTM Academic Enrollment
                     </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Gender</label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Programme -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Programme <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="users" class="w-4 h-4"></i></span>
-                                <select name="gender"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none appearance-none @error('gender') border-red-300 @enderror">
-                                    <option value="">--</option>
-                                    <option value="Male" {{ old('gender') === 'Male' ? 'selected' : '' }}>Male</option>
-                                    <option value="Female" {{ old('gender') === 'Female' ? 'selected' : '' }}>Female</option>
-                                    <option value="Prefer not to say" {{ old('gender') === 'Prefer not to say' ? 'selected' : '' }}>Prefer not to say</option>
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                                </span>
+                                <select name="programme" required
+                                    class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('programme') border-rose-300 ring-1 ring-rose-300 @enderror">
+                                    <option value="">-- Select Degree Programme --</option>
+                                    <option value="Bachelor of Computer Science (Information Security)" {{ old('programme') === 'Bachelor of Computer Science (Information Security)' ? 'selected' : '' }}>Bachelor of Computer Science (Information Security) - BIS</option>
+                                    <option value="Bachelor of Computer Science (Software Engineering)" {{ old('programme') === 'Bachelor of Computer Science (Software Engineering)' ? 'selected' : '' }}>Bachelor of Computer Science (Software Engineering) - BIP</option>
+                                    <option value="Bachelor of Computer Science (Multimedia Computing)" {{ old('programme') === 'Bachelor of Computer Science (Multimedia Computing)' ? 'selected' : '' }}>Bachelor of Computer Science (Multimedia Computing) - BIM</option>
+                                    <option value="Bachelor of Computer Science (Web Technology)" {{ old('programme') === 'Bachelor of Computer Science (Web Technology)' ? 'selected' : '' }}>Bachelor of Computer Science (Web Technology) - BIW</option>
+                                    <option value="Bachelor of Information Technology" {{ old('programme') === 'Bachelor of Information Technology' ? 'selected' : '' }}>Bachelor of Information Technology - BIT</option>
                                 </select>
+                                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                </span>
                             </div>
-                            @error('gender') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            @error('programme') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- Year of Study -->
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Date of Birth</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Year of Study <span class="text-rose-500">*</span></label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="cake" class="w-4 h-4"></i></span>
-                                <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('date_of_birth') border-red-300 @enderror">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+                                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                                </span>
+                                <select name="year" required
+                                    class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('year') border-rose-300 ring-1 ring-rose-300 @enderror">
+                                    <option value="">Year</option>
+                                    @for($y = 1; $y <= 4; $y++)
+                                        <option value="{{ $y }}" {{ (string) old('year') === (string) $y ? 'selected' : '' }}>Year {{ $y }}</option>
+                                    @endfor
+                                </select>
+                                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                </span>
                             </div>
-                            @error('date_of_birth') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Nationality</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="flag" class="w-4 h-4"></i></span>
-                                <input type="text" name="nationality" value="{{ old('nationality', 'Malaysian') }}"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('nationality') border-red-300 @enderror">
-                            </div>
-                            @error('nationality') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">IC Number</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
-                                <input type="text" name="ic_number" value="{{ old('ic_number') }}" maxlength="20"
-                                    placeholder="e.g. 010101010101"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('ic_number') border-red-300 @enderror">
-                            </div>
-                            @error('ic_number') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Phone</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="phone" class="w-4 h-4"></i></span>
-                                <input type="tel" name="phone" value="{{ old('phone') }}" maxlength="30"
-                                    placeholder="e.g. 0123456789"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('phone') border-red-300 @enderror">
-                            </div>
-                            @error('phone') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Address</label>
-                            <textarea name="address" rows="2"
-                                class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('address') border-red-300 @enderror">{{ old('address') }}</textarea>
-                            @error('address') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Talent / Interest</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
-                                <input type="text" name="talent" value="{{ old('talent') }}"
-                                    placeholder="e.g. Web Development"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('talent') border-red-300 @enderror">
-                            </div>
-                            @error('talent') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Skills <span class="text-slate-400 text-xs">(comma-separated)</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="wrench" class="w-4 h-4"></i></span>
-                                <input type="text" name="skills" value="{{ old('skills') }}"
-                                    placeholder="PHP, Laravel, JavaScript"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('skills') border-red-300 @enderror">
-                            </div>
-                            @error('skills') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Interests <span class="text-slate-400 text-xs">(comma-separated)</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="heart" class="w-4 h-4"></i></span>
-                                <input type="text" name="interests" value="{{ old('interests') }}"
-                                    placeholder="Hackathons, Open Source"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none @error('interests') border-red-300 @enderror">
-                            </div>
-                            @error('interests') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            @error('year') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
                     </div>
-                </section>
+                </div>
 
-                <div class="flex items-center justify-between pt-2">
-                    <p class="text-xs text-slate-500">
-                        Faculty: <span class="font-semibold text-slate-700">FSKTM</span>
-                    </p>
+                <!-- Friendly Profile Enrichment Note -->
+                <div class="bg-violet-50/80 border border-violet-200/80 rounded-2xl p-3.5 flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center flex-shrink-0 text-sm shadow-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs text-slate-600 leading-relaxed">
+                        <span class="font-semibold text-slate-800">Fast Registration:</span>
+                        You can customize your skills, interests, phone number, and talent portfolio anytime from your profile after logging in.
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-2">
                     <button type="submit"
-                        class="px-6 py-2.5 gradient-primary text-white font-semibold rounded-lg hover:scale-[1.02] transition shadow-md flex items-center gap-2">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i> Create Student Account
+                        class="w-full py-3 px-6 gradient-primary text-white font-semibold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all shadow-lg hover:shadow-violet-500/25 flex items-center justify-center gap-2">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                        <span>Create Student Account</span>
                     </button>
                 </div>
             </form>
 
-            <p class="mt-6 text-center text-sm text-slate-500">
-                Already have an account?
-                <a href="{{ route('login') }}" class="text-violet-600 hover:text-violet-700 font-medium">Login</a>
-            </p>
-
-            <p class="mt-6 text-xs text-center text-slate-400">
-                &copy; {{ date('Y') }} TalentSys — FSKTM Student Affairs
-            </p>
+            <!-- Footer Links -->
+            <div class="mt-8 pt-6 border-t border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                <p>
+                    Already have an account?
+                    <a href="{{ route('login') }}" class="text-violet-600 hover:text-violet-700 font-bold hover:underline">Log In</a>
+                </p>
+                <div class="flex items-center gap-1.5 text-slate-400">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Staff accounts are provisioned by Coordinator</span>
+                </div>
+            </div>
 
         </div>
+
+        <p class="mt-4 text-center text-xs text-slate-500">
+            &copy; {{ date('Y') }} TalentSys • Faculty of Computer Science & Information Technology (FSKTM), UTHM
+        </p>
     </div>
 
 </body>

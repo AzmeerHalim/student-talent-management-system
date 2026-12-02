@@ -10,8 +10,11 @@
         My Participations
     </h2>
 
+    <x-student-section-tabs section="activities" />
+
     @if($participations->count() > 0)
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="hidden md:block">
         <table class="w-full text-sm">
             <thead>
                 <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
@@ -31,19 +34,13 @@
                     <td class="py-3 px-4 text-slate-600">{{ $p->participation_role ?? '—' }}</td>
                     <td class="py-3 px-4 text-slate-600">{{ $p->accompanyingLecturer?->lecturer_name ?? '—' }}</td>
                     <td class="py-3 px-4">
-                        @if($p->participation_status === 'verified')
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i data-lucide="check" class="w-3 h-3"></i> Verified</span>
-                        @elseif($p->participation_status === 'pending')
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><i data-lucide="clock" class="w-3 h-3"></i> Pending</span>
-                        @else
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"><i data-lucide="x" class="w-3 h-3"></i> Rejected</span>
-                        @endif
+                        <x-review-stage :stage="$p->reviewStage()" />
                     </td>
                     <td class="py-3 px-4">
                         <div class="flex items-center gap-2">
                             <a href="{{ route('student.participations.show', $p) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">View</a>
                             @if(in_array($p->participation_status, ['pending', 'rejected']))
-                                <a href="{{ route('student.participations.edit', $p) }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Upload Proof</a>
+                                <a href="{{ route('student.participations.edit', $p) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">{{ $p->proofActionLabel() }}</a>
                             @endif
                         </div>
                     </td>
@@ -51,6 +48,27 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
+        <div class="divide-y divide-slate-100 md:hidden">
+            @foreach($participations as $p)
+                <article class="space-y-2 p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-slate-800">{{ $p->activity->activity_name }}</h3>
+                        <x-review-stage :stage="$p->reviewStage()" />
+                    </div>
+                    <p class="text-xs text-slate-500">{{ $p->activity->activity_date->format('d M Y') }}@if($p->participation_role) · {{ $p->participation_role }}@endif</p>
+                    @if($p->accompanyingLecturer)
+                        <p class="text-xs text-slate-500">{{ $p->accompanyingLecturer->lecturer_name }}</p>
+                    @endif
+                    <div class="flex flex-wrap justify-end gap-3 text-xs font-medium">
+                        <a href="{{ route('student.participations.show', $p) }}" class="text-violet-600 hover:text-violet-700">View Details</a>
+                        @if(in_array($p->participation_status, ['pending', 'rejected']))
+                            <a href="{{ route('student.participations.edit', $p) }}" class="text-violet-600 hover:text-violet-700">{{ $p->proofActionLabel() }}</a>
+                        @endif
+                    </div>
+                </article>
+            @endforeach
+        </div>
     </div>
     @else
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center text-slate-400">

@@ -61,15 +61,25 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Accompanying Lecturer <span class="text-slate-400 text-xs">(optional)</span></label>
-                <select name="accompanying_id"
+                <label for="accompanying_id" class="block text-sm font-medium text-slate-700 mb-1.5">Accompanying Lecturer @if(!$isEdit)<span class="text-red-500">*</span>@endif</label>
+                <select id="accompanying_id" name="accompanying_id" @required(!$isEdit)
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                    <option value="">-- Select lecturer --</option>
-                    @foreach(($lecturers ?? \App\Models\AccompanyingLecturer::where('is_active', true)->orderBy('lecturer_name')->get()) as $l)
+                    @if(!$isEdit || !$activity->accompanying_id)
+                        <option value="">Select lecturer</option>
+                    @endif
+                    @if(isset($currentLecturer) && !$lecturers->contains('id', $currentLecturer->id))
+                        <option value="{{ $currentLecturer->id }}" @selected((string) old('accompanying_id', $activity->accompanying_id) === (string) $currentLecturer->id)>
+                            {{ $currentLecturer->lecturer_name }} (current assignment)
+                        </option>
+                    @endif
+                    @foreach($lecturers as $l)
                         <option value="{{ $l->id }}" {{ (string) old('accompanying_id', $activity->accompanying_id ?? '') === (string) $l->id ? 'selected' : '' }}>{{ $l->lecturer_name }}</option>
                     @endforeach
                 </select>
-                <p class="mt-1 text-xs text-slate-400">Students joining this activity will be auto-assigned to this lecturer for verification.</p>
+                <p class="mt-1 text-xs text-slate-500">Students who join are assigned to this lecturer for verification.</p>
+                @if($lecturers->isEmpty())
+                    <p class="mt-1 text-xs text-amber-700">Ask the coordinator to set up an active lecturer account to use for new assignments.</p>
+                @endif
                 @error('accompanying_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
             </div>
 
@@ -108,6 +118,21 @@
                 <p class="mt-1 text-xs text-slate-400">Used to find and suggest matching students for this activity.</p>
                 @error('required_talents') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
             </div>
+
+            @if(!$isEdit)
+            <div class="bg-violet-50/80 border border-violet-200/70 rounded-xl p-3.5 flex items-start gap-3">
+                <input type="checkbox" name="auto_invite" id="auto_invite" value="1" {{ old('auto_invite', true) ? 'checked' : '' }}
+                    class="rounded border-slate-300 text-violet-600 focus:ring-violet-500 mt-0.5">
+                <div>
+                    <label for="auto_invite" class="text-sm font-semibold text-slate-800 cursor-pointer">
+                        Automatically notify & email matched students upon creation
+                    </label>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Students whose registered skills or interests match will receive an email invitation and in-app alert immediately.
+                    </p>
+                </div>
+            </div>
+            @endif
 
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{{ route('itc.activities.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Cancel</a>

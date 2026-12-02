@@ -18,6 +18,8 @@
         </a>
     </div>
 
+    @include('admin.approvals-tabs')
+
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <form method="GET" class="flex flex-wrap items-center gap-3">
             <div class="flex-1 min-w-[220px]">
@@ -32,7 +34,7 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
@@ -52,7 +54,7 @@
                             <p class="text-xs text-slate-400">{{ $p->student->matric_no }}</p>
                         </td>
                         <td class="py-3 px-4">
-                            <p class="font-medium text-slate-800">{{ $p->activity->activity_name }}</p>
+                            <p class="font-medium text-slate-800"><a class="text-violet-700 hover:underline" href="{{ route('coordinator.participation-approvals.show', $p) }}">{{ $p->activity->activity_name }}</a></p>
                             <p class="text-xs text-slate-400">{{ $p->activity->activity_date->format('d M Y') }}</p>
                         </td>
                         <td class="py-3 px-4 text-slate-600">
@@ -91,6 +93,26 @@
                 </tbody>
             </table>
         </div>
+        <div class="divide-y divide-slate-100 md:hidden">
+            @forelse($reviewed as $participation)
+                <article class="space-y-2 p-4">
+                    <h3 class="font-semibold text-slate-800 break-words">
+                        <a href="{{ route('coordinator.participation-approvals.show', $participation) }}" class="text-violet-700 hover:underline">{{ $participation->activity->activity_name }}</a>
+                    </h3>
+                    <p class="text-sm text-slate-600">{{ $participation->student->user->name }} · {{ $participation->student->matric_no }}</p>
+                    <p @class(['text-xs font-semibold', 'text-emerald-700' => $participation->coordinator_status === 'approved', 'text-red-700' => $participation->coordinator_status === 'rejected'])>
+                        {{ ucfirst($participation->coordinator_status) }} · {{ $participation->coordinator_reviewed_at?->format('d M Y H:i') ?? 'Date unavailable' }}
+                    </p>
+                    <p class="text-xs text-slate-600">Coordinator {{ $participation->coordinatorReviewer?->name ?? 'unavailable' }}</p>
+                    @if($participation->coordinator_notes)
+                        <p class="text-xs text-slate-600 break-words">{{ $participation->coordinator_notes }}</p>
+                    @endif
+                </article>
+            @empty
+                <p class="p-6 text-center text-sm text-slate-500">No history yet.</p>
+            @endforelse
+        </div>
+
         @if($reviewed->hasPages())
         <div class="px-4 py-3 border-t border-slate-100">
             {{ $reviewed->links() }}

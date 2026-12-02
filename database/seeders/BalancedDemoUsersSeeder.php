@@ -19,8 +19,6 @@ class BalancedDemoUsersSeeder extends Seeder
             ['name' => 'Talent Coordinator',     'username' => 'coordinator', 'email' => 'coordinator@strms.test', 'role' => UserRole::Coordinator],
             ['name' => 'Accompanying Lecturer',  'username' => 'lecturer',    'email' => 'lecturer@strms.test',    'role' => UserRole::Lecturer],
             ['name' => 'ITC Admin',              'username' => 'itcadmin',    'email' => 'itcadmin@strms.test',    'role' => UserRole::ItcAdmin],
-            ['name' => 'Committee Member',       'username' => 'committee',   'email' => 'committee@strms.test',   'role' => UserRole::Committee],
-            ['name' => 'Student Affairs Officer', 'username' => 'affairs',     'email' => 'affairs@strms.test',     'role' => UserRole::StudentAffairs],
         ];
 
         foreach ($staffAccounts as $account) {
@@ -37,20 +35,11 @@ class BalancedDemoUsersSeeder extends Seeder
         }
 
         $studentAccounts = [
-            ['username' => 'student',   'email' => 'student@strms.test',   'matric' => 'A123456', 'name' => 'Student Demo',     'programme' => 'BIP', 'year' => 3, 'talent' => 'Web Development'],
+            ['username' => 'student',      'email' => 'student@strms.test',              'matric' => 'A123456',  'name' => 'Student Demo',     'programme' => 'Bachelor of Computer Science (Software Engineering)',    'year' => 3, 'talent' => 'Full-Stack Web Development'],
+            ['username' => 'azmeerhalim',  'email' => 'azmeerhalim2004@gmail.com',       'matric' => 'DI240001', 'name' => 'Azmeer Halim',     'programme' => 'Bachelor of Computer Science (Software Engineering)',    'year' => 2, 'talent' => 'Full-Stack Web Development'],
+            ['username' => 'halimawi',     'email' => 'halimawi6225@gmail.com',          'matric' => 'DI240002', 'name' => 'Halim Awi',        'programme' => 'Bachelor of Computer Science (Information Security)',   'year' => 2, 'talent' => 'Cyber Security & Network Infrastructure'],
+            ['username' => 'di240013',     'email' => 'di240013@student.uthm.edu.my',    'matric' => 'DI240013', 'name' => 'Student DI240013', 'programme' => 'Bachelor of Computer Science (Web Technology)',          'year' => 1, 'talent' => 'Web & Mobile Application Design'],
         ];
-
-        for ($i = 1; $i <= 11; $i++) {
-            $studentAccounts[] = [
-                'username' => 'student'.$i,
-                'email' => 'student'.$i.'@strms.test',
-                'matric' => 'A1'.str_pad((string) (10000 + $i), 5, '0', STR_PAD_LEFT),
-                'name' => 'Student '.$i,
-                'programme' => collect(['BIS', 'BIM', 'BIP', 'BIW', 'BIT'])->random(),
-                'year' => (($i - 1) % 4) + 1,
-                'talent' => collect(['Web Development', 'Data Analytics', 'UI/UX Design', 'Cybersecurity', 'Mobile Apps', 'Game Dev', 'AI/ML', 'Cloud Computing', 'IoT', 'Networking', 'Open Source', 'Hackathons'])->random(),
-            ];
-        }
 
         $clusters = Cluster::all();
 

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Achievement extends Model
 {
@@ -48,6 +50,33 @@ class Achievement extends Model
         ];
     }
 
+    public function approvalScore(): int
+    {
+        return (int) (config('achievements.scores')[$this->level] ?? config('achievements.default_score'));
+    }
+
+    public function lecturerReassignments(): HasMany
+    {
+        return $this->hasMany(LecturerReassignment::class)->latest()->orderByDesc('id');
+    }
+
+    public function scopeAwaitingCoordinatorReview(Builder $query): Builder
+    {
+        return $query->whereNull('participation_id')
+            ->where('status', 'pending')
+            ->where('lecturer_status', 'verified')
+            ->where('coordinator_status', 'pending');
+    }
+
+    public function scopeAwaitingLecturerReview(Builder $query): Builder
+    {
+        return $query->whereNull('participation_id')
+            ->where('status', 'pending')
+            ->where('lecturer_status', 'pending')
+            ->where('coordinator_status', 'pending')
+            ->withEvidence();
+    }
+
     public function student()
     {
         return $this->belongsTo(Student::class, 'student_id');
@@ -86,5 +115,28 @@ class Achievement extends Model
     public function isSelfSubmitted(): bool
     {
         return $this->participation_id === null;
+    }
+
+    public function hasEvidence(): bool
+    {
+        return filled($this->certificate) || filled($this->event_photo_path);
+    }
+
+    public function scopeWithEvidence(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $evidence) => $evidence
+            ->where('certificate', '<>', '')
+            ->orWhere('event_photo_path', '<>', ''));
+    }
+
+    public function reviewStage(): string
+    {
+        return match (true) {
+            $this->status === 'approved' => 'Approved',
+            $this->status === 'rejected' => 'Needs Correction',
+            $this->lecturer_status === 'verified' => 'Awaiting Coordinator',
+            ! $this->hasEvidence() => 'Awaiting Proof',
+            default => 'Awaiting Lecturer',
+        };
     }
 }
