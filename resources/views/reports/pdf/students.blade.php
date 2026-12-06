@@ -23,7 +23,8 @@ th { background: #f1f5f9; font-weight: 600; color: #334155; }
             <th>Matric</th>
             <th>Programme</th>
             <th>Year</th>
-            <th>Cluster</th>
+            <th>{{ __('Skills') }}</th>
+            <th>{{ __('Interests') }}</th>
             <th>Total Points</th>
             <th>Status</th>
         </tr>
@@ -35,7 +36,8 @@ th { background: #f1f5f9; font-weight: 600; color: #334155; }
             <td>{{ $s->matric_no }}</td>
             <td>{{ $s->programme }}</td>
             <td>{{ $s->year }}</td>
-            <td>{{ $s->cluster->cluster_name ?? '—' }}</td>
+            <td>{{ $s->skills ? implode(', ', $s->skills) : '—' }}</td>
+            <td>{{ $s->interests ? implode(', ', $s->interests) : '—' }}</td>
             <td>{{ $s->getTotalScore() }}</td>
             <td>{{ ucfirst($s->student_status) }}</td>
         </tr>

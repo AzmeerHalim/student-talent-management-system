@@ -1,7 +1,7 @@
-<section class="auth-intro relative isolate flex flex-col justify-center overflow-hidden bg-indigo-950 px-5 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-white sm:px-10 lg:px-12 lg:py-14 xl:px-20"
+<section id="auth-intro" data-language-state="motionPaused" class="auth-intro relative isolate flex flex-col justify-center overflow-hidden bg-indigo-950 px-5 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-white sm:px-10 lg:px-12 lg:py-14 xl:px-20"
     aria-labelledby="intro-heading" x-data="{ motionPaused: false }" :data-motion="motionPaused ? 'paused' : 'playing'">
     <div class="mx-auto w-full max-w-lg">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <span class="gradient-card flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-lg ring-1 ring-inset ring-white/20 lg:h-12 lg:w-12">
                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -14,6 +14,7 @@
                 </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
+                <x-theme-toggle />
                 <x-language-switch />
                 <button type="button" x-cloak @click="motionPaused = !motionPaused"
                     :aria-label="motionPaused ? @js(__('Play animation')) : @js(__('Pause animation'))"

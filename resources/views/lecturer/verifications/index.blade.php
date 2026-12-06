@@ -165,6 +165,7 @@
                         @if($p->student->programme)
                         <span class="text-slate-400">· {{ $p->student->programme }} {{ __('(Yr') }} {{ $p->student->year }})</span>
                         @endif
+                        <span>{{ $p->outcome?->label() ?? __('Participation') }} · {{ $p->approvalScore() }} {{ __('points on approval') }}</span>
                     </div>
 
                     <!-- PROOF DOCUMENTS & INLINE PREVIEW BUTTONS -->

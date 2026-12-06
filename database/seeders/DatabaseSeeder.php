@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Activity;
 use App\Models\Announcement;
-use App\Models\Cluster;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -15,7 +14,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->seedClusters();
         $this->seedDemoUsers();
         $this->call(AccompanyingLecturerSeeder::class);
         $this->seedStudentProfiles();
@@ -30,21 +28,6 @@ class DatabaseSeeder extends Seeder
     public function resetAndReseedUsers(): void
     {
         $this->call(BalancedDemoUsersSeeder::class);
-    }
-
-    private function seedClusters(): void
-    {
-        $clusters = [
-            ['cluster_name' => 'Academic Excellence', 'description' => 'Top academic performers'],
-            ['cluster_name' => 'Sports & Athletics', 'description' => 'Sports and athletic talents'],
-            ['cluster_name' => 'Leadership & Governance', 'description' => 'Student leaders and governance'],
-            ['cluster_name' => 'Innovation & Technology', 'description' => 'Tech and innovation talents'],
-            ['cluster_name' => 'Community Service', 'description' => 'Volunteers and community contributors'],
-        ];
-
-        foreach ($clusters as $cluster) {
-            Cluster::firstOrCreate($cluster);
-        }
     }
 
     private function seedDemoUsers(): void
@@ -76,8 +59,6 @@ class DatabaseSeeder extends Seeder
         $studentUser = User::where('email', 'student@strms.test')->first();
 
         if ($studentUser && ! StudentProfile::where('user_id', $studentUser->id)->exists()) {
-            $clusters = Cluster::all();
-
             StudentProfile::create([
                 'user_id' => $studentUser->id,
                 'student_name' => $studentUser->name,
@@ -86,13 +67,11 @@ class DatabaseSeeder extends Seeder
                 'phone' => '0123456789',
                 'programme' => 'BIP',
                 'year' => 3,
-                'talent' => 'Web Development',
                 'student_status' => 'active',
                 'status' => 'active',
                 'cgpa' => 3.75,
                 'faculty' => 'FSKTM',
                 'department' => 'Software Engineering',
-                'cluster_id' => $clusters->random()?->id,
                 'skills' => ['PHP', 'Laravel', 'JavaScript'],
                 'interests' => ['Hackathons', 'Open Source'],
             ]);

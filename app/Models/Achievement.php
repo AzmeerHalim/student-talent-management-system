@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AchievementOutcome;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,9 +16,11 @@ class Achievement extends Model
         'student_id',
         'title',
         'level',
+        'outcome',
         'category_id',
         'participation_id',
         'accompanying_id',
+        'requires_lecturer_review',
         'date_achieved',
         'event_name',
         'organizer',
@@ -44,6 +47,8 @@ class Achievement extends Model
     {
         return [
             'date_achieved' => 'date',
+            'outcome' => AchievementOutcome::class,
+            'requires_lecturer_review' => 'boolean',
             'reviewed_at' => 'datetime',
             'lecturer_reviewed_at' => 'datetime',
             'coordinator_reviewed_at' => 'datetime',
@@ -52,7 +57,7 @@ class Achievement extends Model
 
     public function approvalScore(): int
     {
-        return (int) (config('achievements.scores')[$this->level] ?? config('achievements.default_score'));
+        return AchievementOutcome::pointsFor($this->level, $this->outcome);
     }
 
     public function lecturerReassignments(): HasMany
@@ -69,14 +74,21 @@ class Achievement extends Model
     {
         return $query->whereNull('participation_id')
             ->where('status', 'pending')
-            ->where('lecturer_status', 'verified')
-            ->where('coordinator_status', 'pending');
+            ->where('coordinator_status', 'pending')
+            ->where(fn (Builder $review) => $review
+                ->where(fn (Builder $lecturer) => $lecturer->where('requires_lecturer_review', true)->where('lecturer_status', 'verified'))
+                ->orWhere(fn (Builder $direct) => $direct
+                    ->where('requires_lecturer_review', false)
+                    ->whereNull('accompanying_id')
+                    ->where('lecturer_status', 'pending')
+                    ->withEvidence()));
     }
 
     public function scopeAwaitingLecturerReview(Builder $query): Builder
     {
         return $query->whereNull('participation_id')
             ->where('status', 'pending')
+            ->where('requires_lecturer_review', true)
             ->where('lecturer_status', 'pending')
             ->where('coordinator_status', 'pending')
             ->withEvidence();
@@ -122,6 +134,13 @@ class Achievement extends Model
         return $this->participation_id === null;
     }
 
+    public function isDirectCoordinatorReview(): bool
+    {
+        return $this->isSelfSubmitted()
+            && $this->requires_lecturer_review === false
+            && $this->accompanying_id === null;
+    }
+
     public function hasEvidence(): bool
     {
         return filled($this->certificate) || filled($this->event_photo_path);
@@ -141,6 +160,7 @@ class Achievement extends Model
             $this->status === 'rejected' => 'Needs Correction',
             $this->lecturer_status === 'verified' => 'Awaiting Coordinator',
             ! $this->hasEvidence() => 'Awaiting Proof',
+            $this->isDirectCoordinatorReview() => 'Awaiting Coordinator',
             default => 'Awaiting Lecturer',
         };
     }

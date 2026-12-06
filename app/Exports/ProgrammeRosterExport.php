@@ -13,7 +13,7 @@ class ProgrammeRosterExport extends StringValueBinder implements FromArray, With
 
     public function headings(): array
     {
-        return $this->hepa ? ['No Matrik', 'Nama'] : ['Bil.', 'Nama Pelajar', 'No. Matrik'];
+        return $this->hepa ? ['No Matrik', 'Nama'] : ['No.', 'Student Name', 'Matric Number'];
     }
 
     public function array(): array

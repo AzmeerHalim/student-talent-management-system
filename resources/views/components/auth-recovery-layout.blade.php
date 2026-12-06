@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }} — TalentSys</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    <x-theme-head />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">

@@ -4,7 +4,6 @@ use App\Enums\UserRole;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Activity;
-use App\Models\Cluster;
 use App\Models\Leaderboard;
 use App\Models\Merit;
 use App\Models\Participation;
@@ -13,7 +12,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
-    $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
 
     $this->studentUser = User::updateOrCreate(
         ['email' => 'credit_student@strms.test'],
@@ -40,7 +38,6 @@ beforeEach(function () {
             'cgpa' => 3.5,
             'faculty' => 'FSKTM',
             'department' => 'Software Engineering',
-            'cluster_id' => $this->clusters->id,
             'skills' => ['Testing'],
             'interests' => ['QA'],
         ],

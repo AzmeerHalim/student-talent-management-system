@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Http\Middleware\SetLocale;
+use App\Models\Category;
 use App\Models\User;
 
 test('the website language follows the browser preference through sign in and sign out', function () {
@@ -9,6 +10,7 @@ test('the website language follows the browser preference through sign in and si
 
     $this->get('/')
         ->assertSee('<html lang="en">', false)
+        ->assertSee('data-theme-toggle', false)
         ->assertSee('aria-label="Bahasa Melayu"', false);
 
     $change = $this->post(route('locale.update', 'ms'), ['return_to' => '/login']);
@@ -19,8 +21,8 @@ test('the website language follows the browser preference through sign in and si
         ->assertSee('<html lang="ms">', false)
         ->assertSeeText('Gunakan e-mel berdaftar dan peranan akaun anda.');
 
-    $this->get('/forgot-password')->assertSeeText('Lupa kata laluan anda?');
-    $this->get('/register')->assertSeeText('Butiran pelajar');
+    $this->get('/forgot-password')->assertSeeText('Lupa kata laluan anda?')->assertSee('aria-label="Mod gelap"', false);
+    $this->get('/register')->assertSeeText('Butiran pelajar')->assertSee('aria-label="Mod gelap"', false);
     $this->from('/login')->post('/login', [])->assertSessionHasErrors([
         'email' => 'Alamat e-mel diperlukan.',
     ]);
@@ -47,10 +49,38 @@ test('the website language follows the browser preference through sign in and si
 });
 
 test('switching languages preserves the active page filters', function () {
-    $path = '/itc/activities?date=upcoming&registration=open';
+    $category = Category::where('official_code', 7)->sole();
+    $path = route('itc.activities.index', ['date' => 'upcoming', 'registration' => 'open', 'category' => $category->id], absolute: false);
+    $this->actingAs(User::factory()->itcAdmin()->create())->get($path)
+        ->assertOk()
+        ->assertSee('<option value="'.$category->id.'" selected>Science, Technology, Engineering &amp; Mathematics</option>', false);
 
     $this->post(route('locale.update', 'ms'), ['return_to' => $path])
         ->assertRedirect($path);
+    $this->withCookie(SetLocale::COOKIE, 'ms')->get($path)
+        ->assertOk()
+        ->assertSee('<option value="'.$category->id.'" selected>Sains, Teknologi, Kejuruteraan &amp; Matematik</option>', false);
+});
+
+test('all official categories switch languages while custom categories keep their names', function () {
+    $official = Category::official()->get();
+    $custom = Category::create(['name' => 'Robotik Kampus', 'lampiran_h_category_id' => $official->first()->id]);
+    $englishNames = [
+        'Culture', 'Entrepreneurship', 'Sports & Recreation', 'Public Speaking', 'Training & Leadership',
+        'Intellectual Discourse', 'Science, Technology, Engineering & Mathematics', 'Ethics & Spirituality',
+        'Volunteering (Community Welfare)', 'Volunteering (Environment)', 'Volunteering (Humanitarian Aid)',
+        'Creative Media', 'Research & Innovation', 'Campus Sustainability', 'Patriotism', 'Unity',
+    ];
+    $url = route('coordinator.categories');
+    $this->actingAs(User::factory()->coordinator()->create())->get($url)->assertOk()
+        ->assertSeeTextInOrder($englishNames)
+        ->assertSeeText($custom->name)
+        ->assertDontSeeText('Kebudayaan');
+
+    $this->withCookie(SetLocale::COOKIE, 'ms')->get($url)->assertOk()
+        ->assertSeeTextInOrder($official->pluck('name')->all())
+        ->assertSeeText($custom->name)
+        ->assertDontSeeText('Entrepreneurship');
 });
 
 test('a language switch uses the home page for invalid return paths', function ($path) {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AchievementOutcome;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ class Participation extends Model
         'student_id',
         'activity_id',
         'participation_role',
+        'outcome',
         'participation_status',
         'accompanying_id',
         'certificate_path',
@@ -40,6 +42,7 @@ class Participation extends Model
     {
         return [
             'verified_at' => 'datetime',
+            'outcome' => AchievementOutcome::class,
             'lecturer_reviewed_at' => 'datetime',
             'coordinator_reviewed_at' => 'datetime',
         ];
@@ -52,7 +55,7 @@ class Participation extends Model
 
     public function approvalScore(): int
     {
-        return (int) (config('achievements.scores')[$this->achievementLevel()] ?? config('achievements.default_score'));
+        return AchievementOutcome::pointsFor($this->achievementLevel(), $this->outcome);
     }
 
     public function lecturerReassignments(): HasMany
@@ -123,8 +126,8 @@ class Participation extends Model
     public function scopeWithEvidence(Builder $query): Builder
     {
         return $query->where(fn (Builder $evidence) => $evidence
-            ->where('certificate_path', '<>', '')
-            ->orWhere('event_photo_path', '<>', ''));
+            ->whereRaw("trim(certificate_path) <> ''")
+            ->orWhereRaw("trim(event_photo_path) <> ''"));
     }
 
     public function reviewStage(): string
@@ -151,6 +154,16 @@ class Participation extends Model
             end = ?",
             [$stage],
         );
+    }
+
+    public function hasEditableProofStatus(): bool
+    {
+        return in_array($this->participation_status, ['pending', 'rejected'], true);
+    }
+
+    public function canSubmitProof(): bool
+    {
+        return $this->hasEditableProofStatus() && $this->activity->hasEnded();
     }
 
     public function proofActionLabel(): string

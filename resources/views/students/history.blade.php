@@ -66,7 +66,7 @@
                         <td class="py-3 px-4 font-medium text-slate-800">{{ $a->title }}</td>
                         <td class="py-3 px-4">
                             @if ($a->category)
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $a->category->name }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $a->category->displayName() }}</span>
                             @else
                                 <span class="text-slate-400">—</span>
                             @endif

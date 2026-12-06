@@ -19,13 +19,13 @@ class ProgrammeExportController extends Controller
     public function registrations(Activity $activity, string $format, ProgrammeReporting $reports): Response
     {
         $rows = $reports->registered($activity)->all();
-        $name = 'lampiran-a-registration-'.$activity->id;
+        $name = 'students-who-joined-programme-'.$activity->id;
 
         if ($format === 'xlsx') {
             return $this->spreadsheet(new ProgrammeRosterExport($rows), $name);
         }
 
-        return $this->document($this->documents->roster($activity->activity_name, $rows), $name, $format);
+        return $this->document($this->documents->roster($activity->activity_name, $rows), $name, $format, locale: 'en');
     }
 
     public function faculty(Activity $activity, string $format): Response
@@ -44,13 +44,13 @@ class ProgrammeExportController extends Controller
         return $this->spreadsheet(new ProgrammeRosterExport($snapshot['hepa_roster'], hepa: true), 'gritt-peserta-'.$activity->id);
     }
 
-    private function document(array $sections, string $name, string $format): Response
+    private function document(array $sections, string $name, string $format, string $locale = 'ms'): Response
     {
         if ($format === 'docx') {
             return $this->word->download($sections, $name.'.docx');
         }
 
-        $response = Pdf::loadView('reports.pdf.programme', ['title' => $name, 'sections' => $sections])
+        $response = Pdf::loadView('reports.pdf.programme', ['title' => $name, 'sections' => $sections, 'locale' => $locale])
             ->setPaper('a4')->download($name.'.pdf');
         $response->headers->set('Cache-Control', 'private, no-store');
 

@@ -66,7 +66,7 @@
         </details>
 
         @foreach ($grids as $key => [$title, $columns])
-            <div class="rounded-lg border border-slate-200 p-3" x-data="{ rows: @js(array_values(old($key, $details[$key] ?? [[]]))) }">
+            <div id="report-{{ $key }}" data-language-state="rows" class="rounded-lg border border-slate-200 p-3" x-data="{ rows: @js(array_values(old($key, $details[$key] ?? [[]]))) }">
                 <h4 class="text-sm font-semibold">{{ __($title) }}</h4>
                 <div class="mt-3 space-y-3">
                     <template x-for="(row, index) in rows" :key="index">

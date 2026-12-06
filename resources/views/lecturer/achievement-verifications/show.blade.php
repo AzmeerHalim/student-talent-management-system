@@ -15,7 +15,7 @@
         <div class="grid grid-cols-2 gap-4 text-sm mt-4">
             <div><p class="text-slate-500">{{ __('Student') }}</p><p class="font-medium text-slate-800">{{ $achievement->student->user->name }} ({{ $achievement->student->matric_no }})</p></div>
             <div><p class="text-slate-500">{{ __('Programme') }}</p><p class="font-medium text-slate-800">{{ $achievement->student->programme }} {{ __('· Year') }} {{ $achievement->student->year }}</p></div>
-            <div><p class="text-slate-500">{{ __('Category') }}</p><p class="font-medium text-slate-800">{{ $achievement->category?->name ?? '—' }}</p></div>
+            <div><p class="text-slate-500">{{ __('Category') }}</p><p class="font-medium text-slate-800">{{ $achievement->category?->displayName() ?? '—' }}</p></div>
             <div><p class="text-slate-500">{{ __('Event Name') }}</p><p class="font-medium text-slate-800">{{ $achievement->event_name ?? '—' }}</p></div>
             <div><p class="text-slate-500">{{ __('Organizer') }}</p><p class="font-medium text-slate-800">{{ $achievement->organizer ?? '—' }}</p></div>
             <div><p class="text-slate-500">{{ __('Date') }}</p><p class="font-medium text-slate-800">{{ $achievement->date_achieved?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}</p></div>
@@ -25,7 +25,10 @@
             <p class="mt-3 text-sm text-slate-700">{{ $achievement->description }}</p>
         @endif
 
-        <div class="mt-4 flex flex-wrap gap-3">
+        <p class="mt-4 text-sm font-medium text-slate-700">
+            {{ $achievement->outcome?->label() ?? __('Participation') }} · {{ $achievement->approvalScore() }} {{ __('points on approval') }}
+        </p>
+        <div class="mt-2 flex flex-wrap gap-3">
             @if($achievement->certificate)
                 <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('Certificate') }}

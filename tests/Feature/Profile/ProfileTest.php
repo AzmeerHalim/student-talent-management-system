@@ -1,7 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Models\Cluster;
+use App\Models\Achievement;
+use App\Models\Category;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -9,8 +10,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $cluster = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
-
     $this->studentUser = User::updateOrCreate(
         ['email' => 'profile_student@strms.test'],
         [
@@ -31,8 +30,9 @@ beforeEach(function () {
             'student_status' => 'active',
             'status' => 'active',
             'cgpa' => 3.5,
+            'expected_graduation' => 'July 2026',
             'faculty' => 'FSKTM',
-            'cluster_id' => $cluster->id,
+            'talent' => 'Legacy specialisation',
         ],
     );
 });
@@ -43,8 +43,8 @@ test('profile page shows all relevant data sections', function () {
     $response->assertStatus(200);
     $response->assertSee('My Profile');
     $response->assertSee('Academic & Contact');
-    $response->assertSee('Talent Specialisation');
-    $response->assertSee('Talent Cluster');
+    $response->assertSee('Skills and Interests');
+    $response->assertDontSee('Legacy specialisation');
     $response->assertSee('Points by Category');
     $response->assertSee('Skills');
     $response->assertSee('Interests');
@@ -52,18 +52,22 @@ test('profile page shows all relevant data sections', function () {
     $response->assertSee($this->studentProfile->matric_no);
 });
 
-test('edit profile form exposes streamlined talent fields and excludes personal clutter', function () {
+test('edit profile displays the programme as read-only and omits CGPA and expected graduation', function () {
+    $this->studentProfile->update(['programme' => 'BIP']);
     $response = $this->actingAs($this->studentUser)->get(route('profile.edit'));
 
-    $response->assertStatus(200);
-    $response->assertSee('name="profile_photo"', false);
-    foreach (['programme', 'year', 'cgpa', 'expected_graduation',
-        'phone', 'talent', 'skills', 'interests'] as $field) {
+    $response->assertOk()
+        ->assertSeeTextInOrder(['Account Identity', StudentProfile::PROGRAMMES['BIP'], 'Contact your coordinator to request a programme change.'])
+        ->assertDontSeeText('CGPA')
+        ->assertDontSeeText('Expected Graduation')
+        ->assertSee('name="profile_photo"', false);
+
+    foreach (['year', 'phone', 'skills', 'interests'] as $field) {
         $response->assertSee('name="'.$field.'"', false);
     }
 
-    foreach (['ic_number', 'date_of_birth', 'gender', 'nationality', 'address',
-        'emergency_contact_name', 'emergency_contact_phone'] as $field) {
+    foreach (['programme', 'cgpa', 'expected_graduation', 'ic_number', 'date_of_birth', 'gender', 'nationality', 'address',
+        'emergency_contact_name', 'emergency_contact_phone', 'talent'] as $field) {
         $response->assertDontSee('name="'.$field.'"', false);
     }
 });
@@ -83,6 +87,7 @@ test('a student can upload and replace their own private profile picture', funct
     $this->studentProfile->refresh();
     $firstPath = $this->studentProfile->profile_photo_path;
     $firstUrl = $this->studentProfile->profilePhotoUrl();
+    $firstLeaderboardUrl = $this->studentProfile->leaderboardPhotoUrl();
     Storage::disk('local')->assertExists($firstPath);
     expect($this->studentProfile->year)->toBe(2);
     $this->get(route('profile'))->assertOk()->assertSee('src="'.$firstUrl.'"', false);
@@ -94,7 +99,14 @@ test('a student can upload and replace their own private profile picture', funct
 
     $otherStudent = StudentProfile::factory()->for(User::factory()->student())->create();
     $this->actingAs($otherStudent->user)->get($firstUrl)->assertNotFound();
+    $this->get($firstLeaderboardUrl)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->get(route('leaderboard.photo.show', [$otherStudent, basename($firstPath)]))->assertNotFound();
+
     $staff = User::factory()->lecturer()->create();
+    $this->actingAs($staff)->get($firstLeaderboardUrl)->assertOk();
     $this->actingAs($staff)->post(route('profile.photo.update'), ['profile_photo' => $picture()])
         ->assertForbidden();
 
@@ -107,6 +119,34 @@ test('a student can upload and replace their own private profile picture', funct
     Storage::disk('local')->assertMissing($firstPath);
     Storage::disk('local')->assertExists($this->studentProfile->profile_photo_path);
     $this->get($firstUrl)->assertNotFound();
+    $this->get($firstLeaderboardUrl)->assertNotFound();
+    $this->get($this->studentProfile->leaderboardPhotoUrl())->assertOk();
+
+    auth()->guard()->forgetUser();
+    $this->get($this->studentProfile->leaderboardPhotoUrl())->assertRedirect(route('login'));
+});
+
+test('leaderboards show student pictures in the podium and ranking rows', function () {
+    $rankedStudent = StudentProfile::factory()->create();
+    $rankedStudent->profile_photo_path = 'student-profile-photos/ranked.png';
+    $rankedStudent->save();
+    $studentWithoutPhoto = StudentProfile::factory()->create();
+    $category = Category::where('official_code', 1)->firstOrFail();
+    Achievement::factory()->approved()->create([
+        'student_id' => $rankedStudent->id,
+        'category_id' => $category->id,
+    ]);
+
+    $avatar = 'src="'.$rankedStudent->leaderboardPhotoUrl().'"';
+    $response = $this->actingAs($this->studentUser)->get(route('leaderboard', ['category_id' => $category->id]));
+    $response->assertOk()->assertSeeText($studentWithoutPhoto->user->name);
+    expect(substr_count($response->getContent(), $avatar))->toBe(2);
+
+    $this->get(route('student.dashboard'))->assertOk()->assertSee($avatar, false);
+    $this->actingAs(User::factory()->coordinator()->create())
+        ->get(route('coordinator.category.leaderboard', $category))
+        ->assertOk()
+        ->assertSee($avatar, false);
 });
 
 test('a non-image upload does not change the current picture', function () {
@@ -128,9 +168,9 @@ test('a non-image upload does not change the current picture', function () {
     Storage::disk('local')->assertExists($path);
 });
 
-test('student can update the full talent profile with the streamlined fields', function () {
+test('student can save editable profile fields without changing protected academic details', function () {
     $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => 'Bachelor of Computer Science (Software Engineering)',
+        'programme' => StudentProfile::PROGRAMMES['BIT'],
         'year' => 3,
         'cgpa' => 3.85,
         'expected_graduation' => 'July 2027',
@@ -145,17 +185,16 @@ test('student can update the full talent profile with the streamlined fields', f
     $this->studentProfile->refresh();
     expect($this->studentProfile->programme)->toBe('Bachelor of Computer Science (Software Engineering)')
         ->and((int) $this->studentProfile->year)->toBe(3)
-        ->and((string) $this->studentProfile->cgpa)->toBe('3.85')
-        ->and($this->studentProfile->expected_graduation)->toBe('July 2027')
+        ->and((string) $this->studentProfile->cgpa)->toBe('3.50')
+        ->and($this->studentProfile->expected_graduation)->toBe('July 2026')
         ->and($this->studentProfile->phone)->toBe('0123456789')
-        ->and($this->studentProfile->talent)->toBe('Web Development')
+        ->and($this->studentProfile->talent)->toBe('Legacy specialisation')
         ->and($this->studentProfile->skills)->toBe(['PHP', 'Laravel', 'JavaScript'])
         ->and($this->studentProfile->interests)->toBe(['Hackathons', 'Open Source']);
 });
 
 test('profile update safely handles legacy personal fields if submitted', function () {
     $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 3,
         'ic_number' => '030512101234',
         'gender' => 'Male',
@@ -172,32 +211,20 @@ test('profile update safely handles legacy personal fields if submitted', functi
         ->and($this->studentProfile->emergency_contact_name)->toBe('Parent Name');
 });
 
-test('profile update validates programme and year are required', function () {
+test('profile update validates the year of study', function () {
     $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => '',
         'year' => 99,
     ]);
 
-    $response->assertSessionHasErrors(['programme', 'year']);
-});
-
-test('profile update validates cgpa is within 0-4', function () {
-    $response = $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => 'Bachelor of Computer Science (Software Engineering)',
-        'year' => 2,
-        'cgpa' => 5.0,
-    ]);
-
-    $response->assertSessionHasErrors('cgpa');
+    $response->assertSessionHasErrors('year');
 });
 
 test('profile update parses CSV skills and interests into arrays', function () {
     $this->actingAs($this->studentUser)->post(route('profile.update'), [
-        'programme' => 'Bachelor of Computer Science (Software Engineering)',
         'year' => 2,
         'skills' => '  PHP , Laravel , ,  Vue ',
         'interests' => 'Hackathons,Open Source',
-    ]);
+    ])->assertRedirect(route('profile'));
 
     $this->studentProfile->refresh();
     expect($this->studentProfile->skills)->toBe(['PHP', 'Laravel', 'Vue'])

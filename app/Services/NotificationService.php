@@ -90,7 +90,7 @@ class NotificationService
         $notification = $activity->invitations()->firstOrCreate([
             'user_id' => $user->id,
         ], [
-            'notification_message' => "Your talents match \"{$title}\". View the activity to register.",
+            'notification_message' => "Your skills or interests match \"{$title}\". View the activity to register.",
             'type' => 'activity_invitation',
             'link' => $activityUrl,
             'notification_date' => now(),

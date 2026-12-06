@@ -5,169 +5,141 @@
 @section('content')
 @php
     $allStudents = $students;
-    $currentStudentId = auth()->user()->student?->id;
-    $currentRank = $allStudents->search(function($s) use ($currentStudentId) {
-        return $s->id === $currentStudentId;
-    });
-    $currentRank = $currentRank === false ? null : $currentRank + 1;
-    $nextRankScore = ($currentRank && $currentRank > 1) ? $allStudents->get($currentRank - 2)?->total_score : null;
-    $currentScore = $currentRank ? $allStudents->get($currentRank - 1)?->total_score ?? 0 : 0;
-    $gapToNext = $nextRankScore ? $nextRankScore - $currentScore : 0;
+    $currentStudentId = auth()->user()->studentProfile?->id;
+    $places = [
+        1 => ['1st Place', 'crown', 'order-2'],
+        2 => ['2nd Place', 'medal', 'order-1'],
+        3 => ['3rd Place', 'medal', 'order-3'],
+    ];
 @endphp
 
 <div class="max-w-6xl mx-auto space-y-6">
 
     <!-- HEADER -->
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-        <div>
-            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <i data-lucide="trophy" class="w-6 h-6 text-amber-500"></i>
-                {{ __('Leaderboard') }}
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500">{{ __('See how you rank among your peers') }}</p>
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div class="flex items-center gap-3">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700" aria-hidden="true">
+                <i data-lucide="trophy" class="h-5 w-5"></i>
+            </span>
+            <div>
+                <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">{{ __('Leaderboard') }}</h2>
+                <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">{{ __('See how you rank among your peers') }}</p>
+            </div>
         </div>
-        <form method="GET" class="w-full sm:w-auto">
-            <select name="category_id" onchange="this.form.submit()"
-                class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-700 focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none">
-                <option value="">{{ __('All Categories') }}</option>
-                @foreach($categories as $cat)
-                    <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->name }}</option>
-                @endforeach
-            </select>
+        <form method="GET" action="{{ route('leaderboard') }}" class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-md">
+            <label class="min-w-0">
+                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Category') }}</span>
+                <select name="category_id" onchange="this.form.submit()"
+                    class="w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-9 text-sm text-slate-700 focus:border-violet-500 focus:ring-2 focus:ring-violet-500">
+                    <option value="">{{ __('All Categories') }}</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->displayName() }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="min-w-0">
+                <span class="mb-1 block text-xs font-semibold text-slate-600">{{ __('Course') }}</span>
+                <select name="programme" onchange="this.form.submit()"
+                    class="w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-9 text-sm text-slate-700 focus:border-violet-500 focus:ring-2 focus:ring-violet-500">
+                    <option value="">{{ __('All Courses') }}</option>
+                    @foreach($programmes as $course)
+                        <option value="{{ $course }}" @selected($programme === $course)>{{ $course }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <noscript>
+                <button type="submit" class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">{{ __('Apply Filters') }}</button>
+            </noscript>
         </form>
     </div>
 
     <!-- TOP 3 PODIUM -->
     @if($allStudents->count() >= 3)
-    <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end">
-        <!-- 2nd -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2.5 sm:p-6 text-center order-1">
-            <div class="w-7 h-7 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 flex items-center justify-center text-white mx-auto mb-1.5 sm:mb-3">
-                <i data-lucide="medal" class="w-4 h-4 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-slate-200 flex items-center justify-center text-xs sm:text-xl font-bold text-slate-600 mx-auto mb-1 sm:mb-2">
-                {{ strtoupper(substr($allStudents[1]->user->name, 0, 1)) }}
-            </div>
-            <p class="font-semibold text-slate-800 text-xs sm:text-base truncate">{{ $allStudents[1]->user->name }}</p>
-            <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[1]->programme }}</p>
-            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[1]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
-            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">{{ __('2nd Place') }}</p>
+        <div class="leaderboard-stage overflow-hidden rounded-2xl px-2.5 py-4 shadow-sm sm:px-6 sm:py-8">
+            <ol role="list" class="mx-auto grid max-w-4xl grid-cols-3 items-end gap-2 sm:gap-4 lg:gap-5">
+                @foreach($places as $rank => [$label, $icon, $order])
+                    @php($student = $allStudents[$rank - 1])
+                    <li data-rank="{{ $rank }}" @class([
+                        $order,
+                        'leaderboard-podium-card flex min-w-0 flex-col items-center rounded-xl border px-1.5 pb-3 text-center text-white sm:px-4 sm:pb-5',
+                        'pt-5 sm:pt-7' => $rank === 1,
+                        'pt-3 sm:pt-5' => $rank !== 1,
+                    ])>
+                        <span class="leaderboard-medal inline-flex min-h-8 max-w-full items-center justify-center gap-1 rounded-full px-1 text-[10px] font-semibold leading-tight sm:px-3 sm:text-xs">
+                            <i data-lucide="{{ $icon }}" class="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true"></i>
+                            {{ __($label) }}
+                        </span>
+                        <x-profile-avatar :name="$student->user->name" :photo-url="$student->leaderboardPhotoUrl()" @class([
+                            'leaderboard-podium-avatar mt-2 rounded-full sm:mt-4',
+                            'h-16 w-16 text-lg sm:h-24 sm:w-24 sm:text-3xl' => $rank === 1,
+                            'h-14 w-14 text-base sm:h-20 sm:w-20 sm:text-2xl' => $rank !== 1,
+                        ]) />
+                        <p class="mt-2 line-clamp-2 min-h-8 w-full break-words text-xs font-semibold leading-4 sm:mt-3 sm:min-h-10 sm:text-base sm:leading-5"
+                            title="{{ $student->user->name }}">{{ $student->user->name }}</p>
+                        <p class="hidden w-full truncate text-xs text-violet-200 sm:block" title="{{ $student->programme }}">{{ $student->programme ?? '—' }}</p>
+                        <p class="leaderboard-podium-score mt-2 max-w-full break-words font-bold tabular-nums sm:mt-3">
+                            <span @class(['text-lg sm:text-3xl' => $rank === 1, 'text-base sm:text-2xl' => $rank !== 1])>{{ $student->total_score }}</span>
+                            <span class="text-[10px] font-medium sm:text-xs">{{ __('pts') }}</span>
+                        </p>
+                    </li>
+                @endforeach
+            </ol>
         </div>
-
-        <!-- 1st -->
-        <div class="bg-white rounded-xl shadow-sm border-2 border-amber-400 p-3 sm:p-6 text-center order-2 scale-[1.02] sm:scale-105 relative bg-amber-50/20">
-            <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-                <span class="text-xl sm:text-2xl"></span>
-            </div>
-            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-white mx-auto mb-1.5 sm:mb-3 mt-1 sm:mt-2">
-                <i data-lucide="crown" class="w-4 h-4 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="w-12 h-12 sm:w-20 sm:h-20 rounded-full gradient-primary flex items-center justify-center text-sm sm:text-2xl font-bold text-white mx-auto mb-1 sm:mb-2 shadow-lg">
-                {{ strtoupper(substr($allStudents[0]->user->name, 0, 1)) }}
-            </div>
-            <p class="font-bold text-slate-800 text-xs sm:text-lg truncate">{{ $allStudents[0]->user->name }}</p>
-            <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[0]->programme }}</p>
-            <p class="text-sm sm:text-xl font-bold text-amber-600 mt-0.5 sm:mt-2">{{ $allStudents[0]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
-            <p class="text-[10px] sm:text-xs text-amber-500 font-medium mt-0.5">{{ __('1st Place') }}</p>
-        </div>
-
-        <!-- 3rd -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2.5 sm:p-6 text-center order-3">
-            <div class="w-7 h-7 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-orange-300 to-orange-400 flex items-center justify-center text-white mx-auto mb-1.5 sm:mb-3">
-                <i data-lucide="medal" class="w-4 h-4 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-slate-200 flex items-center justify-center text-xs sm:text-xl font-bold text-slate-600 mx-auto mb-1 sm:mb-2">
-                {{ strtoupper(substr($allStudents[2]->user->name, 0, 1)) }}
-            </div>
-            <p class="font-semibold text-slate-800 text-xs sm:text-base truncate">{{ $allStudents[2]->user->name }}</p>
-            <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[2]->programme }}</p>
-            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[2]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
-            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">{{ __('3rd Place') }}</p>
-        </div>
-    </div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <!-- YOUR STATS CARD (Prioritized on mobile) -->
-        @if($currentRank)
-        <div class="order-1 lg:order-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-3 sm:mb-4">{{ __('Your Position') }}</h3>
-            <div class="flex sm:flex-col items-center justify-around sm:justify-center gap-4 mb-3 sm:mb-4">
-                <div class="text-center">
-                    <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full gradient-primary flex items-center justify-center text-white text-lg sm:text-2xl font-bold mx-auto shadow-md">
-                        #{{ $currentRank }}
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1">{{ __('Current Rank') }}</p>
-                </div>
-                <div class="text-center">
-                    <p class="text-2xl sm:text-3xl font-bold text-violet-600">{{ $currentScore }}</p>
-                    <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Total Points') }}</p>
-                </div>
-            </div>
-            @if($gapToNext > 0)
-            <div class="mb-3 sm:mb-4">
-                <div class="flex justify-between text-xs mb-1">
-                    <span class="text-slate-500">{{ __('Progress to #') }}{{ $currentRank - 1 }}</span>
-                    <span class="text-slate-600 font-medium">{{ $currentScore }} / {{ $nextRankScore }} {{ __('pts') }}</span>
-                </div>
-                <div class="w-full bg-slate-100 rounded-full h-2">
-                    <div class="gradient-primary h-2 rounded-full" style="width: {{ min(($currentScore / max($nextRankScore, 1)) * 100, 100) }}%"></div>
-                </div>
-            </div>
-            <p class="text-xs sm:text-sm text-slate-500 text-center">
-                <span class="font-medium text-amber-600">{{ $gapToNext }}</span> {{ __('points needed to reach #') }}{{ $currentRank - 1 }}
-            </p>
-            @elseif($currentRank === 1)
-            <p class="text-xs sm:text-sm text-emerald-600 font-medium text-center">{{ __('You\'re at the top! 🎉') }}</p>
-            @endif
-        </div>
-        @endif
-
-        <!-- FULL RANKINGS TABLE -->
-        <div class="order-2 lg:order-1 lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Complete Rankings') }}</h3>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-slate-400 border-b border-slate-100">
-                            <th class="pb-3 font-medium w-10 sm:w-12">{{ __('Rank') }}</th>
-                            <th class="pb-3 font-medium">{{ __('Student') }}</th>
-                            <th class="pb-3 font-medium hidden sm:table-cell">{{ __('Programme') }}</th>
-                            <th class="pb-3 font-medium text-right">{{ __('Points') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach($allStudents as $index => $s)
-                        <tr class="{{ $s->id === $currentStudentId ? 'bg-violet-50 font-semibold' : 'hover:bg-slate-50' }}">
-                            <td class="py-2.5 sm:py-3">
-                                @if($index === 0)
-                                    <span class="text-base sm:text-lg">🥇</span>
-                                @elseif($index === 1)
-                                    <span class="text-base sm:text-lg">🥈</span>
-                                @elseif($index === 2)
-                                    <span class="text-base sm:text-lg">🥉</span>
-                                @else
-                                    <span class="text-xs sm:text-sm font-bold text-slate-400">#{{ $index + 1 }}</span>
-                                @endif
-                            </td>
-                            <td class="py-2.5 sm:py-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] sm:text-xs font-semibold text-slate-600 flex-shrink-0">
-                                        {{ strtoupper(substr($s->user->name, 0, 1)) }}
-                                    </div>
-                                    <div class="min-w-0">
-                                        <p class="text-xs sm:text-sm font-medium text-slate-800 truncate">{{ $s->user->name }}</p>
-                                        <p class="text-[10px] text-slate-400 sm:hidden truncate">{{ $s->programme }}</p>
-                                    </div>
+    <!-- FULL RANKINGS TABLE -->
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <h3 class="px-3 py-3.5 text-sm font-semibold text-slate-800 sm:px-6 sm:py-4 sm:text-base">{{ __('Complete Rankings') }}</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-sm">
+                <thead>
+                    <tr class="border-y border-slate-100 bg-slate-50 text-left text-xs font-medium text-slate-600">
+                        <th scope="col" class="w-12 py-2.5 text-center font-medium sm:w-20">
+                            <span class="sr-only sm:not-sr-only">{{ __('Rank') }}</span>
+                            <span class="sm:hidden" aria-hidden="true">#</span>
+                        </th>
+                        <th scope="col" class="py-2.5 font-medium">{{ __('Student') }}</th>
+                        <th scope="col" class="hidden w-1/3 px-3 py-2.5 font-medium md:table-cell">{{ __('Programme') }}</th>
+                        <th scope="col" class="w-20 py-2.5 pr-3 text-right font-medium sm:w-28 sm:pr-6">{{ __('Points') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($allStudents as $index => $s)
+                    <tr class="{{ $s->id === $currentStudentId ? 'bg-violet-50' : 'hover:bg-slate-50' }}">
+                        <td class="py-2.5 text-center sm:py-3">
+                            <span @class([
+                                'inline-flex max-w-full items-center rounded-md px-1 py-0.5 text-xs font-semibold tabular-nums sm:px-2',
+                                'bg-amber-100 text-amber-800' => $index === 0,
+                                'bg-slate-200 text-slate-700' => $index === 1,
+                                'bg-orange-100 text-orange-800' => $index === 2,
+                                'text-slate-600' => $index > 2,
+                            ])>#{{ $index + 1 }}</span>
+                        </td>
+                        <td class="py-2.5 sm:py-3">
+                            <div class="flex items-center gap-2">
+                                <x-profile-avatar :name="$s->user->name" :photo-url="$s->leaderboardPhotoUrl()" :lazy="true"
+                                        class="h-8 w-8 rounded-full text-xs sm:h-9 sm:w-9" />
+                                <div class="min-w-0">
+                                    <p class="break-words text-xs font-semibold leading-tight text-slate-900 sm:text-sm">
+                                        {{ $s->user->name }}
+                                        @if($s->id === $currentStudentId)
+                                            <span class="inline-block rounded bg-violet-100 px-1.5 text-[10px] font-semibold text-violet-700">{{ __('You') }}</span>
+                                        @endif
+                                    </p>
+                                    <p class="mt-0.5 line-clamp-2 break-words text-[11px] leading-tight text-slate-500 md:hidden">{{ $s->programme }}</p>
                                 </div>
-                            </td>
-                            <td class="py-2.5 sm:py-3 text-slate-600 text-xs sm:text-sm hidden sm:table-cell">{{ $s->programme }}</td>
-                            <td class="py-2.5 sm:py-3 text-right font-semibold text-violet-600 text-xs sm:text-sm whitespace-nowrap">{{ $s->total_score }} {{ __('pts') }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                            </div>
+                        </td>
+                        <td class="hidden break-words px-3 py-2.5 text-xs text-slate-600 md:table-cell lg:text-sm">{{ $s->programme }}</td>
+                        <td class="py-2.5 pr-3 text-right text-xs font-bold tabular-nums text-violet-700 sm:pr-6 sm:text-sm">
+                            {{ $s->total_score }} <span class="font-medium text-slate-500">{{ __('pts') }}</span>
+                        </td>
+                    </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-6 text-center text-sm text-slate-500">{{ __('No students found matching your criteria.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 

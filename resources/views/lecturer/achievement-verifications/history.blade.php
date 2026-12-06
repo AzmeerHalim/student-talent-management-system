@@ -32,7 +32,7 @@
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4">
                             <p class="font-medium text-slate-800">{{ $a->title }}</p>
-                            <p class="text-xs text-slate-400">{{ __(ucfirst($a->level)) }}@if($a->category) · {{ $a->category->name }}@endif</p>
+                            <p class="text-xs text-slate-400">{{ __(ucfirst($a->level)) }}@if($a->category) · {{ $a->category->displayName() }}@endif</p>
                         </td>
                         <td class="py-3 px-4 text-slate-600">
                             {{ $a->student->user->name }}<br>

@@ -3,17 +3,16 @@
 use App\Enums\UserRole;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
-use App\Models\Cluster;
 use App\Models\Notification;
 use App\Models\Participation;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
 
     $this->studentUser = User::updateOrCreate(
         ['email' => 'two_stage_student@strms.test'],
@@ -40,7 +39,6 @@ beforeEach(function () {
             'cgpa' => 3.5,
             'faculty' => 'FSKTM',
             'department' => 'Software Engineering',
-            'cluster_id' => $this->clusters->id,
             'skills' => ['Testing'],
             'interests' => ['QA'],
         ],
@@ -324,6 +322,7 @@ test('lecturer can bulk reject participations with reason', function () {
 });
 
 test('a participation without proof stays out of the lecturer queue and cannot be reviewed', function () {
+    $this->activity->update(['activity_date' => today(Activity::TIMEZONE)->subDay()]);
     $participation = Participation::create([
         'student_id' => $this->studentProfile->id,
         'activity_id' => $this->activity->id,
@@ -346,6 +345,7 @@ test('a participation without proof stays out of the lecturer queue and cannot b
 });
 
 test('replacing verified participation proof sends it back to the lecturer', function () {
+    $this->activity->update(['activity_date' => today(Activity::TIMEZONE)->subDay()]);
     Storage::fake('public');
     Storage::disk('public')->put('certificates/original.pdf', '%PDF-1.4');
 
@@ -371,6 +371,39 @@ test('replacing verified participation proof sends it back to the lecturer', fun
         ->and($participation->lecturer_reviewed_at)->toBeNull();
     Storage::disk('public')->assertMissing('certificates/original.pdf');
     Storage::disk('public')->assertExists($participation->certificate_path);
+});
+
+test('participation proof opens at midnight after the programme end date', function () {
+    Storage::fake('public');
+    $this->travelTo(Carbon::parse('2026-12-05 23:59:59', Activity::TIMEZONE));
+    $this->activity->update(['activity_date' => '2026-12-03', 'activity_end_date' => '2026-12-05']);
+    $participation = $this->activity->participations()->create([
+        'student_id' => $this->studentProfile->id,
+        'accompanying_id' => $this->lecturer1Profile->id,
+        'participation_status' => 'pending',
+    ]);
+
+    $details = route('student.participations.show', $participation);
+    $form = route('student.participations.edit', $participation);
+    $list = route('student.participations.index');
+    $upload = route('student.participations.update', $participation);
+    $payload = ['certificate' => UploadedFile::fake()->createWithContent('certificate.pdf', '%PDF-1.4 proof')];
+    $notice = 'Proof opens on 06 Dec 2026.';
+    $error = 'Proof can only be submitted after the programme ends.';
+
+    $this->actingAs($this->studentUser)->get($list)->assertOk()->assertSeeText($notice)->assertDontSee($form);
+    $this->get($details)->assertOk()->assertSeeText($notice)->assertDontSee($form);
+    $this->get($form)->assertRedirect($details)->assertSessionHas('error', $error);
+    $this->put($upload, $payload)->assertRedirect($details)->assertSessionHas('error', $error);
+    expect($participation->fresh()->hasEvidence())->toBeFalse();
+    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+
+    $this->travel(1)->second();
+    $this->get($list)->assertOk()->assertSee($form)->assertDontSeeText($notice);
+    $this->get($details)->assertOk()->assertSee($form)->assertDontSeeText($notice);
+    $this->get($form)->assertOk();
+    $this->put($upload, $payload)->assertRedirect($details)->assertSessionHasNoErrors();
+    Storage::disk('public')->assertExists($participation->fresh()->certificate_path);
 });
 
 test('lecturer filters their ready participations by activity and sees legacy submission age', function () {

@@ -151,7 +151,7 @@
         <div class="body">
             <p class="greeting">Hello {{ $user->name }},</p>
             <p class="intro">
-                Great news! A new co-curricular / technical event has been organized, and your registered skills and talents match the profile required for this activity.
+                Your profile skills or interests match this activity.
             </p>
 
             <!-- Event Card -->
@@ -188,7 +188,7 @@
                 @if(!empty($activity->required_talents))
                 <div class="talents-container">
                     <div style="font-size: 11px; color: #64748b; font-weight: 700; margin-bottom: 6px; text-transform: uppercase;">
-                        Matched Talents Required:
+                        Skills and interests for this activity
                     </div>
                     <div>
                         @foreach($activity->required_talents as $talent)

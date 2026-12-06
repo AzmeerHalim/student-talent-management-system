@@ -20,7 +20,10 @@
             <div><p class="text-slate-500">{{ __('Year') }}</p><p class="font-medium text-slate-800">{{ $participation->student->year }}</p></div>
         </div>
 
-        <div class="mt-4 flex gap-3">
+        <p class="mt-4 text-sm font-medium text-slate-700">
+            {{ $participation->outcome?->label() ?? __('Participation') }} · {{ $participation->approvalScore() }} {{ __('points on approval') }}
+        </p>
+        <div class="mt-2 flex flex-wrap gap-3">
             @if($participation->certificate_path)
                 <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('Certificate') }}

@@ -5,7 +5,6 @@ use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Activity;
 use App\Models\Category;
-use App\Models\Cluster;
 use App\Models\Participation;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -14,7 +13,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
     $this->category = Category::official()->firstOrFail();
 
     $this->studentUser = User::updateOrCreate(
@@ -42,7 +40,6 @@ beforeEach(function () {
             'cgpa' => 3.5,
             'faculty' => 'FSKTM',
             'department' => 'Software Engineering',
-            'cluster_id' => $this->clusters->id,
         ],
     );
 
@@ -74,23 +71,39 @@ test('student screens show current categories and preserve historical achievemen
         'name' => 'Current custom category example',
         'lampiran_h_category_id' => $this->category->id,
     ]);
+    $unused = Category::create([
+        'name' => 'Unused custom category example',
+        'lampiran_h_category_id' => $this->category->id,
+    ]);
     $olderAchievement = Achievement::factory()->approved()->create([
         'student_id' => $this->studentProfile->id,
         'category_id' => $historical->id,
         'title' => 'Prior student achievement',
         'score' => 15,
     ]);
+    $this->actingAs($this->studentUser);
+    $this->get(route('student.dashboard'))->assertOk()
+        ->assertSee('id="categoryChart" data-has-values="false"', false)->assertDontSeeText('Culture');
+    $this->get(route('profile'))->assertOk()->assertDontSee($current->name);
+
+    $activity = Activity::factory()->create(['category_id' => $this->category->id]);
+    $activity->participations()->create(['student_id' => $this->studentProfile->id]);
+    $this->get(route('student.dashboard'))->assertOk()
+        ->assertSee('id="categoryChart" data-has-values="false"', false)
+        ->assertSeeText('Culture')->assertDontSee($unused->name);
+
     Achievement::factory()->approved()->create([
         'student_id' => $this->studentProfile->id,
         'category_id' => $current->id,
         'score' => 10,
     ]);
 
-    $this->actingAs($this->studentUser);
-
     foreach (['student.dashboard', 'profile', 'history', 'achievements.index', 'achievements.create', 'leaderboard'] as $route) {
         $this->get(route($route))->assertOk()->assertDontSee($historical->name)->assertSee($current->name);
     }
+    $this->get(route('student.dashboard'))->assertSee('id="categoryChart" data-has-values="true"', false)->assertDontSee($unused->name);
+    $this->get(route('profile'))->assertDontSee($unused->name);
+    $this->get(route('achievements.create'))->assertSee($unused->name);
 
     $this->get(route('achievements.show', $olderAchievement))->assertOk()
         ->assertSeeText($olderAchievement->title)->assertDontSee($historical->name);
@@ -111,6 +124,7 @@ test('student screens show current categories and preserve historical achievemen
     $this->putJson(route('achievements.update', $draft), [
         'title' => $draft->title,
         'level' => 'faculty',
+        'outcome' => 'participation',
         'accompanying_id' => $this->lecturerProfile->id,
         'category_id' => $historical->id,
     ])->assertUnprocessable()->assertJsonValidationErrors('category_id');
@@ -430,6 +444,7 @@ test('editing a pending self-submitted achievement resets both stages', function
         [
             'title' => 'Resettable renamed',
             'level' => 'national',
+            'outcome' => 'silver',
             'category_id' => $this->category->id,
             'accompanying_id' => $this->lecturerProfile->id,
             'description' => 'updated',
@@ -449,6 +464,8 @@ test('achievement create form exposes accompanying_id and event_photo fields', f
 
     $response->assertStatus(200);
     $response->assertSee('name="accompanying_id"', false);
+    $response->assertSee('name="outcome"', false);
+    $response->assertSeeText('None – no accompanying FSKTM lecturer');
     $response->assertSee('name="event_photo"', false);
     $response->assertSee('name="certificate"', false);
     $response->assertSee('Accompanying Lecturer');
@@ -465,6 +482,7 @@ test('student can store achievement with accompanying_id and both uploads', func
         [
             'title' => 'Self with uploads',
             'level' => 'faculty',
+            'outcome' => 'bronze',
             'category_id' => $this->category->id,
             'accompanying_id' => $this->lecturerProfile->id,
             'description' => 'with attachments',
@@ -601,6 +619,7 @@ test('an achievement requires proof and an active linked lecturer and a returned
     $details = [
         'title' => 'Correctable Achievement',
         'level' => 'faculty',
+        'outcome' => 'participation',
         'category_id' => $this->category->id,
         'accompanying_id' => $this->lecturerProfile->id,
     ];

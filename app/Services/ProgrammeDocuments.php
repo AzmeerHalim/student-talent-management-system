@@ -10,11 +10,14 @@ class ProgrammeDocuments
 {
     public function roster(string $name, array $participants): array
     {
+        $export = new ProgrammeRosterExport($participants);
+
         return [[
-            'heading' => 'LAMPIRAN A · SENARAI NAMA PELAJAR (PESERTA)',
+            'heading' => 'List of Students Who Joined the Programme',
             'text' => $name,
-            'headings' => ['Bil.', 'Nama Pelajar', 'No. Matrik'],
-            'rows' => (new ProgrammeRosterExport($participants))->array(),
+            'headings' => $export->headings(),
+            'rows' => $export->array(),
+            'empty' => 'No students have registered.',
         ]];
     }
 
@@ -30,7 +33,12 @@ class ProgrammeDocuments
         $finance[] = ['Baki Peruntukan', $money(($details['allocation'] ?? 0) - $snapshot['expenses'])];
         $section = fn ($heading, $text) => ['heading' => $heading, 'text' => $text];
         $table = fn ($heading, $headings, $rows, $page = false) => compact('heading', 'headings', 'rows', 'page');
-        $annexA = $this->roster($activity['name'], $snapshot['participants'])[0] + ['page' => true];
+        $annexA = $table(
+            'LAMPIRAN A · SENARAI NAMA PELAJAR (PESERTA)',
+            ['Bil.', 'Nama Pelajar', 'No. Matrik'],
+            (new ProgrammeRosterExport($snapshot['participants']))->array(),
+            true,
+        ) + ['text' => $activity['name']];
 
         $sections = [
             $section('UNIVERSITI TUN HUSSEIN ONN MALAYSIA', "PEJABAT HAL EHWAL PELAJAR\nLAPORAN AKTIVITI PELAJAR"),

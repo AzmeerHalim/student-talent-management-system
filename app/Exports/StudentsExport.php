@@ -16,7 +16,8 @@ class StudentsExport implements FromCollection, WithHeadings
             'Matric No' => $s->matric_no,
             'Programme' => $s->programme,
             'Year' => $s->year,
-            'Cluster' => $s->cluster->cluster_name ?? '',
+            'Skills' => self::tagCell($s->skills),
+            'Interests' => self::tagCell($s->interests),
             'Total Points' => $s->getTotalScore(),
             'Status' => $s->student_status,
         ]);
@@ -24,6 +25,13 @@ class StudentsExport implements FromCollection, WithHeadings
 
     public function headings(): array
     {
-        return ['Name', 'Matric No', 'Programme', 'Year', 'Cluster', 'Total Points', 'Status'];
+        return ['Name', 'Matric No', 'Programme', 'Year', 'Skills', 'Interests', 'Total Points', 'Status'];
+    }
+
+    public static function tagCell(?array $tags): string
+    {
+        $value = implode(', ', $tags ?? []);
+
+        return preg_match('/^[\s]*[=+@-]/u', $value) ? "'".$value : $value;
     }
 }

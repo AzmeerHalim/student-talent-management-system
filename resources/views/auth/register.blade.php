@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ __('Create student account — TalentSys') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    <x-theme-head />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
@@ -111,14 +112,16 @@
                                 <legend class="w-full border-t border-slate-200 pt-5 text-lg font-semibold tracking-tight text-slate-900">{{ __('Account details') }}</legend>
                                 <div class="mt-3 grid gap-4 sm:grid-cols-2">
                                     <div class="min-w-0">
-                                        <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email address') }}</label>
+                                        <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Student email address') }}</label>
                                         <div class="group relative">
                                             <i data-lucide="mail" class="auth-field-icon" aria-hidden="true"></i>
-                                            <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required maxlength="255"
+                                            <input id="email" name="email" type="email" value="{{ old('email', '@student.uthm.edu.my') }}" autocomplete="email" required maxlength="255"
                                                 placeholder="{{ __('Enter your email') }}"
-                                                @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                                                aria-describedby="email-help @error('email') email-error @enderror"
+                                                @error('email') aria-invalid="true" @enderror
                                                 class="auth-field pr-3 @error('email') border-red-500 @else border-slate-300 @enderror">
                                         </div>
+                                        <p id="email-help" class="mt-1.5 text-xs text-slate-600">{{ __('Please use your official UTHM student email address.') }}</p>
                                         @error('email')
                                             <p id="email-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                                         @enderror
@@ -134,7 +137,7 @@
                                                 @error('username') aria-invalid="true" @enderror
                                                 class="auth-field pr-3 @error('username') border-red-500 @else border-slate-300 @enderror">
                                         </div>
-                                        <p id="username-help" class="mt-1.5 text-xs text-slate-600">{{ __('Use letters, numbers, periods, hyphens, or underscores.') }}</p>
+                                        <p id="username-help" class="mt-1.5 text-xs text-slate-600">{{ __('Choose a unique username.') }} {{ __('Use letters, numbers, periods, hyphens, or underscores.') }}</p>
                                         @error('username')
                                             <p id="username-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                                         @enderror

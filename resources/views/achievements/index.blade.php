@@ -126,7 +126,7 @@
                         </td>
                         <td class="py-3 px-4">
                             @if($a->category)
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ $a->category->name }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ $a->category->displayName() }}</span>
                             @else
                                 <span class="text-xs text-slate-400">—</span>
                             @endif
@@ -135,6 +135,9 @@
                             {{ $a->date_achieved?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}
                             @if($a->status === 'approved')
                                 <p class="text-xs font-bold text-emerald-600">+{{ $a->score }} {{ __('pts') }}</p>
+                            @endif
+                            @if($a->outcome)
+                                <p class="text-xs font-medium text-slate-700">{{ $a->outcome->label() }}</p>
                             @endif
                         </td>
                         <td class="py-3 px-4">
@@ -178,7 +181,7 @@
                 <div class="flex items-center justify-between text-xs text-slate-500">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         @if($a->category)
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">{{ $a->category->name }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">{{ $a->category->displayName() }}</span>
                         @endif
                         @if($a->participation_id)
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700">{{ __('Participation') }}</span>
@@ -186,6 +189,9 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-violet-50 text-violet-700">{{ __('Self-submitted') }}</span>
                         @endif
                         <span>{{ $a->date_achieved?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}</span>
+                        @if($a->outcome)
+                            <span class="font-medium text-slate-700">{{ $a->outcome->label() }}</span>
+                        @endif
                     </div>
 
                     @if($a->status === 'approved' && $a->score)

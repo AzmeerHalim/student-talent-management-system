@@ -14,8 +14,8 @@
 @else
 
 <div class="max-w-3xl mx-auto space-y-4" x-data="{
-    skills: '{{ addslashes(old('skills', is_array($student->skills) ? implode(', ', $student->skills) : '')) }}',
-    interests: '{{ addslashes(old('interests', is_array($student->interests) ? implode(', ', $student->interests) : '')) }}',
+    skills: @js(old('skills', implode(', ', $student->skills ?? []))),
+    interests: @js(old('interests', implode(', ', $student->interests ?? []))),
     addSkill(tag) {
         let current = this.skills ? this.skills.split(',').map(s => s.trim()).filter(Boolean) : [];
         if (!current.includes(tag)) {
@@ -37,7 +37,8 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="profile-picture-heading">
         <form method="POST" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data"
-            class="flex flex-wrap items-start gap-4 sm:gap-5" x-data="{ preview: null }">
+            class="flex flex-wrap items-start gap-4 sm:gap-5"
+            x-data="{ preview: null, destroy() { if (this.preview) URL.revokeObjectURL(this.preview) } }">
             @csrf
             <x-profile-avatar :name="auth()->user()->name" :photo-url="$student->profilePhotoUrl()"
                 class="h-16 w-16 rounded-full text-xl shadow-sm sm:h-20 sm:w-20 sm:text-2xl">
@@ -72,7 +73,6 @@
             </div>
             <div>
                 <h2 class="text-xl font-bold text-slate-800">{{ __('Edit Talent Profile') }}</h2>
-                <p class="text-xs text-slate-500 mt-0.5">{{ __('Keep your academic standing, contact info, and skills up-to-date for talent matching.') }}</p>
             </div>
         </div>
 
@@ -102,6 +102,14 @@
                                 class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm uppercase cursor-not-allowed">
                         </div>
                     </div>
+                    <dl class="min-w-0 sm:col-span-2">
+                        <dt class="mb-1 text-xs font-semibold text-slate-600">{{ __('Programme') }}</dt>
+                        <dd class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                            <i data-lucide="graduation-cap" class="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true"></i>
+                            <span class="min-w-0 break-words">{{ (\App\Models\StudentProfile::PROGRAMMES[$student->programme] ?? $student->programme) ?: __('Programme unavailable') }}</span>
+                        </dd>
+                        <dd class="mt-1 text-xs text-slate-500">{{ __('Contact your coordinator to request a programme change.') }}</dd>
+                    </dl>
                 </div>
             </section>
 
@@ -110,29 +118,9 @@
             {{-- =================== ACADEMIC CREDENTIALS =================== --}}
             <section>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-3">
-                    <i data-lucide="graduation-cap" class="w-4 h-4 text-violet-600"></i> {{ __('Academic Enrollment') }}
+                    <i data-lucide="graduation-cap" class="w-4 h-4 text-violet-600"></i> {{ __('Academic & Contact') }}
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="sm:col-span-2">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ __('Programme') }} <span class="text-red-500">*</span></label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="graduation-cap" class="w-4 h-4"></i></span>
-                            <select name="programme" required
-                                class="w-full pl-9 pr-8 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('programme') border-red-300 @enderror">
-                                <option value="">{{ __('-- Select Programme --') }}</option>
-                                <option value="Bachelor of Computer Science (Information Security)" {{ old('programme', $student->programme) === 'Bachelor of Computer Science (Information Security)' ? __('selected') : '' }}>{{ __('Bachelor of Computer Science (Information Security) - BIS') }}</option>
-                                <option value="Bachelor of Computer Science (Multimedia Computing)" {{ old('programme', $student->programme) === 'Bachelor of Computer Science (Multimedia Computing)' ? __('selected') : '' }}>{{ __('Bachelor of Computer Science (Multimedia Computing) - BIM') }}</option>
-                                <option value="Bachelor of Computer Science (Software Engineering)" {{ old('programme', $student->programme) === 'Bachelor of Computer Science (Software Engineering)' ? __('selected') : '' }}>{{ __('Bachelor of Computer Science (Software Engineering) - BIP') }}</option>
-                                <option value="Bachelor of Computer Science (Web Technology)" {{ old('programme', $student->programme) === 'Bachelor of Computer Science (Web Technology)' ? __('selected') : '' }}>{{ __('Bachelor of Computer Science (Web Technology) - BIW') }}</option>
-                                <option value="Bachelor of Information Technology" {{ old('programme', $student->programme) === 'Bachelor of Information Technology' ? __('selected') : '' }}>{{ __('Bachelor of Information Technology - BIT') }}</option>
-                            </select>
-                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
-                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                            </span>
-                        </div>
-                        @error('programme') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                    </div>
-
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ __('Year of Study') }} <span class="text-red-500">*</span></label>
                         <div class="relative">
@@ -151,28 +139,6 @@
                     </div>
 
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">CGPA <span class="text-slate-400 text-xs font-normal">(0.00 – 4.00)</span></label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
-                            <input type="number" name="cgpa" value="{{ old('cgpa', $student->cgpa) }}" step="0.01" min="0" max="4"
-                                placeholder="e.g. 3.75"
-                                class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('cgpa') border-red-300 @enderror">
-                        </div>
-                        @error('cgpa') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ __('Expected Graduation') }}</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="calendar-check" class="w-4 h-4"></i></span>
-                            <input type="text" name="expected_graduation" value="{{ old('expected_graduation', $student->expected_graduation) }}" maxlength="100"
-                                placeholder="{{ __('e.g. July 2027') }}"
-                                class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('expected_graduation') border-red-300 @enderror">
-                        </div>
-                        @error('expected_graduation') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ __('Mobile Phone') }} <span class="text-slate-400 text-xs font-normal">{{ __('(for competition coordinators)') }}</span></label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="phone" class="w-4 h-4"></i></span>
@@ -187,25 +153,13 @@
 
             <hr class="border-slate-100">
 
-            {{-- =================== TALENT & SPECIALISATION PORTFOLIO =================== --}}
+            {{-- =================== SKILLS & INTERESTS =================== --}}
             <section class="space-y-5">
                 <div>
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-1">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i> {{ __('Talent & Skills Showcase') }}
+                        <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i> {{ __('Skills and Interests') }}
                     </h3>
-                    <p class="text-xs text-slate-500">{{ __('This data powers the ITC talent-matching engine when recommending students for hackathons and competitions.') }}</p>
-                </div>
-
-                <!-- Talent Headline -->
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ __('Talent / Specialisation Headline') }}</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
-                        <input type="text" name="talent" value="{{ old('talent', $student->talent) }}" maxlength="255"
-                            placeholder="{{ __('e.g. Full-Stack Web Development, Cyber Security & Penetration Testing, UI/UX') }}"
-                            class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('talent') border-red-300 @enderror">
-                    </div>
-                    @error('talent') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                    <p class="text-xs text-slate-500">{{ __('ITC uses your skills and interests to match you with activities.') }}</p>
                 </div>
 
                 <!-- Skills -->

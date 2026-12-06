@@ -24,6 +24,7 @@
             <div><p class="text-slate-500">{{ __('Student') }}</p><p class="font-medium text-slate-800">{{ $participation->student->user->name }} ({{ $participation->student->matric_no }})</p></div>
             <div><p class="text-slate-500">{{ __('Programme') }}</p><p class="font-medium text-slate-800">{{ $participation->student->programme }} {{ __('· Year') }} {{ $participation->student->year }}</p></div>
             <div><p class="text-slate-500">{{ __('Participation Role') }}</p><p class="font-medium text-slate-800">{{ $participation->participation_role ?? '—' }}</p></div>
+            <div><p class="text-slate-500">{{ __('Result') }}</p><p class="font-medium text-slate-800">{{ $participation->outcome?->label() ?? __('Participation') }}</p></div>
             <div><p class="text-slate-500">{{ __('Accompanying Lecturer') }}</p><p class="font-medium text-slate-800">{{ $participation->accompanyingLecturer?->lecturer_name ?? '—' }}</p></div>
         </div>
 

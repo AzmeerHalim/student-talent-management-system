@@ -115,9 +115,12 @@
 
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+<script data-page-charts>
+(() => {
     if (typeof Chart === 'undefined') return;
+    const chartColor = window.talentSysChartColor;
+    const grid = { color: chartColor(Chart.defaults.borderColor, 'grid') };
+    const axis = { grid, border: grid, ticks: { color: chartColor('#94a3b8', 'label') } };
 
     const programmeCtx = document.getElementById('reportsProgrammeChart')?.getContext('2d');
     if (programmeCtx) {
@@ -136,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
             options: {
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } }
+                scales: { y: { ...axis, beginAtZero: true }, x: { ...axis } }
             }
         });
         document.getElementById('reportsProgrammeData').classList.add('sr-only');
@@ -152,21 +155,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     label: @js(__('Points')),
                     data: @json($monthlyData->pluck('score')),
-                    borderColor: '#8b5cf6',
-                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    borderColor: chartColor('#8b5cf6', 'accent'),
+                    backgroundColor: chartColor('rgba(139, 92, 246, 0.1)', 'accent-fill'),
                     fill: true,
                     tension: 0.4,
-                    pointBackgroundColor: '#8b5cf6',
+                    pointBackgroundColor: chartColor('#8b5cf6', 'accent'),
                 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 } } }
+                scales: { y: { ...axis, beginAtZero: true }, x: { ...axis, ticks: { ...axis.ticks, maxTicksLimit: 8 } } }
             }
         });
         document.getElementById('reportsMonthlyData').classList.add('sr-only');
     }
-});
+})();
 </script>
 @endsection

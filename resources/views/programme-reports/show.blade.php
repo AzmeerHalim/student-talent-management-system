@@ -6,6 +6,10 @@
 @php
     $editable = ! $report->finalised_at;
     $details = $report->snapshot['details'] ?? $report->details ?? [];
+    $reportActivity = $report->snapshot['activity'] ?? [];
+    $categoryLabel = isset($reportActivity['category'])
+        ? \App\Models\Category::displayNameFor($reportActivity['category_code'] ?? null, $reportActivity['category'])
+        : ($activity->category?->reportingCoreArea() ?? $activity->category)?->displayName();
     $panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6';
     $field = 'mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500 disabled:bg-slate-50 disabled:text-slate-700';
     $primary = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50';
@@ -25,7 +29,7 @@
             @endif
             · {{ $report->snapshot['activity']['location'] ?? $activity->location ?? '—' }}
         </p>
-        <p class="mt-1 text-sm text-slate-600">{{ $report->snapshot['activity']['category'] ?? $activity->category?->reportingCoreArea()?->name ?? $activity->category?->name ?? '—' }} · {{ $report->snapshot['activity']['gritt'] ?? $activity->gritt_outcome ?? '—' }}</p>
+        <p class="mt-1 text-sm text-slate-600">{{ $categoryLabel ?? '—' }} · {{ $reportActivity['gritt'] ?? $activity->gritt_outcome ?? '—' }}</p>
         <div class="mt-2 flex flex-wrap items-center gap-4">
             @include('programme-reports.paperwork-link', ['programmeActivity' => $activity])
         </div>

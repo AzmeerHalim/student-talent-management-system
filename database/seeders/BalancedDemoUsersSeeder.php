@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRole;
-use App\Models\Cluster;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -41,8 +40,6 @@ class BalancedDemoUsersSeeder extends Seeder
             ['username' => 'di240013',     'email' => 'di240013@student.uthm.edu.my',    'matric' => 'DI240013', 'name' => 'Student DI240013', 'programme' => 'Bachelor of Computer Science (Web Technology)',          'year' => 1, 'talent' => 'Web & Mobile Application Design'],
         ];
 
-        $clusters = Cluster::all();
-
         foreach ($studentAccounts as $account) {
             $user = User::updateOrCreate(
                 ['email' => $account['email']],
@@ -64,14 +61,12 @@ class BalancedDemoUsersSeeder extends Seeder
                     'phone' => '012'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
                     'programme' => $account['programme'],
                     'year' => $account['year'],
-                    'talent' => $account['talent'],
                     'student_status' => 'active',
                     'status' => 'active',
                     'cgpa' => round(random_int(250, 400) / 100, 2),
                     'faculty' => 'FSKTM',
                     'department' => collect(['Software Engineering', 'Information Security', 'Multimedia', 'Web Technology'])->random(),
-                    'cluster_id' => $clusters->isNotEmpty() ? $clusters->random()->id : null,
-                    'skills' => ['PHP', 'Laravel', 'JavaScript'],
+                    'skills' => [$account['talent'], 'PHP', 'Laravel', 'JavaScript'],
                     'interests' => ['Hackathons', 'Open Source'],
                 ],
             );

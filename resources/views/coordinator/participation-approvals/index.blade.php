@@ -67,6 +67,7 @@
                         <td class="py-3 px-4">
                             <p class="font-medium text-slate-800">{{ $p->activity->activity_name }}</p>
                             <p class="text-xs text-slate-400">{{ $p->activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }}</p>
+                            <p class="text-xs text-slate-600">{{ $p->outcome?->label() ?? __('Participation') }} · {{ $p->approvalScore() }} {{ __('points on approval') }}</p>
                         </td>
                         <td class="py-3 px-4 text-slate-600">{{ $p->accompanyingLecturer?->lecturer_name ?? '—' }}</td>
                         <td class="py-3 px-4 text-slate-600">
@@ -99,6 +100,7 @@
                 <article class="space-y-2 p-4">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $participation->activity->activity_name }}</h3>
                     <p class="text-sm text-slate-600">{{ $participation->student->user->name }} · {{ $participation->student->matric_no }}</p>
+                    <p class="text-xs text-slate-600">{{ $participation->outcome?->label() ?? __('Participation') }} · {{ $participation->approvalScore() }} {{ __('points on approval') }}</p>
                     <p class="text-xs text-emerald-700">{{ __('Verified by') }} {{ $participation->lecturerReviewer?->name ?? __('Lecturer') }}</p>
                     <a href="{{ route('coordinator.participation-approvals.show', $participation) }}" class="inline-flex min-h-10 items-center rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white">{{ __('Review') }}</a>
                 </article>

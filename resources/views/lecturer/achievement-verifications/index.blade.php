@@ -129,7 +129,7 @@
                             {{ __('Stage 1: Awaiting Lecturer') }}
                         </span>
                         @if($a->category)
-                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $a->category->name }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ $a->category->displayName() }}</span>
                         @endif
                         <x-review-wait :since="$a->updated_at ?? $a->created_at" />
                     </div>
@@ -143,6 +143,7 @@
                             <span class="text-slate-400 font-normal">({{ $a->student->matric_no }})</span>
                         </span>
                         <span class="capitalize px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">{{ __('Level:') }} {{ $a->level }}</span>
+                        <span>{{ $a->outcome?->label() ?? __('Participation') }} · {{ $a->approvalScore() }} {{ __('points on approval') }}</span>
                         @if($a->date_achieved)
                             <span>{{ $a->date_achieved->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
                         @endif

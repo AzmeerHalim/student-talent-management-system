@@ -19,7 +19,7 @@
             <i data-lucide="alert-triangle" class="w-4 h-4 inline mr-1"></i>
             {{ __('Upload a certificate or event photo after attending the activity.') }}
             @if($participation->lecturer_status === 'verified' || $participation->participation_status === 'rejected')
-                {{ __('New proof sends this participation back to the lecturer for review.') }}
+                {{ __('Changes to the result or evidence send this participation back to the lecturer.') }}
             @endif
         </div>
         @if($participation->participation_status === 'rejected' && $participation->rejection_reason)
@@ -29,6 +29,9 @@
         <form method="POST" action="{{ route('student.participations.update', $participation) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf
             @method('PUT')
+
+            <x-achievement-result-fields :level="$participation->achievementLevel()"
+                :outcome="$participation->outcome ?? \App\Enums\AchievementOutcome::Participation" :select-level="false" />
 
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Certificate') }}</label>

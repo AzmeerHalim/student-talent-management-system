@@ -4,9 +4,9 @@
 
 @section('content')
 <div class="max-w-2xl mx-auto">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-slate-800 mb-4">{{ __('Edit User —') }} {{ $user->name }}</h2>
-        <form method="POST" action="{{ route('coordinator.users.update', $user) }}" class="space-y-4" x-data="{ role: @js(old('role', $user->role->value)) }">
+        <form method="POST" action="{{ route('coordinator.users.update', $user) }}" class="space-y-4" x-data="{ role: @js(old('role', $selectedRole->value)) }">
             @csrf @method('PUT')
             @if($errors->any())
                 <ul class="list-disc rounded-lg bg-red-50 py-3 pl-8 pr-3 text-sm text-red-700" role="alert">
@@ -45,11 +45,9 @@
                     @endforeach
                 </select>
             </div>
-            @unless($user->studentProfile)
-                @include('coordinator.users._student-fields')
-            @endunless
+            @include('coordinator.users._student-fields')
             <div class="flex justify-end gap-3 pt-2">
-                <a href="{{ route('coordinator.users.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">{{ __('Cancel') }}</a>
+                <a href="{{ route('coordinator.users.index', ['role' => $selectedRole->value]) }}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">{{ __('Cancel') }}</a>
                 <button type="submit" class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">{{ __('Save Changes') }}</button>
             </div>
         </form>

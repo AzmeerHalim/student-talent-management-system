@@ -25,10 +25,12 @@
                 <div class="min-w-0">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $achievement->title }}</h3>
                     <p class="text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
-                    <p class="mt-1 text-xs text-slate-500">{{ $achievement->category?->name ?? __('Uncategorised') }}</p>
+                    <p class="mt-1 text-xs text-slate-500">{{ $achievement->category?->displayName() ?? __('Uncategorised') }}@if($achievement->outcome) · {{ $achievement->outcome->label() }}@endif</p>
                 </div>
                 <div class="min-w-0 space-y-1 text-sm text-slate-600">
-                    @if(! $legacyDecision)
+                    @if($achievement->isDirectCoordinatorReview())
+                        <p class="font-medium text-violet-700">{{ __('Direct Coordinator Review') }}</p>
+                    @elseif(! $legacyDecision)
                         <p>{{ __('Verified by') }} {{ $achievement->lecturerReviewer?->name ?? __('Lecturer') }}</p>
                     @endif
                     <p>{{ $reviewer ? __('Reviewed by :name', ['name' => $reviewer->name]) : __('Reviewer unavailable') }}</p>

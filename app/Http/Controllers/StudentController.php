@@ -6,7 +6,6 @@ use App\Models\Activity;
 use App\Models\Category;
 use App\Models\StudentProfile;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -21,7 +20,11 @@ class StudentController extends Controller
             ->limit(4)
             ->get();
 
-        return view('dashboard', compact('upcomingActivities'));
+        $joinedCategories = Category::selectable()->whereIn('id', Activity::query()
+            ->whereHas('participations', fn ($query) => $query->where('student_id', $studentId))
+            ->select('category_id'))->get(['id', 'name', 'official_code']);
+
+        return view('dashboard', compact('upcomingActivities', 'joinedCategories'));
     }
 
     public function profile()
@@ -48,20 +51,16 @@ class StudentController extends Controller
 
     public function updateProfile(Request $request)
     {
-        $student = auth()->user()->student;
+        $student = $request->user()->studentProfile;
 
         if (! $student) {
             return redirect('/dashboard');
         }
 
         $data = $request->validate([
-            'programme' => ['required', 'string', Rule::in(StudentProfile::PROGRAMMES)],
             'year' => ['required', 'integer', 'min:1', 'max:4'],
-            'cgpa' => ['nullable', 'numeric', 'min:0', 'max:4'],
-            'expected_graduation' => ['nullable', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:30'],
 
-            'talent' => ['nullable', 'string', 'max:255'],
             'skills' => ['nullable', 'string', 'max:1000'],
             'interests' => ['nullable', 'string', 'max:1000'],
 
@@ -76,15 +75,15 @@ class StudentController extends Controller
         ]);
 
         $updateData = [
-            'programme' => $data['programme'],
             'year' => $data['year'],
-            'cgpa' => $data['cgpa'] ?? null,
-            'expected_graduation' => $data['expected_graduation'] ?? null,
             'phone' => $data['phone'] ?? null,
-            'talent' => $data['talent'] ?? null,
-            'skills' => $this->csvToArray($data['skills'] ?? null),
-            'interests' => $this->csvToArray($data['interests'] ?? null),
         ];
+
+        foreach (['skills', 'interests'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $updateData[$field] = StudentProfile::parseProfileTags($data[$field]);
+            }
+        }
 
         foreach (['ic_number', 'date_of_birth', 'gender', 'nationality', 'address', 'emergency_contact_name', 'emergency_contact_phone'] as $legacyField) {
             if (array_key_exists($legacyField, $data)) {
@@ -95,16 +94,6 @@ class StudentController extends Controller
         $student->update($updateData);
 
         return redirect()->route('profile')->with('success', 'Profile updated successfully.');
-    }
-
-    private function csvToArray(?string $value): ?array
-    {
-        if ($value === null) {
-            return null;
-        }
-        $parts = array_filter(array_map('trim', explode(',', $value)), fn ($v) => $v !== '');
-
-        return $parts === [] ? null : array_values($parts);
     }
 
     public function categoryLeaderboard(Request $request, $id)
@@ -157,7 +146,18 @@ class StudentController extends Controller
         $requestedCategory = filter_var($request->query('category_id'), FILTER_VALIDATE_INT);
         $categoryId = $requestedCategory ? $categories->firstWhere('id', $requestedCategory)?->id : null;
 
+        $programmes = StudentProfile::whereNotNull('programme')->distinct()->pluck('programme')
+            ->filter(fn (string $programme) => filled($programme))
+            ->groupBy(fn (string $programme) => StudentProfile::PROGRAMMES[$programme] ?? $programme)
+            ->sortKeys();
+        $requestedProgramme = $request->query('programme');
+        $programme = is_string($requestedProgramme)
+            ? (StudentProfile::PROGRAMMES[$requestedProgramme] ?? $requestedProgramme)
+            : null;
+        $programme = $programmes->has($programme) ? $programme : null;
+
         $students = StudentProfile::with('user')
+            ->when($programme !== null, fn ($query) => $query->whereIn('programme', $programmes[$programme]))
             ->get()
             ->map(function ($student) use ($categoryId) {
 
@@ -176,6 +176,12 @@ class StudentController extends Controller
             ->sortByDesc('total_score')
             ->values();
 
-        return view('students.leaderboard', compact('students', 'categories', 'categoryId'));
+        return view('students.leaderboard', [
+            'students' => $students,
+            'categories' => $categories,
+            'categoryId' => $categoryId,
+            'programmes' => $programmes->keys(),
+            'programme' => $programme,
+        ]);
     }
 }

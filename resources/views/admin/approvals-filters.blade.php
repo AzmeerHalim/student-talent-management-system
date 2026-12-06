@@ -18,7 +18,7 @@
         <select id="approval-category" name="category_id" class="w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
             <option value="">{{ __('All categories') }}</option>
             @foreach($categories as $category)
-                <option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->name }}</option>
+                <option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->displayName() }}</option>
             @endforeach
         </select>
     </div>

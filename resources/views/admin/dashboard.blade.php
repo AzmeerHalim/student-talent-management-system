@@ -3,183 +3,211 @@
 @section('title', __('Coordinator Dashboard'))
 
 @section('content')
+@php
+    $metrics = [
+        ['Students', $totalStudents, 'users', 'bg-blue-100 text-blue-700'],
+        ['Achievements', $totalAchievements, 'award', 'bg-emerald-100 text-emerald-700'],
+        ['Ready for approval', $readyAchievements + $readyParticipations, 'clipboard-check', 'bg-amber-100 text-amber-800'],
+        ['Merit Points', $totalScore, 'trending-up', 'bg-violet-100 text-violet-700'],
+    ];
+    $approvalLinks = [
+        ['Achievement Approvals', 'coordinator.approvals', 'award', $readyAchievements],
+        ['Participation Approvals', 'coordinator.participation-approvals.index', 'clipboard-check', $readyParticipations],
+        ['Awaiting Lecturer', 'coordinator.approvals.awaiting-lecturer', 'clock', null],
+    ];
+@endphp
 
-
-<div class="max-w-7xl mx-auto space-y-6">
-
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-        <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-800">{{ __('Coordinator Dashboard') }}</h2>
-            <p class="text-xs sm:text-sm text-slate-500">{{ __('Welcome back,') }} {{ auth()->user()->name }}</p>
+<div class="mx-auto max-w-7xl space-y-5 sm:space-y-6">
+    <header class="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50 to-white p-4 sm:p-6">
+        <div class="min-w-0">
+            <h2 class="break-words text-xl font-bold text-slate-900 sm:text-2xl">{{ __('Coordinator Dashboard') }}</h2>
+            <p class="mt-1 break-words text-sm text-slate-600">{{ __('Welcome back,') }} {{ auth()->user()->name }}</p>
         </div>
-        <p class="text-xs sm:text-sm text-slate-400 hidden sm:block">{{ now()->format('l, j F Y') }}</p>
-    </div>
+        <p class="inline-flex items-center gap-2 text-xs text-slate-600 sm:text-sm">
+            <i data-lucide="calendar" class="h-4 w-4 shrink-0 text-violet-600" aria-hidden="true"></i>
+            {{ now(\App\Models\Activity::TIMEZONE)->locale(app()->getLocale())->translatedFormat('d M Y') }}
+        </p>
+    </header>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
-                <i data-lucide="users" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+    <dl class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        @foreach($metrics as [$label, $value, $icon, $colour])
+            <div class="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 {{ $colour }}">
+                    <i data-lucide="{{ $icon }}" class="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true"></i>
+                </span>
+                <div class="flex min-w-0 flex-col">
+                    <dt class="mt-0.5 text-xs font-medium text-slate-600">{{ __($label) }}</dt>
+                    <dd class="order-first break-words text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">{{ number_format($value) }}</dd>
+                </div>
             </div>
-            <div class="min-w-0">
-                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalStudents }}</p>
-                <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Students') }}</p>
-            </div>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0">
-                <i data-lucide="award" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="min-w-0">
-                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalAchievements }}</p>
-                <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Achievements') }}</p>
-            </div>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0">
-                <i data-lucide="clock" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="min-w-0">
-                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $readyAchievements + $readyParticipations }}</p>
-                <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Ready for approval') }}</p>
-            </div>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 flex-shrink-0">
-                <i data-lucide="trending-up" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </div>
-            <div class="min-w-0">
-                <p class="text-xl sm:text-2xl font-bold text-slate-800 truncate">{{ $totalScore }}</p>
-                <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Merit Points') }}</p>
-            </div>
-        </div>
-    </div>
+        @endforeach
+    </dl>
 
-    <div class="flex flex-wrap items-center gap-2">
-        <a href="{{ route('coordinator.approvals') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white hover:bg-violet-700">
-            {{ __('Achievement approvals') }} <span>{{ $readyAchievements }}</span>
-        </a>
-        <a href="{{ route('coordinator.participation-approvals.index') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            {{ __('Participation approvals') }} <span>{{ $readyParticipations }}</span>
-        </a>
-        <a href="{{ route('coordinator.approvals.awaiting-lecturer') }}" class="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            {{ __('Awaiting Lecturer') }}
-        </a>
+    <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <section aria-labelledby="dashboard-approvals" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h3 id="dashboard-approvals" class="mb-3 text-base font-semibold text-slate-900">{{ __('Approvals') }}</h3>
+            <div class="space-y-2">
+                @foreach($approvalLinks as [$label, $routeName, $icon, $count])
+                    <a href="{{ route($routeName) }}"
+                        class="flex min-h-11 items-center gap-2 rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 text-sm font-medium text-violet-800 hover:border-violet-200 hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600">
+                        <i data-lucide="{{ $icon }}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                        <span class="min-w-0 flex-1">{{ __($label) }}</span>
+                        @if($count !== null)
+                            <span class="rounded-md bg-white px-2 py-0.5 text-xs font-semibold tabular-nums">{{ number_format($count) }}</span>
+                        @endif
+                        <i data-lucide="chevron-right" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+
+        <!-- Recent Pending -->
+        <section aria-labelledby="dashboard-pending" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h3 id="dashboard-pending" class="text-base font-semibold text-slate-900">{{ __('Achievements Ready for Approval') }}</h3>
+                <a href="{{ route('coordinator.approvals') }}" class="inline-flex min-h-9 items-center text-xs font-semibold text-violet-700 hover:underline">{{ __('View All') }}</a>
+            </div>
+            <ul role="list" class="divide-y divide-slate-100">
+                @forelse($recentPending as $achievement)
+                    <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+                        <div class="min-w-0 flex-1 basis-40">
+                            <p class="break-words text-sm font-medium text-slate-800">{{ $achievement->title }}</p>
+                            <p class="mt-0.5 break-words text-xs text-slate-600">
+                                {{ $achievement->student->user->name }}
+                                @if($achievement->lecturer_reviewed_at)
+                                    · <time datetime="{{ $achievement->lecturer_reviewed_at->toDateString() }}">{{ $achievement->lecturer_reviewed_at->locale(app()->getLocale())->translatedFormat('d M Y') }}</time>
+                                @endif
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span class="text-xs font-semibold tabular-nums text-slate-600">{{ $achievement->approvalScore() }} {{ __('pts') }}</span>
+                            <a href="{{ route('coordinator.approvals', ['search' => $achievement->title]) }}"
+                                class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-violet-700 hover:bg-violet-50">
+                                {{ __('Review') }}
+                            </a>
+                        </div>
+                    </li>
+                @empty
+                    <li class="rounded-lg bg-slate-50 px-3 py-5 text-sm text-slate-600">{{ __('No achievements ready for approval.') }}</li>
+                @endforelse
+            </ul>
+        </section>
     </div>
 
     <!-- Charts -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Merit Points by Programme') }}</h3>
-            <div class="h-56 sm:h-64"><canvas id="programmeChart"></canvas></div>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Category Distribution') }}</h3>
-            <div class="h-56 sm:h-64"><canvas id="categoryChart"></canvas></div>
-        </div>
-    </div>
-
-    <!-- Top 3 Podium -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Top Performers by Merit') }}</h3>
-        <div class="grid grid-cols-3 gap-2 sm:gap-4">
-            @forelse($topStudents as $index => $s)
-            <div class="text-center p-2.5 sm:p-4 rounded-xl border {{ $index === 0 ? 'border-amber-400 bg-amber-50/50' : ($index === 1 ? 'border-slate-300 bg-slate-50' : 'border-orange-300 bg-orange-50/50') }}">
-                <span class="text-lg sm:text-2xl">{{ $index === 0 ? '🥇' : ($index === 1 ? '🥈' : '🥉') }}</span>
-                <div class="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-slate-200 flex items-center justify-center text-xs sm:text-lg font-bold text-slate-600 mx-auto mt-1 sm:mt-2">
-                    {{ strtoupper(substr($s->user->name, 0, 1)) }}
+    <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
+        <section aria-labelledby="dashboard-programme-merit" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <h3 id="dashboard-programme-merit" class="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
+                <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0 text-violet-600" aria-hidden="true"></i>
+                {{ __('Merit Points by Programme') }}
+            </h3>
+            @if($totalScore > 0)
+                <div class="h-56 sm:h-64" hidden>
+                    <canvas id="programmeChart" role="img" aria-labelledby="dashboard-programme-merit"></canvas>
                 </div>
-                <p class="font-semibold text-slate-800 text-xs sm:text-sm mt-1 sm:mt-2 truncate">{{ $s->user->name }}</p>
-                <p class="text-[10px] sm:text-xs text-slate-500 truncate hidden sm:block">{{ $s->programme }}</p>
-                <p class="text-xs sm:text-base font-bold text-violet-600 mt-0.5 sm:mt-1">{{ (int) $s->approved_points }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
-            </div>
-            @empty
-                <p class="col-span-3 py-3 text-sm text-slate-500">{{ __('No merit points have been awarded yet.') }}</p>
-            @endforelse
-        </div>
+                <details class="group mt-3 border-t border-slate-100 pt-2">
+                    <summary class="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-violet-700 [&::-webkit-details-marker]:hidden">
+                        <i data-lucide="chevron-right" class="h-4 w-4 shrink-0 group-open:rotate-90" aria-hidden="true"></i>
+                        {{ __('Programme breakdown') }}
+                    </summary>
+                    <dl class="divide-y divide-slate-100">
+                        @foreach($programmeStats as $programme)
+                            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-2 text-xs sm:text-sm">
+                                <dt class="min-w-0 break-words text-slate-600">
+                                    @if($programme['code'] === $programme['label'])
+                                        <span class="mr-1 font-semibold text-slate-800">{{ $programme['label'] }}</span>
+                                    @endif
+                                    {{ $programme['programme'] }}
+                                </dt>
+                                <dd class="font-semibold tabular-nums text-slate-800">{{ number_format($programme['score']) }} {{ __('pts') }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </details>
+            @else
+                <div class="flex min-h-56 flex-col items-center justify-center gap-3 text-center text-slate-500 sm:min-h-64">
+                    <i data-lucide="bar-chart-3" class="h-8 w-8 text-slate-300" aria-hidden="true"></i>
+                    <p class="text-sm">{{ __('No merit points have been awarded yet.') }}</p>
+                </div>
+            @endif
+        </section>
+        <x-dashboard-category-chart :title="__('Category Distribution')" :has-data="$categoryStats->isNotEmpty()"
+            :empty-message="__('No achievements in current categories yet.')" icon="pie-chart" />
     </div>
 
-    <!-- Recent Pending -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-sm font-semibold text-slate-800">{{ __('Achievements Ready for Approval') }}</h3>
-            <a href="{{ route('coordinator.approvals') }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">{{ __('View All') }}</a>
-        </div>
-        <!-- Desktop Table -->
-        <div class="hidden sm:block overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="text-left text-slate-400 border-b border-slate-100">
-                        <th class="pb-3 font-medium">{{ __('Student') }}</th>
-                        <th class="pb-3 font-medium">{{ __('Achievement') }}</th>
-                        <th class="pb-3 font-medium">{{ __('Points') }}</th>
-                        <th class="pb-3 font-medium">{{ __('Verified on') }}</th>
-                        <th class="pb-3 font-medium">{{ __('Action') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach($recentPending as $a)
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3">{{ $a->student->user->name }}</td>
-                        <td class="py-3 font-medium text-slate-800">{{ $a->title }}</td>
-                        <td class="py-3">{{ $a->approvalScore() }}</td>
-                        <td class="py-3 text-slate-500">{{ $a->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}</td>
-                        <td class="py-3">
-                            <a href="{{ route('coordinator.approvals', ['search' => $a->title]) }}" class="text-xs text-violet-600 font-medium hover:text-violet-700">{{ __('Review') }}</a>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <!-- Mobile Feed -->
-        <div class="sm:hidden divide-y divide-slate-100">
-            @foreach($recentPending as $a)
-            <div class="py-3 first:pt-0 last:pb-0 space-y-1.5">
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <p class="font-semibold text-slate-800 text-xs">{{ $a->student->user->name }}</p>
-                        <p class="text-xs text-slate-600 line-clamp-1">{{ $a->title }}</p>
+    <!-- Top 3 Performers -->
+    <section aria-labelledby="dashboard-performers" class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h3 id="dashboard-performers" class="mb-3 text-base font-semibold text-slate-900">{{ __('Top Performers by Merit') }}</h3>
+        <ol role="list" class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            @forelse($topStudents as $index => $student)
+                <li class="flex min-w-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <span @class([
+                        'rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums',
+                        'bg-amber-100 text-amber-800' => $index === 0,
+                        'bg-slate-200 text-slate-700' => $index === 1,
+                        'bg-orange-100 text-orange-800' => $index === 2,
+                    ])>#{{ $index + 1 }}</span>
+                    <x-profile-avatar :name="$student->user->name" :photo-url="$student->leaderboardPhotoUrl()" :lazy="true"
+                        class="h-8 w-8 rounded-full text-xs" />
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-slate-800" title="{{ $student->user->name }}">{{ $student->user->name }}</p>
+                        @if($student->programme)
+                            <p class="hidden truncate text-xs text-slate-600 sm:block" title="{{ $student->programme }}">{{ $student->programme }}</p>
+                        @endif
+                        <p class="text-xs font-semibold tabular-nums text-violet-700">{{ number_format($student->approved_points) }} {{ __('pts') }}</p>
                     </div>
-                    <a href="{{ route('coordinator.approvals', ['search' => $a->title]) }}" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-50 text-violet-700 flex-shrink-0">{{ __('Review') }}</a>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>{{ $a->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}</span>
-                    <span class="font-medium text-slate-600">{{ $a->approvalScore() }} {{ __('pts') }}</span>
-                </div>
-            </div>
-            @endforeach
-        </div>
-    </div>
-
+                </li>
+            @empty
+                <li class="rounded-lg bg-slate-50 px-3 py-5 text-sm text-slate-600 sm:col-span-3">{{ __('No merit points have been awarded yet.') }}</li>
+            @endforelse
+        </ol>
+    </section>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+<script data-page-charts>
+(() => {
     if (typeof Chart === 'undefined') return;
+    const chartColor = window.talentSysChartColor;
+    const grid = { color: chartColor(Chart.defaults.borderColor, 'grid') };
 
-    const programmeCtx = document.getElementById('programmeChart')?.getContext('2d');
-    if (programmeCtx) {
-        new Chart(programmeCtx, {
+    const programmeCanvas = document.getElementById('programmeChart');
+    if (programmeCanvas) {
+        const programmeNames = @js($programmeStats->pluck('programme')->all());
+        programmeCanvas.parentElement.hidden = false;
+
+        new Chart(programmeCanvas, {
             type: 'bar',
             data: {
-                labels: @json($programmeStats->pluck('programme'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+                labels: @js($programmeStats->pluck('label')->all()),
                 datasets: [{
                     label: @js(__('Points')),
-                    data: @json($programmeStats->pluck('score'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
-                    backgroundColor: ['#8b5cf6', '#3b82f6', '#22c55e', '#f97316', '#ec4899'],
+                    data: @js($programmeStats->pluck('score')->all()),
+                    backgroundColor: chartColor('#7c3aed', 'accent'),
+                    hoverBackgroundColor: chartColor('#5b21b6', 'accent-hover'),
                     borderRadius: 6,
-                }]
+                    maxBarThickness: 48,
+                }],
             },
             options: {
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } }
-            }
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        displayColors: false,
+                        callbacks: { title: ([item]) => programmeNames[item.dataIndex].split(/ (?=\()/) },
+                    },
+                },
+                scales: {
+                    y: { beginAtZero: true, grid, border: grid, ticks: { precision: 0, color: chartColor('#64748b', 'label') } },
+                    x: { grid: { display: false }, border: grid, ticks: { maxRotation: 0, autoSkip: false, color: chartColor('#475569', 'label'), font: { size: 10 } } },
+                },
+            },
         });
     }
 
-    const catCtx = document.getElementById('categoryChart')?.getContext('2d');
+    const catCtx = document.querySelector('#categoryChart[data-has-values="true"]')?.getContext('2d');
     if (catCtx) {
         new Chart(catCtx, {
             type: 'pie',
@@ -188,14 +216,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     data: @json($categoryStats->pluck('count'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
                     backgroundColor: ['#8b5cf6', '#3b82f6', '#22c55e', '#f97316', '#ec4899'],
+                    borderColor: chartColor('#fff', 'surface'),
                 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } } }
+                plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, color: chartColor(Chart.defaults.color, 'label') } } }
             }
         });
     }
-});
+})();
 </script>
 @endsection

@@ -67,6 +67,7 @@ return [
         'message' => 'mesej',
         'name' => 'nama',
         'organizer' => 'penganjur',
+        'outcome' => 'keputusan',
         'password' => 'kata laluan',
         'phone' => 'nombor telefon',
         'programme' => 'program',

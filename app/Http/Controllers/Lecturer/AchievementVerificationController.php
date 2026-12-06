@@ -35,6 +35,7 @@ class AchievementVerificationController extends Controller
 
         $query = Achievement::with('student.user', 'category', 'accompanyingLecturer', 'lecturerReviewer')
             ->whereNull('participation_id')
+            ->where('requires_lecturer_review', true)
             ->whereNotNull('accompanying_id')
             ->whereIn('lecturer_status', ['verified', 'rejected'])
             ->latest('lecturer_reviewed_at');
@@ -169,7 +170,8 @@ class AchievementVerificationController extends Controller
         abort_unless($profileId && (int) $achievement->accompanying_id === (int) $profileId, 403, 'This achievement was not assigned to you.');
 
         abort_unless(
-            $achievement->status === 'pending'
+            $achievement->requires_lecturer_review
+                && $achievement->status === 'pending'
                 && $achievement->lecturer_status === 'pending'
                 && $achievement->coordinator_status === 'pending'
                 && $achievement->hasEvidence(),

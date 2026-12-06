@@ -35,10 +35,12 @@
                         <x-review-stage :stage="$p->reviewStage()" />
                     </td>
                     <td class="py-3 px-4">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ route('student.participations.show', $p) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">{{ __('View') }}</a>
-                            @if(in_array($p->participation_status, ['pending', 'rejected']))
+                            @if($p->canSubmitProof())
                                 <a href="{{ route('student.participations.edit', $p) }}" class="text-xs text-violet-600 hover:text-violet-700 font-medium">{{ __($p->proofActionLabel()) }}</a>
+                            @elseif($p->hasEditableProofStatus())
+                                <span class="text-xs text-slate-500">{{ __('Proof opens on :date.', ['date' => $p->activity->endDate()->addDay()->locale(app()->getLocale())->translatedFormat('d M Y')]) }}</span>
                             @endif
                         </div>
                     </td>
@@ -60,8 +62,10 @@
                     @endif
                     <div class="flex flex-wrap justify-end gap-3 text-xs font-medium">
                         <a href="{{ route('student.participations.show', $p) }}" class="text-violet-600 hover:text-violet-700">{{ __('View Details') }}</a>
-                        @if(in_array($p->participation_status, ['pending', 'rejected']))
+                        @if($p->canSubmitProof())
                             <a href="{{ route('student.participations.edit', $p) }}" class="text-violet-600 hover:text-violet-700">{{ __($p->proofActionLabel()) }}</a>
+                        @elseif($p->hasEditableProofStatus())
+                            <span class="text-slate-500">{{ __('Proof opens on :date.', ['date' => $p->activity->endDate()->addDay()->locale(app()->getLocale())->translatedFormat('d M Y')]) }}</span>
                         @endif
                     </div>
                 </article>

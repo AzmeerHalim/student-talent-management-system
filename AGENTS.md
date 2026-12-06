@@ -12,7 +12,7 @@
 ## 1. System Mission & Institutional Context
 
 TalentSys is a full-lifecycle student talent and achievement tracking platform built specifically for **FSKTM, UTHM**. The platform solves the problem of scattered extracurricular and co-curricular records by providing:
-1. **Verified Proof of Talent**: Two-stage verification for student activities and self-submitted achievements.
+1. **Verified Proof of Talent**: Lecturer and Coordinator review for student activities and accompanied submissions, with direct Coordinator review for self-submissions without an accompanying FSKTM lecturer.
 2. **Automated Merit & Real-Time Leaderboard**: Dynamically ranked student standing based on verified performance and weightings.
 3. **Smart Talent-Matching**: Matching ITC activities against registered student skills and interests to auto-invite eligible candidates.
 4. **Auditability & Reporting**: Executive dashboards and PDF/Excel exportable reports for faculty management and university student affairs.
@@ -61,7 +61,7 @@ enum UserRole: string
 | **Student** | `student` | Student Portal | `/student` (`student`) | Browse activities, join and submit proof, track or resubmit achievements, view points, leaderboard, profile, and coordinator-issued awards. |
 | **Coordinator** | `coordinator` | Coordinator Portal | `/coordinator` (`coordinator`) | Faculty administrator and final stage-2 approver. Manages users, students, awards, reports, announcements, and personal account settings. Adds categories mapped to the official catalogue and finalises programme reports for faculty and HEPA. The Approvals workspace links both final queues, cases awaiting lecturer review, and decision history. Legacy `/admin` routes also use this role. |
 | **Lecturer** | `lecturer` | Lecturer Portal | `/lecturer` (`lecturer`) | Stage-1 verifier for assigned participations and self-submitted achievements with evidence. |
-| **ITC Admin** | `itc_admin` | ITC Admin Portal | `/itc` (`itc`) | Creates activities with approved paperwork, tracks registration and verification, exports registration rosters, manages talent clusters, and invites matching students. |
+| **ITC Admin** | `itc_admin` | ITC Admin Portal | `/itc` (`itc`) | Creates activities with approved paperwork, tracks registration and verification, exports registration rosters, and finds and invites students by skills and interests. |
 
 ### Middleware Registration (`bootstrap/app.php`)
 ```php
@@ -93,7 +93,6 @@ erDiagram
     ACTIVITIES ||--o{ PROGRAMME_ATTENDEES : "records attendance"
     STUDENT_PROFILES ||--o{ PROGRAMME_ATTENDEES : "attends"
 
-    CLUSTERS ||--o{ STUDENT_PROFILES : "groups"
     CATEGORIES ||--o{ ACTIVITIES : "categorizes"
     CATEGORIES ||--o{ ACHIEVEMENTS : "categorizes"
 
@@ -119,7 +118,7 @@ erDiagram
    - Role helpers include `isStudent()`, `isCoordinator()`, `isLecturer()`, and `isItcAdmin()`.
 
 2. **`StudentProfile` (`app/Models/StudentProfile.php`)**:
-   - Stores rich student metadata: `matric_no`, `ic_number`, `phone`, `programme`, `year`, `cgpa`, `faculty`, `department`, `talent`, `skills` (JSON array), `interests` (JSON array), `cluster_id`, `student_status`.
+   - Stores student metadata including `matric_no`, `ic_number`, `phone`, `programme`, `year`, `cgpa`, `faculty`, `department`, `skills` (JSON array), `interests` (JSON array), and `student_status`. The historical cluster assignments and talent headlines are retained in the database. Student and coordinator profile editing use skills and interests.
    - The nullable `profile_photo_path` stores the student's profile picture on the private local disk.
    - Helper methods: `getTotalScore()`, `getScoreByCategory($id)`.
 
@@ -127,7 +126,7 @@ erDiagram
    - Managed by ITC Admin.
    - Fields: `activity_name`, `activity_type`, `activity_date`, `registration_deadline`, `category_id`, `accompanying_id`, `max_participants`, `required_talents` (JSON array), `is_open`.
    - The activity end date, GRITT outcome, and approved paperwork path support programme reporting. The private PDF is accessible to ITC, Coordinator, and the assigned accompanying lecturer or participation reviewer. `paperwork_required` enables publication requirements for new activities without retroactively closing legacy events.
-   - Matching checks active students' talent, skills, and interests. Invitations exclude prior recipients and students who already registered. The first in-app invitation for each activity and user is linked through `notifications.invited_activity_id`. A registration on or after the recorded invitation counts toward conversion.
+   - Matching checks activity terms in active students' skills or interests. Existing activity terms are stored in `required_talents`. Invitations exclude prior recipients and students who already registered. The first in-app invitation for each activity and user is linked through `notifications.invited_activity_id`. A registration on or after the recorded invitation counts toward conversion.
 
 4. **`Participation` (`app/Models/Participation.php`)**:
    - Represents a student joining an `Activity`.
@@ -138,7 +137,7 @@ erDiagram
    - Two entry paths:
      1. **Self-submitted** (`participation_id === null`): Student manually enters competition/award details + evidence.
      2. **Participation-generated** (`participation_id !== null`): Created automatically upon coordinator approval of activity participation.
-   - Tracked reviews: `lecturer_status` + `coordinator_status`, awarded `score`, `certificate` path, and `event_photo_path`.
+   - Tracks `outcome`, `lecturer_status`, `coordinator_status`, awarded `score`, `certificate` path, and `event_photo_path`. New self-submissions can explicitly set `requires_lecturer_review` to false by choosing None in the accompanying lecturer field.
 
 6. **`Merit` & `Leaderboard`**:
    - Derived tables storing cached sums of approved achievement scores and computed global rankings.
@@ -149,18 +148,20 @@ erDiagram
 
 ### Workflow A: Self-Submitted Achievement
 ```
-1. Student selects a lecturer with an active, linked reviewer profile and submits at least one proof file (certificate or event photo).
+1. Student selects Participation, Bronze, Silver, or Gold and submits at least one proof file (certificate or event photo).
+   ↳ Select an active, linked FSKTM lecturer when one accompanied the student, including for external programmes.
+   ↳ Select None when no FSKTM lecturer accompanied the student. The submission enters the Coordinator queue directly.
    ↳ Achievement status: pending, lecturer_status: pending, coordinator_status: pending
 2. Stage 1 — Lecturer Verification:
    ↳ Assigned lecturer reviews the evidence through the Lecturer Portal
    ↳ If verified: lecturer_status = 'verified'
-3. Stage 2 — Coordinator Approval:
-   ↳ Coordinator approves from the verified queue and the configured score is applied
+3. Coordinator Approval:
+   ↳ Coordinator approves a lecturer-verified or direct submission and the configured score is applied
    ↳ coordinator_status = 'approved', status = 'approved'
 4. Event Trigger (AchievementObserver):
    ↳ Fires MeritService::recomputeAll()
    ↳ Updates merits and leaderboard rankings
-5. Student receives a decision notification. A rejected record can be corrected and resubmitted for lecturer review.
+5. Student receives a decision notification. A rejected record can be corrected and resubmitted using the current lecturer selection.
 ```
 
 ### Workflow B: Activity Participation & Auto-Achievement
@@ -169,11 +170,12 @@ erDiagram
    ↳ Preview matched students on Activity Details or select auto-invite when creating the activity.
 2. NotificationService dispatches In-App notification + branded HTML Email (ActivityInvitationMail) to matched students
 3. Student receives email with direct portal link and registers for Activity
-4. Student attends the activity and uploads a certificate or event photo.
+4. Student attends the activity, selects Participation, Bronze, Silver, or Gold, and submits a certificate or event photo.
+   ↳ Uploads, replacements, and resubmissions open the day after the programme end date in Asia/Kuala_Lumpur. Activities with no end date use the start date. My Participations shows the opening date.
    ↳ Registrations without evidence are excluded from the lecturer queue.
 5. Stage 1 — Accompanying Lecturer verifies participation
 6. Stage 2 — Coordinator approves participation
-   ↳ Achievement record is automatically created and scored
+   ↳ Achievement record is automatically created with the approved result and score
    ↳ MeritService recomputes rankings globally
    ↳ Notification sent to Student
    ↳ ITC can see the decision on the Activity Details roster. Closing registration preserves participation history.
@@ -181,30 +183,37 @@ erDiagram
 
 The Student Dashboard previews the next four open activities with an upcoming date and an active registration deadline in a sticky right sidebar on wide screens. The full list shares these filters and orders activities by date, then ID. The My Participations menu opens the student's registrations, proof uploads, and review statuses.
 
-ITC manages upcoming events and near-term deadlines from its dashboard. The Activities list filters by name or organiser, date, category, level, and effective registration status. Creation and editing return to Activity Details. Duplication prefills a new form with fresh dates, and auto-invite is opt-in. The ITC-only registration action closes or reopens registration without changing the roster. Reopening checks the activity date, deadline, and capacity. Roster search and stage filters use the existing two-stage review rules. Cluster membership is visible through the Talent Search cluster filter, and ITC reviews the selected students and message before sending a notification.
+ITC manages upcoming events and near-term deadlines from its dashboard. The Activities list filters by name or organiser, date, category, level, and effective registration status. Creation and editing return to Activity Details. Duplication prefills a new form with fresh dates, and auto-invite is opt-in. The ITC-only registration action closes or reopens registration without changing the roster. Reopening checks the activity date, deadline, and capacity. Roster search and stage filters use the existing two-stage review rules. Talent Search filters active students by profile skill, interest, or both. ITC reviews selected students and the message before sending a notification.
 
 ### Programme Paperwork and Reporting
 
-- New registrations require the approved PDF, start and end dates, deadline, capacity, venue, official Lampiran H core area, GRITT outcome, and accompanying lecturer. The approved PDF is uploaded after external approval. The deadline is inclusive in Asia/Kuala_Lumpur, and the registration transaction locks the activity before checking capacity and duplicate sign-ups. ITC can export all sign-ups as Lampiran A in PDF, Word, or Excel.
+- New registrations require the approved PDF, start and end dates, deadline, capacity, venue, official Lampiran H core area, GRITT outcome, and accompanying lecturer. The approved PDF is uploaded after external approval. The deadline is inclusive in Asia/Kuala_Lumpur, and the registration transaction locks the activity before checking capacity and duplicate sign-ups. ITC can export all sign-ups in English as List of Students Who Joined the Programme in PDF, Word, or Excel.
 - `categories.official_code` stores the 16 Lampiran H codes. The Coordinator Categories page also adds custom categories linked to one official area through `lampiran_h_category_id`. Activities and self-submitted achievements can use either kind, and programme reports resolve custom categories to their linked official code. Historical categories remain attached to their records and are omitted from the coordinator catalogue and new-record selectors. The report category and GRITT outcome are separate from the activity category.
 - Student views show current catalogue categories in labels, merit breakdowns, forms, and leaderboard filters. Old category links still count toward overall approved merit and remain available for staff review. Students select a current category when resubmitting a historical achievement, and saved leaderboard links to a retired category open the overall standings.
+- Dashboard category charts keep their place when empty. The Coordinator chart counts achievements in current categories and omits categories with no achievements. The Student dashboard labels current categories from the student's activity registrations and approved achievements. Its chart slices and the profile breakdown use approved merit. Category selectors use the full current catalogue so a category can be used for the first time.
+- The Coordinator Dashboard groups approved merit by official course code. It combines code and full-name records, with separate totals for unrecognised and missing programmes. Chart tooltips and the text breakdown show the programme names.
 - Programme Reports under `/coordinator/programme-reports` is restricted to the Coordinator. After the activity end date, the coordinator records per-student attendance and committee roles, completes the report draft, and finalises it directly. Finalisation requires complete attendance and report details, including four private photos and an actual cost matching the expenses. Earlier unfinalised reports can be edited as drafts. The saved snapshot contains the confirmed participant list, the deduplicated present UTHM participant/AJK roster, and document data.
 - Coordinator downloads the final Malay PDF or DOCX with Lampiran A–H, uses the copy-ready faculty summary, and downloads the HEPA two-column Excel roster with the GRITT+ form values. The two submission dates are recorded independently after manual submission. The application accepts JPG photos by default and also accepts PNG when the PHP GD extension is enabled for PDF generation.
 
 ### Review Oversight and Faculty Administration
 
-- The coordinator acts on records after lecturer verification. The Awaiting Lecturer view includes eligible pending records with missing or unavailable assignees. Reassignment requires an active linked lecturer and a reason. The review history records the coordinator, previous and new lecturers, and time.
+- The coordinator acts on lecturer-verified submissions and eligible direct self-submissions. The Awaiting Lecturer view includes eligible pending records with missing or unavailable assignees. Reassignment requires an active linked lecturer and a reason. The review history records the coordinator, previous and new lecturers, and time.
 - Replacing proof after lecturer verification resets the submission to lecturer review. The lecturer queues show how long the submission record has waited since its last update, with creation time as a fallback. The participation queue can be filtered by activity.
-- Coordinator account creation provisions the required student or lecturer profile in the same transaction as the login. An existing unlinked lecturer profile can be attached by matching email.
-- Award records are visible to recipients under My Awards. Newly issued awards generate a student notification. Reports apply the same programme and date filters to the charts and download URLs. Dates use achievement submission or student profile creation timestamps.
+- My Activities in the Lecturer Portal provides read-only rosters and proof totals. The active lecturer assigned to an activity sees every registration. Other active lecturers see only participations currently assigned to them. Each roster links to that activity in the verification queue, where only assigned submissions with proof can be reviewed.
+- Coordinator Users lists students, accompanying lecturers, coordinators, and ITC admins in separate role tabs and opens on Students. Coordinator account creation provisions the required student or lecturer profile in the same transaction as the login. An existing unlinked lecturer profile can be attached by matching email.
+- Students select their programme at registration and see it with the read-only identity details on the Student Edit Profile page. The Coordinator edits a student's programme, year, skills, and interests alongside the account in Users. Legacy Coordinator and admin student list and edit links redirect to Users, and legacy update routes share student profile validation and persistence. Student profile updates exclude programme, CGPA, and expected graduation.
+- Award records are visible to recipients under My Awards. Newly issued awards generate a student notification. Reports apply the same programme and date filters to the charts and download URLs. Dates use achievement submission or student profile creation timestamps. Student exports include skills and interests.
 - Apply the incremental invitations and lecturer reassignment migrations before serving these screens. The invitation migration links matching historical notifications and retains legacy duplicates. The default demo seeder links the lecturer login and assigns that lecturer to newly seeded activities.
 
 ### Merit Calculation Engine (`app/Services/MeritService.php`)
+- Final approval awards the configured level base plus 0 for Participation, 5 for Bronze, 10 for Silver, or 15 for Gold. State-level ITC activities use the University base. Legacy records with no result use the base, and stored approved scores are preserved.
 - `recomputeAll()`: Loops through all `StudentProfile` models, aggregates approved achievement scores, sorts descending, and updates `merits` and `leaderboard` with `ranking` and `position`.
 - The student dashboard calculates its points, faculty rank, and top-five podium from approved achievement scores directly, so stale cached positions cannot affect the display. Only students with positive points are ranked; ties use ascending student profile ID. The dashboard does not display talent tiers.
+- The shared leaderboard filters by achievement category and student course independently. Both filters apply to the podium, ranks, and points displayed on that page. Course codes and their official programme names are grouped into the same filter option.
 - **Note on scale**: Global recomputation occurs on any achievement create/update/delete via `App\Observers\AchievementObserver`. As data volume grows, this should eventually be offloaded to a queued job.
 
 ### Sign-In and Password Recovery (All Roles)
+- Public student registration prompts applicants to use their official UTHM student email. The username is checked case-insensitively across accounts and stored in lowercase. The unique database index on `users.username` enforces uniqueness for simultaneous registrations.
 - Guests see the same sign-in screen at `/` and `/login`. The form submits to `POST /login` and sends users to the dashboard for their role. Authenticated visitors to either sign-in URL are redirected through `/dashboard`. Signing out returns to `/`.
 - `/forgot-password` and `/reset-password/{token}` use Laravel's password broker and the shared `x-auth-recovery-layout` Blade component. Links expire according to `auth.passwords.users.expire` (60 minutes by default), are single-use, and identify the account by email without requiring a role selection.
 - Requests return the same confirmation for unknown accounts and broker-throttled requests. SMTP delivery failures show a retry message and remove the unsent token so another request can be made immediately.
@@ -216,12 +225,20 @@ ITC manages upcoming events and near-term deadlines from its dashboard. The Acti
 ### Website Language
 
 - The public account screens and four authenticated portals share an English and Bahasa Melayu switch. The CSRF-protected `POST /language/{locale}` accepts the two supported locales, returns to a local page, and sets the encrypted `talentsys_locale` browser cookie. `SetLocale` applies the preference to web requests across navigation, sign-in, and sign-out. English is the default.
+- The shared switch submits the same form in the background when JavaScript is available and renders the translated page in place. It retains the current URL, scroll position, and form entries. Charts reinitialise from translated data. Browsers with View Transitions use a brief crossfade unless reduced motion is enabled.
 - Use Laravel translation helpers for interface copy. Source English strings serve as JSON keys in `lang/ms.json`. Laravel message groups for Malay live in `lang/ms/`. Keep route parameters, enum values, and saved or user-entered content stable across languages.
+- Official Lampiran H category labels use `Category::displayName()` and the English labels keyed by `official_code` in `lang/en/lampiran_h.php`. Bahasa Melayu and categories without a code use the stored name. Official programme snapshots, documents, and copy-ready data use the canonical Malay core area names.
+
+### Website Theme
+
+- Light is the default. The theme toggle beside EN/BM is available in the four portals and on public account screens. A head component applies the browser's `talentsys_theme` preference before the first paint.
+- Dark mode uses role-neutral surface, text, border, and chart tokens. Switching themes updates the current page in place, respects reduced motion, and retains the theme through language changes and authentication. The browser stores the preference locally.
 
 ### Student Profile Pictures
 
 - Edit Profile has a separate picture form under the student guard. Students can upload a JPG, PNG, or WebP up to 2 MB without submitting the academic fields. A successful upload replaces the current picture and deletes the previous file after the database update commits.
-- Authenticated students can retrieve only their own current picture. The profile and personal navigation use the initials fallback when there is no picture. The service worker skips the picture route.
+- The personal photo endpoint serves the signed-in student's current picture. The authenticated leaderboard photo endpoint serves the current picture for the ranked student profile. Both endpoints keep pictures on the private disk and use private, no-store responses. The service worker skips both endpoints.
+- The profile, personal navigation, and leaderboard use the student's initial as a fallback. The full leaderboard, category rankings, and student dashboard leaderboard preview display the same uploaded pictures.
 
 ## 6. Directory Structure & Key Files
 
@@ -236,7 +253,7 @@ c:\Users\halim\student-talent-system/
 │   │   │   ├── Admin/           # Dashboard, settings, student management
 │   │   │   ├── Auth/            # Breeze auth controllers
 │   │   │   ├── Coordinator/     # Approvals, announcements, awards, users
-│   │   │   ├── Itc/             # Activities, clusters, talent matching
+│   │   │   ├── Itc/             # Activities and matching
 │   │   │   ├── Lecturer/        # Verification controllers (participations & achievements)
 │   │   │   ├── Management/      # Talent search & notification broadcasting
 │   │   │   ├── Reports/         # PDF/Excel report exports
@@ -304,7 +321,7 @@ TalentSys features a dedicated mobile-first Progressive Web App (PWA) layer desi
 To keep the repository clean, reliable, and strictly aligned with UTHM FSKTM requirements, all agents MUST follow these rules:
 
 1. **Do Not Bypass Two-Stage Approval**:
-   - Self-submitted achievements and participations MUST pass through Lecturer verification before Coordinator approval unless an explicit administrative override feature is requested.
+   - ITC activity participations and self-submissions with an accompanying FSKTM lecturer MUST pass through lecturer verification. Only self-submissions explicitly marked None and supported by evidence qualify for direct Coordinator review. Missing or deleted lecturer assignments still require lecturer review.
 2. **Preserve UserRole Enum Integrity**:
    - Always reference `App\Enums\UserRole` cases rather than arbitrary raw strings.
    - When modifying or adding routes, check `routes/web.php` and verify the corresponding middleware alias in `bootstrap/app.php`.

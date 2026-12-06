@@ -19,7 +19,7 @@
             </label>
             @foreach ([
                 'date' => ['Date', ['upcoming' => 'Upcoming', 'past' => 'Past']],
-                'category' => ['Category', $categories->pluck('name', 'id')],
+                'category' => ['Category', $categories->mapWithKeys(fn ($category) => [$category->id => $category->displayName()])],
                 'level' => ['Level', ['faculty' => 'Faculty', 'university' => 'University', 'state' => 'State', 'national' => 'National', 'international' => 'International']],
                 'registration' => ['Registration', ['open' => 'Open', 'closed' => 'Closed or unavailable']],
             ] as $name => [$label, $options])
@@ -64,7 +64,7 @@
                         <tr>
                             <td class="px-4 py-3">
                                 <a href="{{ route('itc.activities.show', $activity) }}" class="font-semibold text-violet-700 hover:underline">{{ $activity->activity_name }}</a>
-                                <p class="mt-0.5 text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->name }}@endif</p>
+                                <p class="mt-0.5 text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->displayName() }}@endif</p>
                                 <p class="text-xs text-slate-500">{{ $activity->organizer }}</p>
                             </td>
                             <td class="px-4 py-3 text-slate-700">
@@ -89,7 +89,7 @@
                         <a href="{{ route('itc.activities.show', $activity) }}" class="min-w-0 break-words text-sm font-semibold text-violet-700 hover:underline">{{ $activity->activity_name }}</a>
                         <x-activity-registration-status :activity="$activity" />
                     </div>
-                    <p class="text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->name }}@endif</p>
+                    <p class="text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->displayName() }}@endif</p>
                     <p class="break-words text-xs text-slate-600">{{ $activity->organizer }}</p>
                     <p class="text-xs text-slate-600">{{ $activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $activity->participations_count }} / {{ $activity->max_participants ?? __('Unlimited') }} {{ __('registered') }}</p>
                     @if ($activity->registration_deadline)

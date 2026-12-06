@@ -28,7 +28,7 @@
                         <option value="">{{ __('Select a core area') }}</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected((string) old('lampiran_h_category_id') === (string) $category->id)>
-                                {{ $category->official_code }} · {{ $category->name }}
+                                {{ $category->official_code }} · {{ $category->displayName() }}
                             </option>
                         @endforeach
                     </select>
@@ -50,8 +50,8 @@
             <ul class="mt-2 divide-y divide-slate-100">
                 @foreach ($customCategories as $category)
                     <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
-                        <span class="break-all font-medium text-slate-800">{{ $category->name }}</span>
-                        <span class="text-xs text-slate-600">{{ $category->lampiranHCategory->official_code }} · {{ $category->lampiranHCategory->name }}</span>
+                        <span class="break-all font-medium text-slate-800">{{ $category->displayName() }}</span>
+                        <span class="text-xs text-slate-600">{{ $category->lampiranHCategory->official_code }} · {{ $category->lampiranHCategory->displayName() }}</span>
                     </li>
                 @endforeach
             </ul>
@@ -64,7 +64,7 @@
             @foreach ($categories as $category)
                 <li class="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm">
                     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-violet-100 font-semibold text-violet-800">{{ $category->official_code }}</span>
-                    <span>{{ $category->name }}</span>
+                    <span>{{ $category->displayName() }}</span>
                 </li>
             @endforeach
         </ol>

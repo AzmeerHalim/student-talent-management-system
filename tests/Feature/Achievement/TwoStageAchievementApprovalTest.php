@@ -1,16 +1,17 @@
 <?php
 
+use App\Enums\AchievementOutcome;
 use App\Enums\UserRole;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Category;
-use App\Models\Cluster;
 use App\Models\StudentProfile;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
     $this->category = Category::official()->firstOrFail();
 
     $this->studentUser = User::updateOrCreate(
@@ -37,7 +38,6 @@ beforeEach(function () {
             'cgpa' => 3.5,
             'faculty' => 'FSKTM',
             'department' => 'Software Engineering',
-            'cluster_id' => $this->clusters->id,
         ],
     );
 
@@ -73,6 +73,76 @@ beforeEach(function () {
         ],
     );
 });
+
+test('self-submission approval points use the level base plus the selected medal', function (string $level, array $scores) {
+    foreach (AchievementOutcome::cases() as $index => $outcome) {
+        expect((new Achievement(['level' => $level, 'outcome' => $outcome]))->approvalScore())->toBe($scores[$index]);
+    }
+    expect((new Achievement(['level' => $level]))->approvalScore())->toBe($scores[0]);
+})->with([
+    ['faculty', [5, 10, 15, 20]],
+    ['university', [10, 15, 20, 25]],
+    ['national', [20, 25, 30, 35]],
+    ['international', [30, 35, 40, 45]],
+]);
+
+test('explicit None routes evidenced self-submissions directly to the coordinator', function (bool $bulk) {
+    Storage::fake('public');
+    $fields = [
+        'title' => 'External Gold Medal',
+        'level' => 'national',
+        'outcome' => 'gold',
+        'category_id' => $this->category->id,
+    ];
+    $this->actingAs($this->studentUser);
+    $this->postJson(route('achievements.store'), $fields + ['requires_lecturer_review' => false])
+        ->assertUnprocessable()->assertJsonValidationErrors('accompanying_id');
+    $this->postJson(route('achievements.store'), $fields + ['accompanying_id' => 'none'])
+        ->assertUnprocessable()->assertJsonValidationErrors('certificate');
+    $this->post(route('achievements.store'), $fields + [
+        'accompanying_id' => 'none',
+        'certificate' => UploadedFile::fake()->createWithContent('award.pdf', '%PDF-1.4 medal'),
+    ])->assertRedirect(route('achievements.index'));
+
+    $achievement = Achievement::where('title', $fields['title'])->sole();
+    expect($achievement->isDirectCoordinatorReview())->toBeTrue()
+        ->and($achievement->accompanying_id)->toBeNull()
+        ->and($achievement->reviewStage())->toBe('Awaiting Coordinator')
+        ->and($this->studentProfile->getTotalScore())->toBe(0);
+    $this->get(route('achievements.show', $achievement))->assertOk()
+        ->assertSeeText('Direct Coordinator Review')->assertDontSeeText('Awaiting lecturer review.');
+    $this->actingAs($this->lecturer)->post(route('lecturer.achievement-verifications.verify', $achievement))->assertForbidden();
+
+    $this->actingAs($this->coordinator)->get(route('coordinator.approvals'))
+        ->assertSeeText('Direct Coordinator Review')->assertSeeText('35 points on approval');
+    $this->get(route('coordinator.approvals.awaiting-lecturer'))->assertDontSeeText($achievement->title);
+
+    if ($bulk) {
+        $this->post(route('coordinator.approvals.bulk-reject'), ['ids' => [$achievement->id], 'rejection_reason' => 'Check the medal.'])->assertRedirect();
+    } else {
+        $this->post(route('coordinator.achievements.reject', $achievement), ['rejection_reason' => 'Check the medal.'])->assertRedirect();
+    }
+    expect($achievement->fresh()->status)->toBe('rejected')->and($this->studentProfile->getTotalScore())->toBe(0);
+    $this->actingAs($this->studentUser)->put(route('achievements.update', $achievement), $fields + ['accompanying_id' => 'none'])
+        ->assertRedirect(route('achievements.index'));
+    expect($achievement->fresh()->coordinator_notes)->toBeNull();
+
+    $this->actingAs($this->coordinator);
+    if ($bulk) {
+        $this->post(route('coordinator.approvals.bulk-approve'), ['ids' => [$achievement->id]])->assertRedirect();
+    } else {
+        $this->post(route('coordinator.achievements.approve', $achievement))->assertRedirect();
+    }
+    $this->post(route('coordinator.achievements.approve', $achievement))->assertForbidden();
+    $this->get(route('coordinator.achievements.history'))->assertSeeText('Direct Coordinator Review');
+
+    $achievement->refresh();
+    expect($achievement->outcome)->toBe(AchievementOutcome::Gold)
+        ->and($achievement->score)->toBe(35)
+        ->and($achievement->lecturer_reviewed_by)->toBeNull()
+        ->and($achievement->coordinator_reviewed_by)->toBe($this->coordinator->id)
+        ->and($this->studentProfile->getTotalScore())->toBe(35);
+})->with(['individual review' => [false], 'batch review' => [true]]);
 
 test('self-submitted achievement starts with both stages pending', function () {
     $achievement = Achievement::create([

@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Activity extends Model
 {
@@ -86,6 +86,13 @@ class Activity extends Model
     public function accompanyingLecturer(): BelongsTo
     {
         return $this->belongsTo(AccompanyingLecturer::class, 'accompanying_id');
+    }
+
+    public function scopeForLecturerRoster(Builder $query, int $profileId): Builder
+    {
+        return $query->where(fn (Builder $activities) => $activities
+            ->where('accompanying_id', $profileId)
+            ->orWhereHas('participations', fn (Builder $participations) => $participations->where('accompanying_id', $profileId)));
     }
 
     public function scopeOpen($query)
@@ -172,9 +179,14 @@ class Activity extends Model
         };
     }
 
+    public function endDate(): Carbon
+    {
+        return $this->activity_end_date ?? $this->activity_date;
+    }
+
     public function hasEnded(): bool
     {
-        return ($this->activity_end_date ?? $this->activity_date)->toDateString() < today(self::TIMEZONE)->toDateString();
+        return $this->endDate()->toDateString() < today(self::TIMEZONE)->toDateString();
     }
 
     public function readyForRegistration(): bool
@@ -198,21 +210,7 @@ class Activity extends Model
 
     public function matchingStudents(): Builder
     {
-        $talents = $this->getTalentsArray();
-        $students = StudentProfile::where('student_status', 'active')
-            ->whereHas('user', fn (Builder $users) => $users->where('role', UserRole::Student->value));
-
-        if ($talents === []) {
-            return $students->whereRaw('1 = 0');
-        }
-
-        return $students->where(function (Builder $matches) use ($talents) {
-            foreach ($talents as $talent) {
-                $matches->orWhere('talent', 'like', "%{$talent}%")
-                    ->orWhere('skills', 'like', "%{$talent}%")
-                    ->orWhere('interests', 'like', "%{$talent}%");
-            }
-        });
+        return StudentProfile::activeStudent()->matchingProfileTags($this->getTalentsArray());
     }
 
     public function invitationRecipients(): Builder

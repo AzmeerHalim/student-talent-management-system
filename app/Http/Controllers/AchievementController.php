@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AchievementOutcome;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Category;
@@ -106,10 +107,12 @@ class AchievementController extends Controller
      */
     public function store(Request $request)
     {
-        $this->saveStudentSubmission($request, $this->getStudent()->id);
+        $achievement = $this->saveStudentSubmission($request, $this->getStudent()->id);
 
         return redirect()->route('achievements.index')
-            ->with('success', 'Achievement submitted for two-stage approval (Accompanying Lecturer → Talent Coordinator).');
+            ->with('success', $achievement->isDirectCoordinatorReview()
+                ? 'Achievement submitted for direct coordinator review.'
+                : 'Achievement submitted for lecturer review.');
     }
 
     /**
@@ -152,29 +155,35 @@ class AchievementController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $this->saveStudentSubmission($request, $this->getStudent()->id, $id);
+        $achievement = $this->saveStudentSubmission($request, $this->getStudent()->id, $id);
 
         return redirect()->route('achievements.index')
-            ->with('success', 'Achievement submitted for lecturer review.');
+            ->with('success', $achievement->isDirectCoordinatorReview()
+                ? 'Achievement submitted for direct coordinator review.'
+                : 'Achievement submitted for lecturer review.');
     }
 
-    private function saveStudentSubmission(Request $request, int $studentId, ?int $id = null): void
+    private function saveStudentSubmission(Request $request, int $studentId, ?int $id = null): Achievement
     {
         $newPaths = [];
         $oldPaths = [];
         try {
-            DB::transaction(function () use ($request, $studentId, $id, &$newPaths, &$oldPaths) {
+            $saved = DB::transaction(function () use ($request, $studentId, $id, &$newPaths, &$oldPaths) {
                 $achievement = $id === null
                     ? new Achievement(['student_id' => $studentId])
                     : Achievement::lockForUpdate()->findOrFail($id);
 
                 abort_unless($achievement->student_id == $studentId && $achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
 
-                $request->validate([
+                $direct = $request->input('accompanying_id') === 'none';
+                $data = $request->validate([
                     'title' => 'required|string',
                     'level' => ['required', 'string', Rule::in(array_keys(config('achievements.scores')))],
                     'category_id' => ['required', 'integer', Category::selectionRule()],
-                    'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
+                    'outcome' => ['required', Rule::enum(AchievementOutcome::class)],
+                    'accompanying_id' => $direct
+                        ? ['required', Rule::in(['none'])]
+                        : ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
                     'certificate' => [
                         'nullable', $achievement->hasEvidence() ? 'sometimes' : 'required_without:event_photo',
                         'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120',
@@ -204,7 +213,9 @@ class AchievementController extends Controller
                     'title' => $request->title,
                     'level' => $request->level,
                     'category_id' => $request->category_id,
-                    'accompanying_id' => $request->accompanying_id,
+                    'outcome' => $data['outcome'],
+                    'accompanying_id' => $direct ? null : $data['accompanying_id'],
+                    'requires_lecturer_review' => ! $direct,
                     'description' => $request->description,
                     'event_name' => $request->event_name,
                     'organizer' => $request->organizer,
@@ -224,12 +235,16 @@ class AchievementController extends Controller
                     'coordinator_reviewed_by' => null,
                     'coordinator_reviewed_at' => null,
                 ])->save();
+
+                return $achievement;
             });
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($newPaths);
             throw $exception;
         }
         Storage::disk('public')->delete(array_filter($oldPaths));
+
+        return $saved;
     }
 
     public function history(Request $request)
@@ -289,7 +304,8 @@ class AchievementController extends Controller
         $this->filterAchievements($query, $request);
 
         return view('admin.approvals', [
-            'achievements' => $query->oldest('lecturer_reviewed_at')->paginate(15)->withQueryString(),
+            'achievements' => $query->orderByRaw('COALESCE(lecturer_reviewed_at, updated_at, created_at)')
+                ->orderBy('id')->paginate(15)->withQueryString(),
             'categories' => Category::orderBy('name')->get(),
             'programmes' => StudentProfile::whereNotNull('programme')->select('programme')->distinct()->orderBy('programme')->pluck('programme'),
         ]);

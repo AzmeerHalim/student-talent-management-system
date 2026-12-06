@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ms">
+<html lang="{{ $locale }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $title }}</title>
@@ -32,7 +32,7 @@
                         @forelse ($section['rows'] as $row)
                             <tr>@foreach ($row as $value)<td>{!! nl2br(e($value)) !!}</td>@endforeach</tr>
                         @empty
-                            <tr><td colspan="{{ count($section['headings']) }}">Tiada</td></tr>
+                            <tr><td colspan="{{ count($section['headings']) }}">{{ $section['empty'] ?? 'Tiada' }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

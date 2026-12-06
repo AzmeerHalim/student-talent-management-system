@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\StudentProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,7 +16,16 @@ class ProfilePhotoController extends Controller
 {
     public function show(Request $request, string $filename): Response
     {
-        $path = $request->user()->studentProfile?->profile_photo_path;
+        return $this->photoResponse($request->user()->studentProfile?->profile_photo_path, $filename);
+    }
+
+    public function showForLeaderboard(StudentProfile $student, string $filename): Response
+    {
+        return $this->photoResponse($student->profile_photo_path, $filename);
+    }
+
+    private function photoResponse(?string $path, string $filename): Response
+    {
         abort_unless($path && basename($path) === $filename, 404);
 
         $image = Storage::disk('local')->get($path);

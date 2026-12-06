@@ -144,6 +144,7 @@ class ParticipationApprovalController extends Controller
             'student_id' => $participation->student_id,
             'title' => 'Participation: '.$activity->activity_name,
             'level' => $participation->achievementLevel(),
+            'outcome' => $participation->outcome,
             'category_id' => $activity->category_id,
             'participation_id' => $participation->id,
             'accompanying_id' => $participation->accompanying_id,

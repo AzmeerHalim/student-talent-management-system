@@ -4,7 +4,6 @@ use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\StudentManagementController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Coordinator\AnnouncementBroadcastController;
 use App\Http\Controllers\Coordinator\AwardController;
@@ -12,8 +11,8 @@ use App\Http\Controllers\Coordinator\LecturerReassignmentController;
 use App\Http\Controllers\Coordinator\ParticipationApprovalController;
 use App\Http\Controllers\Coordinator\UserManagementController;
 use App\Http\Controllers\Itc\ActivityController as ItcActivityController;
-use App\Http\Controllers\Itc\ClusterController as ItcClusterController;
 use App\Http\Controllers\Lecturer\AchievementVerificationController;
+use App\Http\Controllers\Lecturer\ActivityRosterController;
 use App\Http\Controllers\Lecturer\VerificationController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Management\SearchController as ManagementSearchController;
@@ -47,6 +46,8 @@ Route::middleware(['auth'])->group(function () {
 // Shared: leaderboard accessible to all authenticated roles
 Route::middleware(['auth'])->group(function () {
     Route::get('/leaderboard', [StudentController::class, 'leaderboard'])->name('leaderboard');
+    Route::get('/profile/photo/leaderboard/{student}/{filename}', [ProfilePhotoController::class, 'showForLeaderboard'])
+        ->whereNumber('student')->name('leaderboard.photo.show');
     Route::get('/history', [StudentController::class, 'history'])->name('history');
     Route::get('/activities/{activity}/approved-paperwork', ApprovedPaperworkController::class)->name('activities.paperwork');
 });
@@ -112,10 +113,10 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
 
-    // Students management
-    Route::get('/students', [StudentManagementController::class, 'index'])->name('students');
-    Route::get('/students/{id}/edit', [StudentManagementController::class, 'edit'])->name('students.edit');
-    Route::post('/students/{id}/update', [StudentManagementController::class, 'update'])->name('students.update');
+    // Legacy student management links point to Users.
+    Route::get('/students', [UserManagementController::class, 'legacyStudents'])->name('students');
+    Route::get('/students/{id}/edit', [UserManagementController::class, 'legacyStudentEdit'])->whereNumber('id')->name('students.edit');
+    Route::post('/students/{id}/update', [UserManagementController::class, 'legacyStudentUpdate'])->whereNumber('id')->name('students.update');
     Route::post('/students/{student}/archive', [UserManagementController::class, 'archiveStudent'])->name('students.archive');
 
     // Category leaderboard
@@ -173,6 +174,8 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
 
 Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->group(function () {
     Route::get('/dashboard', [VerificationController::class, 'dashboard'])->name('dashboard');
+    Route::get('/activities', [ActivityRosterController::class, 'index'])->name('activities.index');
+    Route::get('/activities/{activity}/participants', [ActivityRosterController::class, 'show'])->name('activities.participants');
     Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
     Route::get('/verifications/history', [VerificationController::class, 'history'])->name('verifications.history');
     Route::get('/verifications/{participation}', [VerificationController::class, 'show'])->name('verifications.show');
@@ -208,10 +211,6 @@ Route::middleware(['auth', 'itc'])->prefix('itc')->name('itc.')->group(function 
 
     Route::get('/talent-search', [ManagementSearchController::class, 'index'])->name('talent-search');
 
-    Route::get('/clusters', [ItcClusterController::class, 'index'])->name('clusters.index');
-    Route::post('/clusters', [ItcClusterController::class, 'store'])->name('clusters.store');
-    Route::put('/clusters/{cluster}', [ItcClusterController::class, 'update'])->name('clusters.update');
-    Route::delete('/clusters/{cluster}', [ItcClusterController::class, 'destroy'])->name('clusters.destroy');
 });
 
 /*
@@ -245,9 +244,9 @@ Route::middleware(['auth', 'coordinator'])->prefix('admin')->name('admin.')->gro
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
 
-    Route::get('/students', [StudentManagementController::class, 'index'])->name('students');
-    Route::get('/students/{id}/edit', [StudentManagementController::class, 'edit'])->name('students.edit');
-    Route::post('/students/{id}/update', [StudentManagementController::class, 'update'])->name('students.update');
+    Route::get('/students', [UserManagementController::class, 'legacyStudents'])->name('students');
+    Route::get('/students/{id}/edit', [UserManagementController::class, 'legacyStudentEdit'])->whereNumber('id')->name('students.edit');
+    Route::post('/students/{id}/update', [UserManagementController::class, 'legacyStudentUpdate'])->whereNumber('id')->name('students.update');
 
     Route::get('/reports', [ReportsController::class, 'index'])->name('reports');
     Route::get('/reports/export', [ReportsController::class, 'export'])->name('reports.export');

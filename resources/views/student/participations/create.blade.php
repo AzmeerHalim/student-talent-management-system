@@ -37,7 +37,7 @@
             <div class="mt-3 pt-3 border-t border-slate-200">
                 <p class="text-xs text-slate-500">
                     <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
-                    {{ __('Upload your certificate or event photo after attending from My Participations.') }}
+                    {{ __('Upload proof from My Participations after the programme ends.') }}
                 </p>
             </div>
         </div>

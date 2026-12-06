@@ -47,11 +47,11 @@ class ReportExportController extends Controller
 
     public function students(FacultyReportRequest $request): Response
     {
-        $students = $request->students()->with('user', 'cluster')->get();
+        $students = $request->students()->with('user')->get();
         $format = $request->get('format', 'csv');
 
         if ($format === 'pdf') {
-            $pdf = Pdf::loadView('reports.pdf.students', compact('students'));
+            $pdf = Pdf::loadView('reports.pdf.students', compact('students'))->setPaper('a4', 'landscape');
 
             return $pdf->download('students-report.pdf');
         }
@@ -65,10 +65,11 @@ class ReportExportController extends Controller
             $s->matric_no,
             $s->programme,
             $s->year,
-            $s->cluster->cluster_name ?? '',
+            StudentsExport::tagCell($s->skills),
+            StudentsExport::tagCell($s->interests),
             $s->getTotalScore(),
             $s->student_status,
-        ]), ['Name', 'Matric', 'Programme', 'Year', 'Cluster', 'Total Points', 'Status'], 'students-report.csv');
+        ]), ['Name', 'Matric', 'Programme', 'Year', 'Skills', 'Interests', 'Total Points', 'Status'], 'students-report.csv');
     }
 
     private function csvResponse($rows, array $headers, string $filename): Response

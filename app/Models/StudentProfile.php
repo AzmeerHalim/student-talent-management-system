@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class StudentProfile extends Model
 {
@@ -37,7 +40,6 @@ class StudentProfile extends Model
         'talent',
         'status',
         'student_status',
-        'cluster_id',
         'emergency_contact_name',
         'emergency_contact_phone',
         'cgpa',
@@ -70,9 +72,46 @@ class StudentProfile extends Model
             : null;
     }
 
-    public function cluster(): BelongsTo
+    public function leaderboardPhotoUrl(): ?string
     {
-        return $this->belongsTo(Cluster::class);
+        return $this->profile_photo_path
+            ? route('leaderboard.photo.show', [$this, basename($this->profile_photo_path)], absolute: false)
+            : null;
+    }
+
+    public function scopeActiveStudent(Builder $query): Builder
+    {
+        return $query->where('student_status', 'active')
+            ->whereHas('user', fn (Builder $users) => $users->where('role', UserRole::Student->value));
+    }
+
+    public function scopeMatchingProfileTags(Builder $query, array $terms, array $fields = ['skills', 'interests']): Builder
+    {
+        if ($terms === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $connection = $query->getConnection();
+
+        return $query->where(function (Builder $matches) use ($terms, $fields, $connection) {
+            foreach ($terms as $term) {
+                $pattern = '%'.strtr(Str::lower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                foreach ($fields as $field) {
+                    $column = $connection->getQueryGrammar()->wrap($matches->qualifyColumn($field));
+                    $condition = $connection->getDriverName() === 'sqlite'
+                        ? "exists (select 1 from json_each($column) where lower(value) like ? escape '!')"
+                        : "json_search(lower($column), 'one', ?, '!') is not null";
+                    $matches->orWhereRaw($condition, [$pattern]);
+                }
+            }
+        });
+    }
+
+    public static function parseProfileTags(?string $value): ?array
+    {
+        $tags = array_values(array_filter(array_map('trim', explode(',', $value ?? '')), fn ($tag) => $tag !== ''));
+
+        return $tags ?: null;
     }
 
     public function participations(): HasMany

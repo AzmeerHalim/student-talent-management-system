@@ -6,7 +6,7 @@
 <div class="max-w-7xl mx-auto space-y-5" x-data="{ selected: [], pageIds: @js($achievements->modelKeys()) }">
     <div>
         <h2 class="text-xl font-bold text-slate-800">{{ __('Achievement Approvals') }}</h2>
-        <p class="mt-1 text-sm text-slate-500">{{ __('Self-submitted achievements verified by a lecturer and ready for your decision.') }}</p>
+        <p class="mt-1 text-sm text-slate-500">{{ __('Lecturer-verified and direct self-submissions ready for your decision.') }}</p>
     </div>
 
     @include('admin.approvals-tabs')
@@ -78,16 +78,23 @@
                     <h3 class="font-semibold text-slate-800 break-words">{{ $achievement->title }}</h3>
                     <p class="text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
                     <p class="text-xs text-slate-500">{{ $achievement->student?->programme }}</p>
-                    <p class="mt-2 text-xs text-slate-600">{{ $achievement->category?->name ?? __('Uncategorised') }} · {{ __(ucfirst($achievement->level)) }} · {{ $achievement->approvalScore() }} {{ __('points on approval') }}</p>
+                    <p class="mt-2 text-xs text-slate-600">{{ $achievement->category?->displayName() ?? __('Uncategorised') }} · {{ __(ucfirst($achievement->level)) }} · {{ $achievement->outcome?->label() ?? __('Participation') }} · {{ $achievement->approvalScore() }} {{ __('points on approval') }}</p>
+                    @if($achievement->isDirectCoordinatorReview() && ($achievement->event_name || $achievement->organizer || $achievement->date_achieved))
+                        <p class="mt-1 break-words text-xs text-slate-600">{{ implode(' · ', array_filter([$achievement->event_name, $achievement->organizer, $achievement->date_achieved?->locale(app()->getLocale())->translatedFormat('d M Y')])) }}</p>
+                    @endif
                     @if($achievement->description)
                         <p class="mt-2 whitespace-pre-line break-words text-sm text-slate-600">{{ $achievement->description }}</p>
                     @endif
                 </div>
                 <div>
-                    <p class="text-sm font-semibold text-emerald-700">{{ __('Lecturer verified') }}</p>
-                    <p class="text-xs text-slate-600">{{ $achievement->lecturerReviewer?->name ?? __('Lecturer') }} · {{ $achievement->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? __('Date unavailable') }}</p>
-                    @if($achievement->lecturer_notes)
-                        <p class="mt-1 break-words text-xs text-slate-600">{{ $achievement->lecturer_notes }}</p>
+                    @if($achievement->isDirectCoordinatorReview())
+                        <p class="text-sm font-semibold text-violet-700">{{ __('Direct Coordinator Review') }}</p>
+                    @else
+                        <p class="text-sm font-semibold text-emerald-700">{{ __('Lecturer verified') }}</p>
+                        <p class="text-xs text-slate-600">{{ $achievement->lecturerReviewer?->name ?? __('Lecturer') }} · {{ $achievement->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? __('Date unavailable') }}</p>
+                        @if($achievement->lecturer_notes)
+                            <p class="mt-1 break-words text-xs text-slate-600">{{ $achievement->lecturer_notes }}</p>
+                        @endif
                     @endif
                     <!-- Evidence -->
                     <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-violet-700">

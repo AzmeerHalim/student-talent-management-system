@@ -1,0 +1,123 @@
+/* These channels are read by Tailwind's separate colour utilities. */
+html[data-theme='dark'] {
+    color-scheme: dark;
+    --theme-canvas: 32 41 58;
+    --theme-surface: 43 54 74;
+    --theme-raised: 53 65 89;
+    --theme-text: 237 242 250;
+    --theme-secondary: 209 220 238;
+    --theme-muted: 180 193 214;
+    --theme-divider: 59 73 98;
+    --theme-border: 69 85 111;
+    --theme-control-border: 98 115 141;
+
+    --theme-violet-soft: 54 52 84;
+    --theme-violet-tint: 64 54 93;
+    --theme-violet-border: 102 80 127;
+    --theme-violet-ink: 214 198 255;
+    --theme-indigo-soft: 55 55 89;
+    --theme-indigo-tint: 66 65 104;
+    --theme-indigo-border: 98 95 137;
+    --theme-indigo-ink: 203 208 255;
+    --theme-blue-soft: 41 56 73;
+    --theme-blue-tint: 48 70 92;
+    --theme-blue-border: 72 105 134;
+    --theme-blue-ink: 168 215 255;
+    --theme-emerald-soft: 41 62 63;
+    --theme-emerald-tint: 48 74 73;
+    --theme-emerald-border: 79 116 107;
+    --theme-emerald-ink: 163 230 206;
+    --theme-green-soft: var(--theme-emerald-soft);
+    --theme-green-tint: var(--theme-emerald-tint);
+    --theme-green-border: var(--theme-emerald-border);
+    --theme-green-ink: var(--theme-emerald-ink);
+    --theme-amber-soft: 64 57 52;
+    --theme-amber-tint: 80 68 56;
+    --theme-amber-border: 130 103 68;
+    --theme-amber-ink: 255 226 163;
+    --theme-orange-soft: 68 57 50;
+    --theme-orange-tint: 89 67 51;
+    --theme-orange-border: 137 100 73;
+    --theme-orange-ink: 255 208 164;
+    --theme-red-soft: 66 51 62;
+    --theme-red-tint: 83 61 73;
+    --theme-red-border: 123 82 99;
+    --theme-red-ink: 255 195 202;
+
+    --theme-chart-label: #c6d2e5;
+    --theme-chart-grid: #495975;
+    --theme-chart-accent: #b6a0fb;
+    --theme-chart-accent-hover: #d3c4ff;
+    --theme-chart-accent-fill: rgb(182 160 251 / 0.16);
+    --theme-chart-surface: rgb(var(--theme-surface));
+
+    background-color: rgb(var(--theme-canvas));
+}
+
+@layer base {
+    :where(html[data-theme='dark']) :is(
+        input:where(:not([type]), [type='text'], [type='email'], [type='url'], [type='password'],
+            [type='number'], [type='date'], [type='datetime-local'], [type='month'], [type='search'],
+            [type='tel'], [type='time'], [type='week']),
+        select,
+        textarea
+    ) {
+        border-color: rgb(var(--theme-control-border));
+        background-color: rgb(var(--theme-surface));
+    }
+
+    :where(html[data-theme='dark']) :is(input, select, textarea):focus {
+        --tw-ring-color: rgb(var(--theme-violet-ink));
+        --tw-ring-offset-color: rgb(var(--theme-surface));
+        border-color: rgb(var(--theme-violet-ink));
+    }
+
+    :where(html[data-theme='dark']) :is(input, textarea)::placeholder {
+        color: rgb(var(--theme-muted));
+    }
+
+    :where(html[data-theme='dark']) select:where(:not([multiple]):not([size]), [size='1']:not([multiple])) {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23b4c1d6' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    }
+
+    :where(html[data-theme='dark']) input:where([type='checkbox'], [type='radio']) {
+        accent-color: #7c3aed;
+        border-color: rgb(var(--theme-control-border));
+        background-color: rgb(var(--theme-canvas));
+    }
+
+    :where(html[data-theme='dark']) :is([type='checkbox'], [type='radio']):checked,
+    :where(html[data-theme='dark']) :is([type='checkbox'], [type='radio']):checked:is(:hover, :focus) {
+        background-color: #7c3aed;
+    }
+}
+
+html[data-theme='dark'] .auth-panel {
+    background-image: radial-gradient(ellipse at 100% 0%, #383853, transparent 66%);
+}
+
+html[data-theme='dark'] .auth-intro {
+    background-image: radial-gradient(ellipse at 100% 0%, #514377, transparent 62%),
+        linear-gradient(145deg, #372e57, #2c2e4d 58%, #2e3553);
+}
+
+html[data-theme='dark'] .login-timeline-step:last-child .login-timeline-icon {
+    background-color: rgb(var(--theme-emerald-tint));
+    color: rgb(var(--theme-emerald-ink));
+}
+
+[data-theme-toggle] [data-theme-icon='sun'],
+html[data-theme='dark'] [data-theme-toggle] [data-theme-icon='moon'] {
+    display: none;
+}
+
+html[data-theme='dark'] [data-theme-toggle] [data-theme-icon='sun'] {
+    display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .theme-changing,
+    .theme-changing :where(body, main, aside, header, nav, section, article, a, button, input, select, textarea, th, td, [class*='bg-']) {
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+}

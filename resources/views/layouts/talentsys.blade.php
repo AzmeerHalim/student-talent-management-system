@@ -9,7 +9,7 @@
 
     <!-- PWA & Mobile Web App Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#4f46e5">
+    <x-theme-head />
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,11 +24,6 @@
 
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script defer>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-    </script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-violet-500 selection:text-white">
 
@@ -69,7 +64,7 @@
 
 @endphp
 
-<div x-data="{
+<div id="portal-shell" data-language-state="sidebarOpen profileOpen mobileMoreOpen pwaInstallPrompt showInstallBanner" x-data="{
     desktop: window.matchMedia('(min-width: 1024px)').matches,
     sidebarOpen: false,
     @if ($isStudent)
@@ -85,23 +80,29 @@
     mobileMoreOpen: false,
     pwaInstallPrompt: null,
     showInstallBanner: false,
+    listenerScope: null,
     init() {
         @if ($isStudent)
         try {
             this.studentSidebarCollapsed = localStorage.getItem('talentsys_student_sidebar_collapsed') === 'true';
         } catch {}
         @endif
+        this.listenerScope = new AbortController();
+        const options = { signal: this.listenerScope.signal };
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             this.pwaInstallPrompt = e;
             if (!localStorage.getItem('talentsys_pwa_dismissed')) {
                 this.showInstallBanner = true;
             }
-        });
+        }, options);
         window.matchMedia('(min-width: 1024px)').addEventListener('change', ({ matches }) => {
             this.desktop = matches;
             this.sidebarOpen = false;
-        });
+        }, options);
+    },
+    destroy() {
+        this.listenerScope.abort();
     },
     installPwa() {
         if (this.pwaInstallPrompt) {
@@ -143,10 +144,10 @@
                :class="studentSidebarCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'"
                :data-collapsed="desktop && studentSidebarCollapsed ? 'true' : 'false'"
            @endif
-           class="group/sidebar fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col border-r border-slate-200/90 bg-white pt-safe transition-all duration-300 motion-reduce:transition-none lg:static lg:inset-auto lg:translate-x-0 {{ $isStudent ? '' : 'lg:w-64' }}">
+           class="group/sidebar fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col border-r border-slate-200/90 bg-white pt-safe transition-all duration-300 motion-reduce:transition-none lg:sticky lg:bottom-auto lg:left-auto lg:h-dvh lg:self-start lg:translate-x-0 {{ $isStudent ? '' : 'lg:w-64' }}">
 
         <!-- BRAND HEADER -->
-        <div class="flex items-center justify-between border-b border-slate-100 p-5 {{ $isStudent ? 'gap-2 lg:px-4 group-data-[collapsed=true]/sidebar:flex-col' : '' }}">
+        <div class="flex shrink-0 items-center justify-between border-b border-slate-100 p-5 {{ $isStudent ? 'gap-2 lg:px-4 group-data-[collapsed=true]/sidebar:flex-col' : '' }}">
             <div class="flex min-w-0 items-center gap-3">
                 <div class="w-10 h-10 shrink-0 rounded-xl gradient-primary flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
                     <i data-lucide="graduation-cap" class="w-5 h-5" aria-hidden="true"></i>
@@ -179,12 +180,11 @@
         </div>
 
         <!-- NAVIGATION LINKS -->
-        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4"
             @if ($isStudent) id="student-sidebar-navigation" aria-label="{{ __('Student navigation') }}" @endif>
             @if($currentRole === \App\Enums\UserRole::Coordinator)
                 <x-nav-link-talentsys href="{{ route('coordinator.dashboard') }}" active="{{ request()->routeIs('coordinator.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
                 <x-nav-link-talentsys href="{{ route('coordinator.approvals') }}" active="{{ $coordinatorApprovalsActive }}" icon="check-circle" label="{{ __('Approvals') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.students') }}" active="{{ request()->routeIs('coordinator.students*') }}" icon="users" label="{{ __('Students') }}" />
                 <x-nav-link-talentsys href="{{ route('coordinator.users.index') }}" active="{{ request()->routeIs('coordinator.users*') }}" icon="user-cog" label="{{ __('Users') }}" />
                 <x-nav-link-talentsys href="{{ route('coordinator.categories') }}" active="{{ request()->routeIs('coordinator.categories') }}" icon="folder-tree" label="{{ __('Categories') }}" />
                 <x-nav-link-talentsys href="{{ route('coordinator.awards.index') }}" active="{{ request()->routeIs('coordinator.awards*') }}" icon="award" label="{{ __('Awards') }}" />
@@ -193,13 +193,15 @@
                 <x-nav-link-talentsys href="{{ route('coordinator.settings') }}" active="{{ request()->routeIs('coordinator.settings') }}" icon="settings" label="{{ __('Account Settings') }}" />
             @elseif($currentRole === \App\Enums\UserRole::Lecturer)
                 <x-nav-link-talentsys href="{{ route('lecturer.dashboard') }}" active="{{ request()->routeIs('lecturer.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
+                @if($lecturerProfile?->is_active)
+                    <x-nav-link-talentsys href="{{ route('lecturer.activities.index') }}" :active="request()->routeIs('lecturer.activities.*')" icon="calendar" label="{{ __('My Activities') }}" />
+                @endif
                 <x-nav-link-talentsys href="{{ route('lecturer.verifications.index') }}" active="{{ request()->routeIs('lecturer.verifications.index') }}" icon="clipboard-check" label="{{ __('Participations') }}" />
                 <x-nav-link-talentsys href="{{ route('lecturer.achievement-verifications.index') }}" active="{{ request()->routeIs('lecturer.achievement-verifications*') }}" icon="trophy" label="{{ __('Achievements') }}" />
                 <x-nav-link-talentsys href="{{ route('lecturer.verifications.history') }}" active="{{ request()->routeIs('lecturer.verifications.history') || request()->routeIs('lecturer.achievement-verifications.history') }}" icon="history" label="{{ __('History') }}" />
             @elseif($currentRole === \App\Enums\UserRole::ItcAdmin)
                 <x-nav-link-talentsys href="{{ route('itc.dashboard') }}" active="{{ request()->routeIs('itc.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
                 <x-nav-link-talentsys href="{{ route('itc.activities.index') }}" active="{{ request()->routeIs('itc.activities*') }}" icon="calendar" label="{{ __('Activities') }}" />
-                <x-nav-link-talentsys href="{{ route('itc.clusters.index') }}" active="{{ request()->routeIs('itc.clusters*') }}" icon="layers" label="{{ __('Clusters') }}" />
                 <x-nav-link-talentsys href="{{ route('itc.talent-search') }}" active="{{ request()->routeIs('itc.talent-search') }}" icon="search" label="{{ __('Talent Search') }}" />
             @else
                 <x-nav-link-talentsys href="{{ route('student.dashboard') }}" :active="$studentDashboardActive" icon="layout-dashboard" label="{{ __('Dashboard') }}" :collapsible="true" />
@@ -210,7 +212,7 @@
         </nav>
 
         <!-- USER FOOTER -->
-        <div class="p-4 border-t border-slate-100 pb-safe"
+        <div class="shrink-0 border-t border-slate-100 p-4 pb-safe"
             @if ($isStudent) id="student-sidebar-footer" x-show="!desktop || !studentSidebarCollapsed" x-cloak @endif>
             <div class="flex items-center gap-3 mb-3">
                 <x-profile-avatar :name="$currentUser?->name" :photo-url="$profilePhotoUrl" class="h-9 w-9 rounded-full text-sm shadow" />
@@ -249,10 +251,7 @@
                     <div class="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center text-white shadow-sm">
                         <i data-lucide="graduation-cap" class="w-4 h-4"></i>
                     </div>
-                    <span @class([
-                        'font-bold text-slate-900 text-sm',
-                        'max-[399px]:hidden' => in_array($currentRole, [\App\Enums\UserRole::Coordinator, \App\Enums\UserRole::Lecturer], true),
-                    ])>TalentSys</span>
+                    <span class="text-sm font-bold text-slate-900 max-[399px]:hidden">TalentSys</span>
                 </div>
 
                 <!-- Desktop Page Title -->
@@ -264,7 +263,7 @@
             <div class="flex items-center gap-2 sm:gap-4">
                 <!-- ROLE SPECIFIC QUICK ACTIONS / NOTIFICATIONS -->
                 @if($currentRole === \App\Enums\UserRole::Coordinator)
-                <div class="flex items-center gap-1">
+                <div class="hidden items-center gap-1 min-[370px]:flex">
                     <a href="{{ route('coordinator.approvals') }}"
                        title="{{ __('Achievement approvals') }}"
                        class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition">
@@ -298,7 +297,7 @@
                     @endif
                 </a>
                 @elseif($currentRole === \App\Enums\UserRole::Lecturer)
-                <div class="flex items-center gap-1">
+                <div class="hidden items-center gap-1 min-[370px]:flex">
                     <a href="{{ route('lecturer.verifications.index') }}"
                        title="{{ __('Pending participations') }}"
                        class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition">
@@ -322,6 +321,7 @@
                 </div>
                 @endif
 
+                <x-theme-toggle />
                 <x-language-switch />
 
                 <!-- USER AVATAR & DROPDOWN -->
@@ -442,7 +442,7 @@
             @if($currentRole === \App\Enums\UserRole::Coordinator)
                 <x-mobile-nav-item href="{{ route('coordinator.dashboard') }}" active="{{ request()->routeIs('coordinator.dashboard') }}" icon="layout-dashboard" :label="$mobileDashboardLabel" />
                 <x-mobile-nav-item href="{{ route('coordinator.approvals') }}" active="{{ $coordinatorApprovalsActive }}" icon="check-circle" label="{{ __('Approvals') }}" :badge="$coordinatorAchPending + $coordinatorPartPending" />
-                <x-mobile-nav-item href="{{ route('coordinator.students') }}" active="{{ request()->routeIs('coordinator.students*') }}" icon="users" label="{{ __('Students') }}" />
+                <x-mobile-nav-item href="{{ route('coordinator.users.index') }}" :active="request()->routeIs('coordinator.users.*')" icon="user-cog" label="{{ __('Users') }}" />
                 <x-mobile-nav-item href="{{ route('coordinator.awards.index') }}" active="{{ request()->routeIs('coordinator.awards*') }}" icon="award" label="{{ __('Awards') }}" />
                 <button @click="mobileMoreOpen = true"
                     class="relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 min-h-[54px] tap-highlight-transparent text-slate-500 hover:text-slate-700 active:scale-95">
@@ -462,7 +462,6 @@
             @elseif($currentRole === \App\Enums\UserRole::ItcAdmin)
                 <x-mobile-nav-item href="{{ route('itc.dashboard') }}" active="{{ request()->routeIs('itc.dashboard') }}" icon="layout-dashboard" :label="$mobileDashboardLabel" />
                 <x-mobile-nav-item href="{{ route('itc.activities.index') }}" active="{{ request()->routeIs('itc.activities*') }}" icon="calendar" label="{{ __('Activities') }}" />
-                <x-mobile-nav-item href="{{ route('itc.clusters.index') }}" active="{{ request()->routeIs('itc.clusters*') }}" icon="layers" label="{{ __('Clusters') }}" />
                 <x-mobile-nav-item href="{{ route('itc.talent-search') }}" active="{{ request()->routeIs('itc.talent-search') }}" icon="search" label="{{ __('Search') }}" />
                 <button @click="mobileMoreOpen = true"
                     class="relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 min-h-[54px] tap-highlight-transparent text-slate-500 hover:text-slate-700 active:scale-95">
@@ -543,7 +542,6 @@
             <div class="p-4 space-y-1 overflow-y-auto max-h-[60vh]">
                 @if($currentRole === \App\Enums\UserRole::Coordinator)
                     <x-mobile-sheet-link href="{{ route('coordinator.categories') }}" icon="folder-tree" label="{{ __('Categories') }}" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.users.index') }}" icon="user-cog" label="{{ __('User Management') }}" />
                     <x-mobile-sheet-link href="{{ route('coordinator.reports') }}" icon="bar-chart-3" label="{{ __('Reports & Exports') }}" />
                     <x-mobile-sheet-link href="{{ route('coordinator.announcements.index') }}" icon="megaphone" label="{{ __('Announcements') }}" />
                     <x-mobile-sheet-link href="{{ route('coordinator.participation-approvals.index') }}" icon="clipboard-check" label="{{ __('Participation Approvals') }}" :badge="$coordinatorPartPending" badgeColor="bg-amber-100 text-amber-700" />
@@ -553,6 +551,9 @@
                     <x-mobile-sheet-link href="{{ route('history') }}" icon="history" label="{{ __('Activity History') }}" />
                     <x-mobile-sheet-link href="{{ route('student.notifications.index') }}" icon="bell" label="{{ __('Notifications') }}" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
                 @elseif($currentRole === \App\Enums\UserRole::Lecturer)
+                    @if($lecturerProfile?->is_active)
+                        <x-mobile-sheet-link href="{{ route('lecturer.activities.index') }}" :active="request()->routeIs('lecturer.activities.*')" icon="calendar" label="{{ __('My Activities') }}" />
+                    @endif
                     <x-mobile-sheet-link href="{{ route('leaderboard') }}" icon="medal" label="{{ __('Global Leaderboard') }}" />
                 @endif
 

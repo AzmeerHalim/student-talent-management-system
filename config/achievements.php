@@ -7,8 +7,8 @@ return [
     | Achievement scoring
     |--------------------------------------------------------------------------
     |
-    | Map of achievement.level -> score. Used by both:
-    |   - AchievementController::approve (single-stage student-initiated achievements)
+    | Map of achievement.level -> base participation points. Used by both:
+    |   - AchievementController::approve (self-submitted achievements)
     |   - Coordinator\ParticipationApprovalController::approve
     |     (auto-creates an achievement row when a participation is approved)
     |
@@ -21,6 +21,13 @@ return [
         'international' => 30,
     ],
 
+    'outcome_bonuses' => [
+        'participation' => 0,
+        'bronze' => 5,
+        'silver' => 10,
+        'gold' => 15,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Activity level -> achievement level
@@ -28,8 +35,7 @@ return [
     |
     | When the coordinator approves a participation, the system auto-creates
     | an achievement row using this map. The activities table has an extra
-    | 'state' level that the achievements.level enum does not support, so it
-    | is folded into 'university' here.
+    | 'state' level that uses university-level achievement points.
     |
     */
 

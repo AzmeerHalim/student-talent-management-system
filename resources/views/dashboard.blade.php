@@ -24,11 +24,13 @@
     $rank = $rankIndex === false ? '-' : $rankIndex + 1;
 
     // Category scores
-    $categoryScores = $approved->filter(fn ($achievement) => $achievement->category)
-        ->groupBy('category_id')
-        ->map(fn ($records) => ['name' => $records->first()->category->name, 'score' => $records->sum('score')])
-        ->filter(fn ($category) => $category['score'] > 0)
-        ->sortBy('name')->values();
+    $approvedByCategory = $approved->filter(fn ($achievement) => $achievement->category)->groupBy('category_id');
+    $categoryScores = $joinedCategories->concat($approvedByCategory->map(fn ($records) => $records->first()->category))
+        ->unique('id')->sortBy('name')->values()
+        ->map(fn ($category) => [
+            'name' => $category->displayName(),
+            'score' => $approvedByCategory->get($category->id)?->sum('score') ?? 0,
+        ]);
 
     // Monthly progress (last 6 months)
     $months = collect();
@@ -208,19 +210,9 @@
     <!-- CHARTS SECTION -->
     <div class="student-dashboard-charts grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         <!-- Merit by Category -->
-        <div class="min-w-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <i data-lucide="pie-chart" class="w-4 h-4 text-violet-600"></i>
-                {{ __('Merit Distribution by Category') }}
-            </h3>
-            <div class="h-56 sm:h-64 flex items-center justify-center">
-                @if ($categoryScores->isNotEmpty())
-                    <canvas id="categoryChart"></canvas>
-                @else
-                    <p class="text-center text-sm text-slate-500">{{ __('No points in current categories yet.') }}</p>
-                @endif
-            </div>
-        </div>
+        <x-dashboard-category-chart :title="__('Merit Distribution by Category')" icon="pie-chart"
+            :has-data="$categoryScores->contains(fn ($category) => $category['score'] > 0)"
+            :labels="$categoryScores->pluck('name')" :empty-message="__('No approved points in current categories yet.')" />
 
         <!-- Monthly Progress -->
         <div class="min-w-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
@@ -274,7 +266,7 @@
                         </td>
                         <td class="py-3.5">
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
-                                {{ $a->category?->name ?? '—' }}
+                                {{ $a->category?->displayName() ?? '—' }}
                             </span>
                         </td>
                         <td class="py-3.5">
@@ -283,7 +275,9 @@
                         
                         <!-- Stage 1: Lecturer Stepper -->
                         <td class="py-3.5">
-                            @if($a->lecturer_status === 'verified')
+                            @if($a->isDirectCoordinatorReview())
+                                <span class="text-xs font-medium text-violet-700">{{ __('Direct Coordinator Review') }}</span>
+                            @elseif($a->lecturer_status === 'verified')
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                     <i data-lucide="check" class="w-3 h-3"></i> {{ __('Verified') }}
                                 </span>
@@ -308,7 +302,7 @@
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
                                     <i data-lucide="x" class="w-3 h-3"></i> {{ __('Rejected') }}
                                 </span>
-                            @elseif($a->lecturer_status === 'verified')
+                            @elseif($a->reviewStage() === 'Awaiting Coordinator')
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
                                     <i data-lucide="clock" class="w-3 h-3"></i> {{ __('In Queue') }}
                                 </span>
@@ -342,7 +336,7 @@
                             {{ $a->title }}
                         </a>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            @if ($a->category){{ $a->category->name }} · @endif
+                            @if ($a->category){{ $a->category->displayName() }} · @endif
                             {{ $a->created_at->locale(app()->getLocale())->translatedFormat('d M Y') }}
                         </p>
                     </div>
@@ -353,6 +347,10 @@
 
                 <!-- 2-Stage Stepper for Mobile -->
                 <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl text-xs">
+                    @if($a->isDirectCoordinatorReview())
+                        <span class="font-medium text-violet-700">{{ __('Direct Coordinator Review') }}</span>
+                        <x-review-stage :stage="$a->reviewStage()" />
+                    @else
                     <div class="flex items-center gap-1.5">
                         <span class="text-[10px] font-bold text-slate-500 uppercase">{{ __('Stage 1 (Lecturer):') }}</span>
                         @if($a->lecturer_status === 'verified')
@@ -373,6 +371,7 @@
                             <span class="text-slate-400">{{ __('Pending') }}</span>
                         @endif
                     </div>
+                    @endif
                 </div>
             </div>
             @endforeach
@@ -418,9 +417,8 @@
                     <span class="w-6 text-sm font-bold text-center {{ $index === 0 ? 'text-amber-500 text-base' : ($index === 1 ? 'text-slate-400 text-base' : ($index === 2 ? 'text-amber-700 text-base' : 'text-slate-400')) }}">
                         @if($index === 0) 🥇 @elseif($index === 1) 🥈 @elseif($index === 2) 🥉 @else #{{ $index + 1 }} @endif
                     </span>
-                    <div class="w-8 h-8 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-xs font-bold">
-                        {{ strtoupper(substr($pUser?->name ?? 'S', 0, 1)) }}
-                    </div>
+                    <x-profile-avatar :name="$pUser?->name ?? 'S'" :photo-url="$lead->leaderboardPhotoUrl()"
+                        class="h-8 w-8 rounded-full text-xs" />
                     <div>
                         <p class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
                             {{ $pUser?->name ?? __('Student') }}
@@ -441,12 +439,14 @@
 
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+<script data-page-charts>
+(() => {
     if (typeof Chart === 'undefined') return;
+    const chartColor = window.talentSysChartColor;
+    const grid = { color: chartColor(Chart.defaults.borderColor, 'grid') };
 
     // Category Chart (Doughnut)
-    const catCtx = document.getElementById('categoryChart')?.getContext('2d');
+    const catCtx = document.querySelector('#categoryChart[data-has-values="true"]')?.getContext('2d');
     if (catCtx) {
         new Chart(catCtx, {
             type: 'doughnut',
@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { size: 11 } } }
+                    legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { size: 11 }, color: chartColor(Chart.defaults.color, 'label') } }
                 }
             }
         });
@@ -478,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     label: @js(__('Points')),
                     data: {!! json_encode($months->pluck('score')) !!},
-                    backgroundColor: '#8b5cf6',
+                    backgroundColor: chartColor('#8b5cf6', 'accent'),
                     borderRadius: 6,
                 }]
             },
@@ -489,12 +489,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     legend: { display: false }
                 },
                 scales: {
-                    y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } } },
-                    x: { ticks: { color: '#94a3b8', font: { size: 10 } } }
+                    y: { beginAtZero: true, grid, border: grid, ticks: { color: chartColor('#94a3b8', 'label'), font: { size: 10 } } },
+                    x: { grid, border: grid, ticks: { color: chartColor('#94a3b8', 'label'), font: { size: 10 } } }
                 }
             }
         });
     }
-});
+})();
 </script>
 @endsection

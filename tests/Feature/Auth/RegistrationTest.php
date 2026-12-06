@@ -10,6 +10,9 @@ test('registration screen can be rendered', function () {
 
     $response->assertOk()
         ->assertSeeTextInOrder(['Create student account', 'Student details', 'Account details'])
+        ->assertSeeText('Please use your official UTHM student email address.')
+        ->assertSee('value="@student.uthm.edu.my"', false)
+        ->assertSeeText('Choose a unique username.')
         ->assertSee(route('login'))
         ->assertSee('aria-controls="password"', false)
         ->assertSee('aria-controls="password_confirmation"', false);
@@ -18,8 +21,8 @@ test('registration screen can be rendered', function () {
 test('new students can register with the streamlined payload', function () {
     $payload = [
         'name' => 'Ahmad bin Ali',
-        'username' => 'ahmad2024',
-        'email' => 'ahmad.ali@strms.test',
+        'username' => 'Ahmad2024',
+        'email' => 'ahmad.ali@student.uthm.edu.my',
         'password' => 'password',
         'password_confirmation' => 'password',
 
@@ -51,18 +54,18 @@ test('new students can register with the streamlined payload', function () {
     expect($profile->nationality)->toBe('Malaysian');
 });
 
-test('registration rejects duplicate username', function () {
+test('registration rejects duplicate usernames regardless of capitalization', function (string $username) {
     User::create([
         'name' => 'Existing User',
-        'username' => 'takenname',
+        'username' => 'TakenName',
         'email' => 'taken@strms.test',
         'password' => Hash::make('password'),
-        'role' => UserRole::Student->value,
+        'role' => UserRole::Lecturer->value,
     ]);
 
     $response = $this->from('/register')->post('/register', [
         'name' => 'New User',
-        'username' => 'takenname',
+        'username' => $username,
         'email' => 'new@strms.test',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -73,17 +76,18 @@ test('registration rejects duplicate username', function () {
 
     $response->assertRedirect('/register')
         ->assertSessionHasErrors('username')
-        ->assertSessionHasInput('username', 'takenname')
+        ->assertSessionHasInput('username', $username)
         ->assertSessionMissing('_old_input.password')
         ->assertSessionMissing('_old_input.password_confirmation');
     $this->assertGuest();
 
     $this->get('/register')
         ->assertSeeText('Check the highlighted fields and re-enter both passwords.')
+        ->assertSeeText('This username is already taken. Choose another username.')
         ->assertSee('id="username-error"', false)
         ->assertSee('value="new@strms.test"', false)
         ->assertSee('value="Bachelor of Computer Science (Software Engineering)" selected', false);
-});
+})->with(['TakenName', 'takenname', 'TAKENNAME']);
 
 test('registration rejects duplicate matric number', function () {
     $existing = User::create([

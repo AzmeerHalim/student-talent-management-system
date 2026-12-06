@@ -57,7 +57,7 @@
                         <option value="">{{ __('Select category') }}</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected((string) old('category_id', $source?->category_id) === (string) $category->id)>
-                                {{ $category->official_code ? $category->official_code.' · ' : '' }}{{ $category->name }}@if ($category->lampiranHCategory) ({{ $category->lampiranHCategory->name }})@endif
+                                {{ $category->official_code ? $category->official_code.' · ' : '' }}{{ $category->displayName() }}@if ($category->lampiranHCategory) ({{ $category->lampiranHCategory->displayName() }})@endif
                             </option>
                         @endforeach
                     </select>
@@ -142,13 +142,13 @@
         </fieldset>
 
         <fieldset class="min-w-0 rounded-xl border border-slate-200 bg-white px-4 pb-4 shadow-sm sm:px-5 sm:pb-5">
-            <legend class="px-1 text-base font-semibold text-slate-800">{{ __('Talent matching') }}</legend>
+            <legend class="px-1 text-base font-semibold text-slate-800">{{ __('Activity matching') }}</legend>
             <div class="mt-3">
-                <label for="required_talents" class="text-sm font-medium text-slate-700">{{ __('Required Talents (comma-separated)') }}</label>
+                <label for="required_talents" class="text-sm font-medium text-slate-700">{{ __('Skills and interests to match (comma-separated)') }}</label>
                 <input id="required_talents" type="text" name="required_talents"
                     value="{{ old('required_talents', implode(', ', $source?->getTalentsArray() ?? [])) }}" maxlength="500"
                     placeholder="{{ __('e.g. Web Development, Public Speaking') }}" class="{{ $fieldClass }}">
-                <p class="mt-1 text-xs text-slate-600">{{ __('Used to find matching skills and interests for this activity.') }}</p>
+                <p class="mt-1 text-xs text-slate-600">{{ __('Students match when any of these terms appears in their skills or interests.') }}</p>
                 @error('required_talents') <p class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
             </div>
             @if (! $isEdit)

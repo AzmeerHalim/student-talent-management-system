@@ -4,13 +4,11 @@ use App\Enums\UserRole;
 use App\Http\Middleware\SetLocale;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
-use App\Models\Cluster;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
-    $this->cluster = Cluster::firstOrCreate(['cluster_name' => 'Tech Cluster'], ['description' => 'Test']);
 
     $this->studentUser = User::updateOrCreate(
         ['email' => 'test_student@strms.test'],
@@ -34,7 +32,8 @@ beforeEach(function () {
             'student_status' => 'active',
             'status' => 'active',
             'faculty' => 'FSKTM',
-            'cluster_id' => $this->cluster->id,
+            'skills' => ['PHP', 'Laravel', 'Web Development'],
+            'interests' => ['Hackathons'],
         ]
     );
 
@@ -96,6 +95,8 @@ test('every portal renders its Malay dashboard with the shared language switch',
             ->assertOk()
             ->assertSee('<html lang="ms">', false)
             ->assertSeeText($title)
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('aria-label="Mod gelap"', false)
             ->assertSee('aria-label="Bahasa Melayu" title="Bahasa Melayu" aria-pressed="true"', false);
     }
 });
@@ -114,7 +115,8 @@ test('student can access student portal pages', function () {
 test('coordinator can access coordinator portal pages', function () {
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.dashboard'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.approvals'))->assertOk();
-    $this->actingAs($this->coordinatorUser)->get(route('coordinator.students'))->assertOk();
+    $this->actingAs($this->coordinatorUser)->get(route('coordinator.students'))
+        ->assertRedirect(route('coordinator.users.index', ['role' => UserRole::Student->value]));
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.users.index'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.categories'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.awards.index'))->assertOk();
@@ -134,8 +136,8 @@ test('lecturer can access lecturer portal pages', function () {
 test('itc admin can access itc portal pages', function () {
     $this->actingAs($this->itcAdminUser)->get(route('itc.dashboard'))->assertOk();
     $this->actingAs($this->itcAdminUser)->get(route('itc.activities.index'))->assertOk();
-    $this->actingAs($this->itcAdminUser)->get(route('itc.clusters.index'))->assertOk();
-    $this->actingAs($this->itcAdminUser)->get(route('itc.talent-search', ['q' => 'AI220001']))
+    $this->get('/itc/clusters')->assertNotFound();
+    $this->get(route('itc.talent-search', ['skill' => 'PHP']))
         ->assertOk()
         ->assertSeeText('Talent Search')
         ->assertSee('Test Student');
@@ -170,6 +172,9 @@ test('coordinator reports link to both downloads in all three formats', function
         $this->get($achievements)->assertDownload("achievements-report.{$format}");
         $this->get($students)->assertDownload("students-report.{$format}");
     }
+
+    $csv = $this->get(route('management.reports.students', ['format' => 'csv']))->streamedContent();
+    expect($csv)->toContain('Skills,Interests', 'Laravel', 'Hackathons')->not->toContain('Cluster');
 });
 
 test('only coordinators may download faculty reports', function () {
@@ -196,29 +201,31 @@ test('only itc admins and coordinators may notify selected students', function (
     expect($this->studentUser->notifications()->where('type', 'staff_notification')->count())->toBe(2);
 });
 
-test('ITC can edit a cluster and open matching students in Talent Search', function () {
-    $outside = StudentProfile::factory()->create(['cluster_id' => null]);
-    $inactiveMember = StudentProfile::factory()->create(['cluster_id' => $this->cluster->id, 'student_status' => 'archived']);
+test('ITC filters active students by their skills and interests', function () {
+    $skillMatch = StudentProfile::factory()->create(['skills' => ['Laravel'], 'interests' => ['Photography']]);
+    $interestMatch = StudentProfile::factory()->create(['skills' => ['Python'], 'interests' => ['Hackathons']]);
+    $headlineMatch = StudentProfile::factory()->create(['skills' => [], 'interests' => [], 'talent' => 'Laravel Hackathons']);
+    $archived = StudentProfile::factory()->create(['skills' => ['Laravel'], 'interests' => ['Hackathons'], 'student_status' => 'archived']);
     $this->actingAs($this->itcAdminUser);
 
-    $this->get(route('itc.clusters.index', ['edit' => $this->cluster->id]))
-        ->assertOk()->assertSee('Edit Cluster')->assertSee(route('itc.talent-search', ['cluster' => $this->cluster->id]));
-    $this->put(route('itc.clusters.update', $this->cluster), [
-        'cluster_name' => 'Software Development',
-        'description' => 'Student web and mobile development',
-    ])->assertRedirect(route('itc.clusters.index'));
-    $this->get(route('itc.clusters.index'))->assertSee('Student web and mobile development')->assertSee('2 students');
-
-    $this->get(route('itc.talent-search', ['cluster' => $this->cluster->id, 'q' => 'AI220001']))
+    $this->get(route('itc.talent-search', ['skill' => 'LARAV']))
+        ->assertOk()
+        ->assertViewHas('students', fn ($page) => $page->getCollection()->modelKeys() === [$this->studentProfile->id, $skillMatch->id]);
+    $this->get(route('itc.talent-search', ['interest' => 'hackathon']))
+        ->assertOk()
+        ->assertViewHas('students', fn ($page) => $page->getCollection()->modelKeys() === [$this->studentProfile->id, $interestMatch->id]);
+    $this->get(route('itc.talent-search', ['skill' => 'Laravel', 'interest' => 'Hackathons']))
         ->assertOk()
         ->assertSee('1 student found')
+        ->assertDontSee($headlineMatch->matric_no)
+        ->assertDontSee($archived->matric_no)
         ->assertViewHas('students', fn ($page) => $page->getCollection()->modelKeys() === [$this->studentProfile->id]);
-    $this->get(route('itc.talent-search', ['cluster' => $this->cluster->id]))
-        ->assertOk()->assertDontSee($outside->matric_no)->assertDontSee($inactiveMember->matric_no);
+    $this->get(route('itc.talent-search', ['skill' => '%']))
+        ->assertOk()->assertViewHas('students', fn ($page) => $page->isEmpty());
 
-    $this->post(route('notify.students'), ['student_ids' => [$inactiveMember->id], 'message' => 'Workshop update'])
+    $this->post(route('notify.students'), ['student_ids' => [$archived->id], 'message' => 'Workshop update'])
         ->assertSessionHas('error');
-    expect($inactiveMember->user->notifications()->count())->toBe(0);
+    expect($archived->user->notifications()->count())->toBe(0);
 });
 
 test('itc admin can create activity and invite matching students', function () {

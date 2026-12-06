@@ -14,6 +14,9 @@
 
         <div class="grid grid-cols-2 gap-4 text-sm">
             <div><p class="text-slate-500">{{ __('Role') }}</p><p class="font-medium text-slate-800">{{ $participation->participation_role ?? '—' }}</p></div>
+            @if($participation->outcome)
+                <div><p class="text-slate-500">{{ __('Result') }}</p><p class="font-medium text-slate-800">{{ $participation->outcome->label() }}</p></div>
+            @endif
             <div><p class="text-slate-500">{{ __('Lecturer') }}</p><p class="font-medium text-slate-800">{{ $participation->accompanyingLecturer?->lecturer_name ?? '—' }}</p></div>
             <div><p class="mb-1 text-slate-500">Status</p>
                 <x-review-stage :stage="$participation->reviewStage()" />
@@ -21,7 +24,9 @@
             <div><p class="text-slate-500">{{ __('Approved At') }}</p><p class="font-medium text-slate-800">{{ $participation->verified_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '—' }}</p></div>
         </div>
 
-        @if($participation->reviewStage() === 'Awaiting Proof')
+        @if($participation->hasEditableProofStatus() && ! $participation->activity->hasEnded())
+            <p class="mt-4 text-sm text-slate-600">{{ __('Proof opens on :date.', ['date' => $participation->activity->endDate()->addDay()->locale(app()->getLocale())->translatedFormat('d M Y')]) }}</p>
+        @elseif($participation->reviewStage() === 'Awaiting Proof')
             <p class="mt-4 text-sm text-slate-600">{{ __('Upload a certificate or event photo after attending to send this participation for lecturer review.') }}</p>
         @endif
 
@@ -40,7 +45,7 @@
         @endif
 
         <div class="mt-4 flex flex-wrap gap-3">
-            @if(in_array($participation->participation_status, ['pending', 'rejected']))
+            @if($participation->canSubmitProof())
                 <a href="{{ route('student.participations.edit', $participation) }}" class="flex items-center gap-1 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700">
                     <i data-lucide="upload" class="w-4 h-4"></i> {{ __($participation->proofActionLabel()) }}
                 </a>

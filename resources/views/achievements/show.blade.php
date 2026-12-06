@@ -21,9 +21,12 @@
             @endif
             <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ __(ucfirst($achievement->level)) }}</span>
             @if($achievement->category)
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{{ $achievement->category->name }}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{{ $achievement->category->displayName() }}</span>
             @endif
             <x-review-stage :stage="$achievement->reviewStage()" />
+            @if($achievement->isDirectCoordinatorReview())
+                <span class="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">{{ __('Direct Coordinator Review') }}</span>
+            @endif
         </div>
         <h2 class="text-2xl font-bold text-slate-800 mb-2">{{ $achievement->title }}</h2>
         @if($achievement->event_name)
@@ -43,10 +46,18 @@
                 <p class="text-slate-500 text-xs">{{ __('Location') }}</p>
                 <p class="font-medium text-slate-800">{{ $achievement->location ?? '—' }}</p>
             </div>
-            <div>
-                <p class="text-slate-500 text-xs">{{ __('Accompanying Lecturer') }}</p>
-                <p class="font-medium text-slate-800">{{ $achievement->accompanyingLecturer?->lecturer_name ?? '—' }}</p>
-            </div>
+            @unless($achievement->isDirectCoordinatorReview())
+                <div>
+                    <p class="text-slate-500 text-xs">{{ __('Accompanying Lecturer') }}</p>
+                    <p class="font-medium text-slate-800">{{ $achievement->accompanyingLecturer?->lecturer_name ?? '—' }}</p>
+                </div>
+            @endunless
+            @if($achievement->outcome)
+                <div>
+                    <p class="text-slate-500 text-xs">{{ __('Result') }}</p>
+                    <p class="font-medium text-slate-800">{{ $achievement->outcome->label() }}</p>
+                </div>
+            @endif
             @if($achievement->status === 'approved')
                 <div>
                     <p class="text-slate-500 text-xs">{{ __('Points Awarded') }}</p>
@@ -70,7 +81,7 @@
                 <p class="mt-1 whitespace-pre-line">{{ $achievement->rejection_reason }}</p>
             </div>
         @elseif($achievement->reviewStage() === 'Awaiting Proof')
-            <p class="mt-4 text-sm text-slate-600">{{ __('Upload a certificate or event photo to send this achievement for lecturer review.') }}</p>
+            <p class="mt-4 text-sm text-slate-600">{{ __('Upload a certificate or event photo to submit this achievement.') }}</p>
         @elseif($achievement->reviewStage() === 'Awaiting Lecturer' && ! $achievement->accompanying_id)
             <p class="mt-4 text-sm text-slate-600">{{ __('Select a lecturer to send this achievement for review.') }}</p>
         @endif
@@ -94,7 +105,8 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div @class(['grid grid-cols-1 gap-4', 'md:grid-cols-2' => ! $achievement->isDirectCoordinatorReview()])>
+        @unless($achievement->isDirectCoordinatorReview())
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <h3 class="text-sm font-semibold text-violet-700 flex items-center gap-2 mb-3">
                 <i data-lucide="user-check" class="w-4 h-4"></i> {{ __('Lecturer Review') }}
@@ -112,6 +124,7 @@
                 <p class="text-sm text-slate-500">{{ __('Awaiting lecturer review.') }}</p>
             @endif
         </div>
+        @endunless
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <h3 class="text-sm font-semibold text-emerald-700 flex items-center gap-2 mb-3">

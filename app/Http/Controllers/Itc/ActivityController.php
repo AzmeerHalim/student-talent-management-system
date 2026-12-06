@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Category;
-use App\Models\Cluster;
 use App\Models\Participation;
+use App\Models\StudentProfile;
 use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -31,7 +31,9 @@ class ActivityController extends Controller
         return view('itc.dashboard', [
             'totalActivities' => Activity::count(),
             'openActivities' => Activity::openForRegistration()->count(),
-            'totalClusters' => Cluster::count(),
+            'studentsWithSkillsOrInterests' => StudentProfile::activeStudent()
+                ->where(fn (Builder $students) => $students->whereJsonLength('skills', '>', 0)->orWhereJsonLength('interests', '>', 0))
+                ->count(),
             'totalParticipations' => Participation::count(),
             'upcomingActivities' => $upcomingActivities,
             'closingActivities' => $closingActivities,
@@ -350,7 +352,7 @@ class ActivityController extends Controller
     public function inviteMatchedStudents(Activity $activity)
     {
         if ($activity->getTalentsArray() === []) {
-            return back()->with('error', 'This activity has no required talents set.');
+            return back()->with('error', 'This activity has no skills or interests set for matching.');
         }
 
         $result = $this->sendInvitationsForActivity($activity);

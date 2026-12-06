@@ -18,6 +18,23 @@ class Category extends Model
         'lampiran_h_category_id',
     ];
 
+    public function displayName(): string
+    {
+        return self::displayNameFor($this->official_code, $this->name);
+    }
+
+    public static function displayNameFor(?int $officialCode, string $storedName): string
+    {
+        if ($officialCode === null || ! app()->isLocale('en')) {
+            return $storedName;
+        }
+
+        $key = 'lampiran_h.'.$officialCode;
+        $translation = __($key);
+
+        return $translation === $key ? $storedName : $translation;
+    }
+
     public function scopeOfficial(Builder $query): Builder
     {
         return $query->whereNotNull('official_code')->orderBy('official_code');

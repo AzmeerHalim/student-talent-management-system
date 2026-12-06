@@ -18,7 +18,7 @@
         @foreach ([
             ['Activities', $totalActivities, 'calendar', 'bg-blue-100 text-blue-700'],
             ['Open for Registration', $openActivities, 'check-circle', 'bg-emerald-100 text-emerald-700'],
-            ['Talent Clusters', $totalClusters, 'layers', 'bg-violet-100 text-violet-700'],
+            ['Students with skills or interests', $studentsWithSkillsOrInterests, 'sparkles', 'bg-violet-100 text-violet-700'],
             ['Registrations', $totalParticipations, 'users', 'bg-amber-100 text-amber-700'],
         ] as [$label, $value, $icon, $color])
             <div class="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:gap-3 sm:p-5">

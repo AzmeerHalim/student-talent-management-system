@@ -14,10 +14,11 @@ test('ITC previews eligible matches, sends only once, and counts registration af
         'activity_date' => today()->addWeek(),
         'registration_deadline' => today()->addDays(5),
     ]);
-    $recipient = StudentProfile::factory()->create(['talent' => 'Robotics']);
-    $alreadyInvited = StudentProfile::factory()->create(['talent' => 'Robotics']);
-    $alreadyRegistered = StudentProfile::factory()->create(['talent' => 'Robotics']);
-    $archived = StudentProfile::factory()->create(['talent' => 'Robotics', 'student_status' => 'archived']);
+    $recipient = StudentProfile::factory()->create(['interests' => ['Robotics']]);
+    $alreadyInvited = StudentProfile::factory()->create(['skills' => ['Robotics']]);
+    $alreadyRegistered = StudentProfile::factory()->create(['skills' => ['Robotics']]);
+    $archived = StudentProfile::factory()->create(['skills' => ['Robotics'], 'student_status' => 'archived']);
+    $headlineMatch = StudentProfile::factory()->create(['skills' => [], 'interests' => [], 'talent' => 'Robotics']);
 
     $activity->participations()->create([
         'student_id' => $alreadyRegistered->id,
@@ -39,6 +40,7 @@ test('ITC previews eligible matches, sends only once, and counts registration af
         ->assertSee($recipient->matric_no)
         ->assertDontSee($alreadyInvited->matric_no)
         ->assertDontSee($archived->matric_no)
+        ->assertDontSee($headlineMatch->matric_no)
         ->assertSee('2 invited · 0 registered after invitation')
         ->assertViewHas('invitationRecipients', fn ($matches) => $matches->getCollection()->modelKeys() === [$recipient->id]);
 
@@ -57,7 +59,7 @@ test('ITC previews eligible matches, sends only once, and counts registration af
 test('ITC cannot send invitations while registration is closed', function () {
     Mail::fake();
     $activity = Activity::factory()->create(['is_open' => false, 'required_talents' => ['Robotics']]);
-    StudentProfile::factory()->create(['talent' => 'Robotics']);
+    StudentProfile::factory()->create(['skills' => ['Robotics']]);
 
     $this->actingAs(User::factory()->itcAdmin()->create())
         ->post(route('itc.activities.invite', $activity))

@@ -5,10 +5,13 @@
 @section('content')
 @php
     $user = auth()->user();
-    $scores = \App\Models\Category::selectable()->orderBy('name')->get()->map(fn($c) => [
-        'name' => $c->name,
-        'score' => $student?->getScoreByCategory($c->id) ?? 0,
-    ]);
+    $scores = \App\Models\Category::selectable()
+        ->withSum(['achievements as approved_points' => fn ($query) => $query
+            ->where('student_id', $student?->id)
+            ->where('status', 'approved')], 'score')
+        ->orderBy('name')->get()
+        ->filter(fn ($category) => $category->approved_points > 0)
+        ->map(fn ($category) => ['name' => $category->displayName(), 'score' => (int) $category->approved_points]);
     $totalScore = $student?->getTotalScore() ?? 0;
     $approvedCount = $student?->achievements()->where('status', 'approved')->count() ?? 0;
     $pendingCount = $student?->achievements()->where('status', 'pending')->count() ?? 0;
@@ -18,7 +21,6 @@
         ? \App\Models\Merit::where('student_id', $student->id)->value('ranking')
         : null;
     $recentAchievements = $student?->achievements()->latest()->take(5)->get() ?? collect();
-    $clusters = \App\Models\Cluster::orderBy('cluster_name')->get();
 @endphp
 
 @if(!$student)
@@ -166,45 +168,8 @@
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i> {{ __('Talent & Competencies') }}
+                        <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i> {{ __('Skills and Interests') }}
                     </h3>
-                    @if($student->cluster)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-100">
-                            <i data-lucide="layers" class="w-3.5 h-3.5"></i> {{ $student->cluster->cluster_name }}
-                        </span>
-                    @endif
-                </div>
-
-                {{-- Specialisation Headline --}}
-                <div class="bg-gradient-to-br from-violet-50/80 via-indigo-50/40 to-slate-50 rounded-xl border border-violet-100/80 p-4">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-violet-700 flex items-center gap-1">
-                            <i data-lucide="award" class="w-3.5 h-3.5"></i> {{ __('Talent Specialisation') }}
-                        </span>
-                    </div>
-                    <p class="text-base font-bold text-slate-800">
-                        {{ $student->talent ?: __('No specialisation headline set yet') }}
-                    </p>
-                    <p class="text-xs text-slate-500 mt-1">
-                        {{ $student->talent ? __('Used by ITC Admin and event coordinators to discover matching talents for competitions.') : __('Click Edit Profile to add your technical specialisation headline.') }}
-                    </p>
-                </div>
-
-                {{-- Talent Cluster Detail --}}
-                <div class="text-xs bg-slate-50 rounded-lg p-3 border border-slate-100">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-bold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                            <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-600"></i> {{ __('Talent Cluster') }}
-                        </span>
-                        @if($student->cluster)
-                            <span class="text-violet-700 font-semibold">{{ $student->cluster->cluster_name }}</span>
-                        @endif
-                    </div>
-                    @if($student->cluster)
-                        <p class="text-slate-600 mt-0.5">{{ $student->cluster->description }}</p>
-                    @else
-                        <p class="text-slate-400 italic">{{ __('Not assigned to a cluster yet. Contact your coordinator to be assigned.') }}</p>
-                    @endif
                 </div>
 
                 {{-- Skills --}}

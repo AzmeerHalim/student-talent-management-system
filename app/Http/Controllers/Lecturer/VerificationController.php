@@ -39,6 +39,13 @@ class VerificationController extends Controller
                 ->orderBy('activity_name')->pluck('activity_name', 'id')
             : collect();
 
+        if ($profileId && $activityId && ! $activities->has($activityId)) {
+            $activityName = Activity::forLecturerRoster($profileId)->whereKey($activityId)->value('activity_name');
+            if ($activityName !== null) {
+                $activities->put($activityId, $activityName);
+            }
+        }
+
         return view('lecturer.verifications.index', compact('pending', 'activities', 'activityId'));
     }
 

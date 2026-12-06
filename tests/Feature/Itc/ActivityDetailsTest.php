@@ -31,6 +31,7 @@ test('ITC can open the activity roster and see stage counts for all registration
     $this->get(route('itc.activities.show', $activity))
         ->assertOk()
         ->assertSee('Participant Roster')
+        ->assertSeeText('List of Students Who Joined the Programme')
         ->assertSee('5 registered')
         ->assertSee($profiles[3]->matric_no)
         ->assertDontSee($outsideProfile->matric_no)

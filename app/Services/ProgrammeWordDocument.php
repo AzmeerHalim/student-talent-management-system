@@ -26,7 +26,7 @@ class ProgrammeWordDocument
                     $body .= $this->paragraph($section['text']);
                 }
                 if (isset($section['headings'])) {
-                    $body .= $this->table($section['headings'], $section['rows']);
+                    $body .= $this->table($section['headings'], $section['rows'], $section['empty'] ?? 'Tiada');
                 }
                 foreach ($section['images'] ?? [] as $image) {
                     $imageId++;
@@ -72,7 +72,7 @@ class ProgrammeWordDocument
             .'<w:sz w:val="'.$size.'"/></w:rPr><w:t xml:space="preserve">'.$text.'</w:t></w:r></w:p>';
     }
 
-    private function table(array $headings, array $rows): string
+    private function table(array $headings, array $rows, string $empty): string
     {
         $table = '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>';
         foreach (['top', 'left', 'bottom', 'right', 'insideH', 'insideV'] as $border) {
@@ -80,7 +80,7 @@ class ProgrammeWordDocument
         }
         $table .= '</w:tblBorders></w:tblPr><w:tblGrid>'.str_repeat('<w:gridCol/>', count($headings)).'</w:tblGrid>';
 
-        foreach ([$headings, ...($rows ?: [array_pad(['Tiada'], count($headings), '')])] as $index => $row) {
+        foreach ([$headings, ...($rows ?: [array_pad([$empty], count($headings), '')])] as $index => $row) {
             $header = $index === 0;
             $table .= '<w:tr><w:trPr><w:cantSplit/>'.($header ? '<w:tblHeader/>' : '').'</w:trPr>';
             foreach ($row as $value) {

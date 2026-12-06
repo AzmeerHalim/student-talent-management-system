@@ -6,7 +6,6 @@
 @php
     $pageStudents = $students->map(fn ($student) => ['id' => $student->id, 'name' => $student->user?->name ?? $student->student_name])->values();
     $pageSelection = collect(old('student_ids', []))->map(fn ($id) => (int) $id)->intersect($pageStudents->pluck('id'))->values();
-    $searchFilters = array_filter($filters);
 @endphp
 
 <div class="mx-auto max-w-7xl space-y-5" x-data="{
@@ -21,53 +20,19 @@
 }">
     <div>
         <h2 class="text-xl font-bold text-slate-800">{{ __('Talent Search') }}</h2>
-        <p class="mt-1 text-sm text-slate-600">{{ __('Find students by name, skills, interests, or cluster.') }}</p>
+        <p class="mt-1 text-sm text-slate-600">{{ __('Find students by their profile skills and interests.') }}</p>
     </div>
 
     <form method="GET" action="{{ route('itc.talent-search') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        @foreach ($selectedTalents as $talent)
-            <input type="hidden" name="talents[]" value="{{ $talent }}">
-        @endforeach
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label class="min-w-0 text-sm font-medium text-slate-700">
-                {{ __('Search students') }}
-                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="255" placeholder="{{ __('Name, matric number, or skill') }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
-            </label>
-            @foreach ([
-                'programme' => ['Programme', $programmes->filter()->mapWithKeys(fn ($programme) => [$programme => $programme])],
-                'year' => ['Year of Study', [1 => 'Year 1', 2 => 'Year 2', 3 => 'Year 3', 4 => 'Year 4']],
-                'cluster' => ['Cluster', $clusters->pluck('cluster_name', 'id')],
-            ] as $name => [$label, $options])
+        <div class="grid gap-3 sm:grid-cols-2">
+            @foreach (['skill' => ['Skill', 'e.g. Laravel'], 'interest' => ['Interest', 'e.g. Hackathons']] as $name => [$label, $example])
                 <label class="min-w-0 text-sm font-medium text-slate-700">
                     {{ __($label) }}
-                    <select name="{{ $name }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
-                        <option value="">{{ __('All') }}</option>
-                        @foreach ($options as $value => $option)
-                            <option value="{{ $value }}" @selected((string) ($filters[$name] ?? '') === (string) $value)>{{ $name === 'cluster' ? $option : __($option) }}</option>
-                        @endforeach
-                    </select>
+                    <input type="search" name="{{ $name }}" value="{{ $filters[$name] ?? '' }}" maxlength="255" placeholder="{{ __($example) }}"
+                        class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
                 </label>
             @endforeach
         </div>
-
-        @if ($allTalents->isNotEmpty())
-            <div class="mt-4 border-t border-slate-100 pt-3">
-                <p class="mb-2 text-xs font-medium text-slate-600">{{ __('Filter by talent') }}</p>
-                <div class="flex flex-wrap gap-1.5">
-                    @foreach ($allTalents as $talent)
-                        @php
-                            $active = in_array($talent, $selectedTalents, true);
-                            $talentFilters = $active ? array_values(array_diff($selectedTalents, [$talent])) : [...$selectedTalents, $talent];
-                        @endphp
-                        <a href="{{ route('itc.talent-search', $searchFilters + ['talents' => $talentFilters]) }}"
-                            @if ($active) aria-current="true" @endif
-                            class="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-medium {{ $active ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                            {{ $talent }}
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        @endif
 
         <div class="mt-4 flex flex-wrap gap-2">
             <button class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white">{{ __('Search') }}</button>
@@ -126,7 +91,7 @@
                 <thead class="bg-slate-50 text-slate-600">
                     <tr>
                         <th scope="col" class="px-4 py-3"><span class="sr-only">{{ __('Select') }}</span></th>
-                        @foreach (['Student', 'Programme', 'Cluster', 'Talent and Skills', 'Points'] as $heading)
+                        @foreach (['Student', 'Programme', 'Skills', 'Interests', 'Points'] as $heading)
                             <th scope="col" class="px-4 py-3 font-medium">{{ __($heading) }}</th>
                         @endforeach
                     </tr>
@@ -143,8 +108,8 @@
                                 <p class="text-xs text-slate-600">{{ $student->matric_no }}</p>
                             </td>
                             <td class="px-4 py-3 text-slate-700">{{ $student->programme }} {{ __('· Year') }} {{ $student->year }}</td>
-                            <td class="px-4 py-3 text-slate-700">{{ $student->cluster?->cluster_name ?? __('Unassigned') }}</td>
-                            <td class="px-4 py-3">@include('itc._student-talents', ['student' => $student])</td>
+                            <td class="px-4 py-3">@include('itc._profile-tags', ['tags' => $student->skills])</td>
+                            <td class="px-4 py-3">@include('itc._profile-tags', ['tags' => $student->interests])</td>
                             <td class="px-4 py-3 font-semibold text-violet-700">{{ (int) $student->approved_points }}</td>
                         </tr>
                     @endforeach
@@ -163,8 +128,17 @@
                         </span>
                     </label>
                     <p class="break-words text-xs text-slate-600">{{ $student->programme }} {{ __('· Year') }} {{ $student->year }}</p>
-                    <p class="break-words text-xs text-slate-600">{{ $student->cluster?->cluster_name ?? __('Unassigned') }} · {{ (int) $student->approved_points }} {{ __('points') }}</p>
-                    @include('itc._student-talents', ['student' => $student])
+                    <p class="text-xs text-slate-600">{{ (int) $student->approved_points }} {{ __('points') }}</p>
+                    <dl class="space-y-2">
+                        <div>
+                            <dt class="mb-1 text-xs font-semibold text-slate-600">{{ __('Skills') }}</dt>
+                            <dd>@include('itc._profile-tags', ['tags' => $student->skills])</dd>
+                        </div>
+                        <div>
+                            <dt class="mb-1 text-xs font-semibold text-slate-600">{{ __('Interests') }}</dt>
+                            <dd>@include('itc._profile-tags', ['tags' => $student->interests])</dd>
+                        </div>
+                    </dl>
                 </li>
             @endforeach
         </ul>

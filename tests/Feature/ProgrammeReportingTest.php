@@ -5,6 +5,7 @@ use App\Models\Activity;
 use App\Models\Category;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\ProgrammeDocuments;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -151,7 +152,13 @@ test('coordinator attendance drives the final report and separate HEPA roster an
     $activity->update(['activity_name' => 'Edited after finalising']);
 
     $this->get(route('coordinator.programme-reports.show', $activity))
-        ->assertOk()->assertSeeText($snapshot['activity']['name'])->assertSeeText('GRITT+ form values');
+        ->assertOk()->assertSeeText($snapshot['activity']['name'])
+        ->assertSeeText('Science, Technology, Engineering & Mathematics')
+        ->assertSeeText('7 · '.$coreArea->name)
+        ->assertSeeText('GRITT+ form values');
+    $reportSections = collect(app(ProgrammeDocuments::class)->finalReport($snapshot))->keyBy('heading');
+    expect($reportSections['5. Makluman Program']['rows'])->toContain(['Teras', '7 · '.$coreArea->name]);
+    expect($reportSections['LAMPIRAN A · SENARAI NAMA PELAJAR (PESERTA)']['headings'])->toBe(['Bil.', 'Nama Pelajar', 'No. Matrik']);
     $this->post(route('coordinator.programme-reports.submission', $activity), [
         'destination' => 'faculty', 'submitted_on' => today(Activity::TIMEZONE)->toDateString(),
     ])->assertSessionHasNoErrors();
@@ -163,7 +170,7 @@ test('coordinator attendance drives the final report and separate HEPA roster an
 
     foreach (['pdf', 'docx', 'xlsx'] as $format) {
         $this->actingAs($itc)->get(route('itc.activities.registrations', [$activity, $format]))
-            ->assertDownload('lampiran-a-registration-'.$activity->id.'.'.$format);
+            ->assertDownload('students-who-joined-programme-'.$activity->id.'.'.$format);
     }
     $this->actingAs($absent->user)->get(route('coordinator.programme-reports.hepa', $activity))->assertForbidden();
 });

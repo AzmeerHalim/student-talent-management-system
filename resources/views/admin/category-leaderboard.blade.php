@@ -1,12 +1,12 @@
 @extends('layouts.talentsys')
 
-@section('title', $category->name . ' Leaderboard')
+@section('title', $category->displayName() . ' ' . __('Leaderboard'))
 
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">
 
     <div class="flex justify-between items-center">
-        <h2 class="text-xl font-bold text-slate-800">{{ $category->name }} {{ __('Leaderboard') }}</h2>
+        <h2 class="text-xl font-bold text-slate-800">{{ $category->displayName() }} {{ __('Leaderboard') }}</h2>
         <form method="GET">
             <select name="programme" onchange="this.form.submit()"
                 class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:ring-2 focus:ring-violet-500 outline-none">
@@ -35,9 +35,8 @@
                         <td class="py-3 px-4 font-bold text-slate-400">#{{ $index + 1 }}</td>
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600">
-                                    {{ strtoupper(substr($s->user->name, 0, 1)) }}
-                                </div>
+                                <x-profile-avatar :name="$s->user->name" :photo-url="$s->leaderboardPhotoUrl()" :lazy="true"
+                                    class="h-7 w-7 rounded-full text-xs" />
                                 <span class="font-medium text-slate-800">{{ $s->user->name }}</span>
                             </div>
                         </td>
