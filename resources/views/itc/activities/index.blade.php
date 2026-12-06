@@ -1,91 +1,105 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Activities')
+@section('title', __('Manage Activities'))
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-6">
-    <div class="flex justify-between items-center">
-        <h2 class="text-xl font-bold text-slate-800">Manage Activities</h2>
-        <a href="{{ route('itc.activities.create') }}" class="inline-flex items-center gap-2 px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">
-            <i data-lucide="plus" class="w-4 h-4"></i> New Activity
+<div class="mx-auto max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-bold text-slate-800">{{ __('Manage Activities') }}</h2>
+        <a href="{{ route('itc.activities.create') }}" class="gradient-primary inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white shadow-sm">
+            <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i> {{ __('New Activity') }}
         </a>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
-                        <th class="py-3 px-4 font-medium">Name</th>
-                        <th class="py-3 px-4 font-medium">Type</th>
-                        <th class="py-3 px-4 font-medium">Category</th>
-                        <th class="py-3 px-4 font-medium">Level</th>
-                        <th class="py-3 px-4 font-medium">Date</th>
-                        <th class="py-3 px-4 font-medium">Status</th>
-                        <th class="py-3 px-4 font-medium">Invitations</th>
-                        <th class="py-3 px-4 font-medium">Actions</th>
+    <form method="GET" action="{{ route('itc.activities.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <label class="min-w-0 text-sm font-medium text-slate-700">
+                {{ __('Search activities') }}
+                <input name="q" type="search" maxlength="255" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Name or organiser') }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+            </label>
+            @foreach ([
+                'date' => ['Date', ['upcoming' => 'Upcoming', 'past' => 'Past']],
+                'category' => ['Category', $categories->pluck('name', 'id')],
+                'level' => ['Level', ['faculty' => 'Faculty', 'university' => 'University', 'state' => 'State', 'national' => 'National', 'international' => 'International']],
+                'registration' => ['Registration', ['open' => 'Open', 'closed' => 'Closed or unavailable']],
+            ] as $name => [$label, $options])
+                <label class="min-w-0 text-sm font-medium text-slate-700">
+                    {{ __($label) }}
+                    <select name="{{ $name }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+                        <option value="">{{ __('All') }}</option>
+                        @foreach ($options as $value => $option)
+                            <option value="{{ $value }}" @selected((string) ($filters[$name] ?? '') === (string) $value)>{{ $name === 'category' ? $option : __($option) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endforeach
+        </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <label class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="checkbox" name="closing" value="1" @checked($filters['closing'] ?? false) class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                {{ __('Closing in the next 7 days') }}
+            </label>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('itc.activities.index') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">{{ __('Clear filters') }}</a>
+                <button class="min-h-11 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-700">{{ __('Apply filters') }}</button>
+            </div>
+        </div>
+    </form>
+
+    <p class="text-sm font-medium text-slate-600">{{ $activities->total() }} {{ Str::plural('activity', $activities->total()) }}</p>
+    @if ($activities->isEmpty())
+        <p class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">{{ __('No activities match these filters.') }}</p>
+    @else
+        <div class="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600">
+                    <tr>
+                        @foreach (['Activity', 'Date', 'Registration', 'Registered', 'Actions'] as $label)
+                            <th scope="col" class="px-4 py-3 font-medium">{{ __($label) }}</th>
+                        @endforeach
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @forelse($activities as $a)
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4 font-medium text-slate-800">
-                            <a href="{{ route('itc.activities.show', $a) }}" class="text-violet-700 hover:underline focus-visible:underline">
-                                {{ $a->activity_name }}
-                            </a>
-                            @if($a->required_talents)
-                                <div class="flex flex-wrap gap-1 mt-1">
-                                    @foreach($a->required_talents as $t)
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700">{{ $t }}</span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4">{{ $a->activity_type }}</td>
-                        <td class="py-3 px-4">
-                            @if($a->category)
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ $a->category->name }}</span>
-                            @else
-                                <span class="text-xs text-slate-400">—</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">{{ ucfirst($a->activity_level) }}</span></td>
-                        <td class="py-3 px-4 text-slate-500">{{ $a->activity_date->format('d M Y') }}</td>
-                        <td class="py-3 px-4">
-                            @if($a->is_open)
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Open</span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-600">Closed</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4">
-                            @if($a->required_talents)
-                                <a href="{{ route('itc.activities.show', $a) }}#invitations" class="text-xs font-medium text-violet-700 hover:underline">
-                                    Preview invitations
-                                </a>
-                            @else
-                                <span class="text-xs text-slate-400">—</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4">
-                            <div class="flex gap-2">
-                                <a href="{{ route('itc.activities.edit', $a) }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</a>
-                                @if($a->participations_count === 0)
-                                    <form method="POST" action="{{ route('itc.activities.destroy', $a) }}" onsubmit="return confirm('Delete this activity?')">
-                                        @csrf @method('DELETE')
-                                        <button class="text-xs text-red-600 hover:text-red-700 font-medium">Delete</button>
-                                    </form>
+                    @foreach ($activities as $activity)
+                        <tr>
+                            <td class="px-4 py-3">
+                                <a href="{{ route('itc.activities.show', $activity) }}" class="font-semibold text-violet-700 hover:underline">{{ $activity->activity_name }}</a>
+                                <p class="mt-0.5 text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->name }}@endif</p>
+                                <p class="text-xs text-slate-500">{{ $activity->organizer }}</p>
+                            </td>
+                            <td class="px-4 py-3 text-slate-700">
+                                <p>{{ $activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }}</p>
+                                @if ($activity->registration_deadline)
+                                    <p class="mt-0.5 text-xs text-slate-500">{{ __('Deadline') }} {{ $activity->registration_deadline->locale(app()->getLocale())->translatedFormat('d M Y') }}</p>
                                 @endif
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="8" class="py-12 text-center text-slate-400">No activities yet.</td></tr>
-                    @endforelse
+                            </td>
+                            <td class="px-4 py-3"><x-activity-registration-status :activity="$activity" /></td>
+                            <td class="px-4 py-3 text-slate-700">{{ $activity->participations_count }} / {{ $activity->max_participants ?? __('Unlimited') }}</td>
+                            <td class="px-4 py-3">@include('itc.activities._actions', ['activity' => $activity])</td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
-    <div>{{ $activities->links() }}</div>
+
+        <ul class="space-y-3 md:hidden">
+            @foreach ($activities as $activity)
+                <li class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <a href="{{ route('itc.activities.show', $activity) }}" class="min-w-0 break-words text-sm font-semibold text-violet-700 hover:underline">{{ $activity->activity_name }}</a>
+                        <x-activity-registration-status :activity="$activity" />
+                    </div>
+                    <p class="text-xs text-slate-600">{{ $activity->activity_type }} · {{ __(ucfirst($activity->activity_level)) }}@if ($activity->category) · {{ $activity->category->name }}@endif</p>
+                    <p class="break-words text-xs text-slate-600">{{ $activity->organizer }}</p>
+                    <p class="text-xs text-slate-600">{{ $activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $activity->participations_count }} / {{ $activity->max_participants ?? __('Unlimited') }} {{ __('registered') }}</p>
+                    @if ($activity->registration_deadline)
+                        <p class="text-xs text-slate-600">{{ __('Registration deadline') }} {{ $activity->registration_deadline->locale(app()->getLocale())->translatedFormat('d M Y') }}</p>
+                    @endif
+                    @include('itc.activities._actions', ['activity' => $activity])
+                </li>
+            @endforeach
+        </ul>
+        {{ $activities->links() }}
+    @endif
 </div>
 @endsection

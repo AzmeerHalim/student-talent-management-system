@@ -1,11 +1,11 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Students')
+@section('title', __('Students'))
 
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6">
 
-    <h2 class="text-xl font-bold text-slate-800">Manage Students</h2>
+    <h2 class="text-xl font-bold text-slate-800">{{ __('Manage Students') }}</h2>
 
     @if(session('success'))
         <div class="flex items-center gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm">
@@ -22,16 +22,16 @@
                 </div>
                 <div>
                     <p class="text-sm font-medium text-slate-800">{{ $s->user->name }}</p>
-                    <p class="text-xs text-slate-400">{{ \App\Models\StudentProfile::PROGRAMMES[$s->programme] ?? $s->programme ?? 'Programme unavailable' }} | Year {{ $s->year }}</p>
+                    <p class="text-xs text-slate-400">{{ \App\Models\StudentProfile::PROGRAMMES[$s->programme] ?? $s->programme ?? __('Programme unavailable') }} {{ __('| Year') }} {{ $s->year }}</p>
                 </div>
             </div>
             <a href="{{ route('coordinator.students.edit', $s->id) }}"
                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-100 text-violet-700 hover:bg-violet-200 transition">
-                <i data-lucide="edit" class="w-3 h-3"></i> Edit
+                <i data-lucide="edit" class="w-3 h-3"></i> {{ __('Edit') }}
             </a>
         </div>
         @empty
-            <p class="px-4 py-8 text-center text-sm text-slate-500">No student profiles found.</p>
+            <p class="px-4 py-8 text-center text-sm text-slate-500">{{ __('No student profiles found.') }}</p>
         @endforelse
     </div>
     {{ $students->links() }}

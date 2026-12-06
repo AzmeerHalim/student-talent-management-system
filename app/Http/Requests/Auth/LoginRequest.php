@@ -50,7 +50,7 @@ class LoginRequest extends FormRequest
 
         if ($user && $user->role->value !== $this->input('role')) {
             throw ValidationException::withMessages([
-                'role' => 'This account is not registered as a '.str_replace('_', ' ', ucfirst($this->input('role'))).'.',
+                'role' => __('This account is not registered as a :role.', ['role' => UserRole::from($this->input('role'))->label()]),
             ]);
         }
 

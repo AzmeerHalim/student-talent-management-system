@@ -12,6 +12,8 @@ class Participation extends Model
 {
     use HasFactory;
 
+    public const REVIEW_STAGES = ['Awaiting Proof', 'Awaiting Lecturer', 'Awaiting Coordinator', 'Approved', 'Needs Correction'];
+
     protected $fillable = [
         'student_id',
         'activity_id',
@@ -134,6 +136,21 @@ class Participation extends Model
             ! $this->hasEvidence() => 'Awaiting Proof',
             default => 'Awaiting Lecturer',
         };
+    }
+
+    public function scopeForReviewStage(Builder $query, string $stage): Builder
+    {
+        // Keep this precedence aligned with reviewStage(), including historical approved records.
+        return $query->whereRaw(
+            "case
+                when participation_status = 'verified' or coordinator_status = 'approved' then 'Approved'
+                when participation_status = 'rejected' then 'Needs Correction'
+                when lecturer_status = 'verified' then 'Awaiting Coordinator'
+                when coalesce(trim(certificate_path), '') = '' and coalesce(trim(event_photo_path), '') = '' then 'Awaiting Proof'
+                else 'Awaiting Lecturer'
+            end = ?",
+            [$stage],
+        );
     }
 
     public function proofActionLabel(): string

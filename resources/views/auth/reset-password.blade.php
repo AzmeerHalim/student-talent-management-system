@@ -1,20 +1,17 @@
-<x-auth-recovery-layout title="Reset password" :step="2">
+<x-auth-recovery-layout title="{{ __('Reset password') }}" :step="2" :show-steps="$linkValid">
     @if (!$linkValid)
-        <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        </div>
-        <h1 id="recovery-heading" class="text-2xl font-bold tracking-tight text-slate-900">Let’s get you a new link</h1>
-        <p class="mt-3 text-sm leading-relaxed text-slate-500">This password reset link has expired, has already been used, or is incomplete. Request a new link to continue.</p>
-        <a href="{{ route('password.request') }}" class="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">Request a new reset link</a>
-        <p class="mt-5 text-xs leading-relaxed text-slate-500">If you requested more than one email, use the link in the most recent one.</p>
+        <h1 id="recovery-heading" class="text-3xl font-bold tracking-tight">{{ __('Let’s get you a new link') }}</h1>
+        <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ __('This password reset link has expired, has already been used, or is incomplete.') }}</p>
+        <a href="{{ route('password.request') }}" class="gradient-primary mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-700/20 hover:from-violet-700 hover:to-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+            {{ __('Request a new reset link') }}
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <p class="mt-5 text-xs leading-relaxed text-slate-600">{{ __('If you requested more than one email, use the link in the most recent one.') }}</p>
     @else
-        <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
-        </div>
-        <h1 id="recovery-heading" class="text-2xl font-bold tracking-tight text-slate-900">Choose a new password</h1>
-        <p class="mt-2 text-sm leading-relaxed text-slate-500">Set a password you haven’t used elsewhere. You’ll use it the next time you sign in.</p>
+        <h1 id="recovery-heading" class="text-3xl font-bold tracking-tight">{{ __('Choose a new password') }}</h1>
+        <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ __('After saving, you’ll return to sign in with your new password.') }}</p>
 
-        <form method="POST" action="{{ route('password.store') }}" class="mt-7 space-y-5" x-data="{ password: '', confirmation: '', submitting: false }" @submit="submitting = true" :aria-busy="submitting">
+        <form method="POST" action="{{ route('password.store') }}" class="mt-6 space-y-4" x-data="{ password: '', confirmation: '', submitting: false }" @submit="submitting = true" :aria-busy="submitting">
             @csrf
 
             <!-- Password Reset Token -->
@@ -22,25 +19,36 @@
 
             <!-- Email Address -->
             <div>
-                <label for="email" class="mb-2 block text-sm font-semibold text-slate-700">Account email</label>
-                <input id="email" name="email" type="email" value="{{ $request->query('email') }}" readonly required autocomplete="username" aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}" @error('email') aria-describedby="email-error" @enderror
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                @error('email') <p id="email-error" role="alert" class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
-                @error('token') <p role="alert" class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Account email') }}</label>
+                <div class="group relative">
+                    <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                    <input id="email" name="email" type="email" value="{{ $request->query('email') }}" readonly required autocomplete="username"
+                        @if ($errors->has('email') || $errors->has('token')) aria-describedby="{{ trim(($errors->has('email') ? 'email-error ' : '').($errors->has('token') ? 'token-error' : '')) }}" aria-invalid="true" @endif
+                        class="auth-field bg-slate-50 pr-3 text-slate-600 {{ $errors->has('email') || $errors->has('token') ? 'border-red-500' : 'border-slate-200' }}">
+                </div>
+                @error('email')
+                    <p id="email-error" role="alert" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                @enderror
+                @error('token')
+                    <p id="token-error" role="alert" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Password -->
-            <x-recovery-password-input name="password" label="New password" model="password" />
-            <p id="password-help" class="!mt-2 text-xs leading-relaxed text-slate-500">Use at least 8 characters. A longer mix of words, numbers, and symbols is harder to guess.</p>
+            <x-auth-password-input name="password" label="{{ __('New password') }}" minlength="8" x-model="password" hint="{{ __('Use at least 8 characters. A longer mix of words, numbers, and symbols is harder to guess.') }}" />
 
             <!-- Confirm Password -->
-            <x-recovery-password-input name="password_confirmation" label="Confirm new password" model="confirmation" />
-            <p x-cloak x-show="confirmation.length > 0" class="!mt-2 text-xs" :class="password === confirmation ? 'text-emerald-700' : 'text-amber-700'" x-text="password === confirmation ? 'Passwords match.' : 'Passwords must match.'" aria-live="polite"></p>
+            <div>
+                <x-auth-password-input name="password_confirmation" label="{{ __('Confirm new password') }}" minlength="8" x-model="confirmation" />
+                <p class="text-xs leading-relaxed" :class="password === confirmation ? 'text-emerald-700' : 'text-amber-700'" aria-live="polite">
+                    <span class="block" :class="{ 'mt-1.5': confirmation }" x-text="confirmation ? (password === confirmation ? @js(__('Passwords match.')) : @js(__('Passwords must match.'))) : ''"></span>
+                </p>
+            </div>
 
-            <button type="submit" :disabled="submitting" class="min-h-12 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-wait disabled:opacity-60">
-                <span x-text="submitting ? 'Updating password…' : 'Save new password'">Save new password</span>
+            <button type="submit" :disabled="submitting" class="gradient-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-700/20 hover:from-violet-700 hover:to-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-wait disabled:opacity-60">
+                <span x-text="submitting ? @js(__('Updating password…')) : @js(__('Save new password'))">{{ __('Save new password') }}</span>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </button>
         </form>
-        <p class="mt-6 text-center text-xs leading-relaxed text-slate-500">After saving, you’ll return to sign in with your new password.</p>
     @endif
 </x-auth-recovery-layout>

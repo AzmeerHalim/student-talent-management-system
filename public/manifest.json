@@ -54,10 +54,10 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Browse Activities",
-      "short_name": "Activities",
-      "description": "Explore and join faculty activities",
-      "url": "/student/activities",
+      "name": "My Participations",
+      "short_name": "Joined",
+      "description": "View your registrations and participation status",
+      "url": "/student/participations",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {

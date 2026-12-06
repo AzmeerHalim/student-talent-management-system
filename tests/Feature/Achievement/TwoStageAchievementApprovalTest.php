@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
     $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
-    $this->category = Category::firstOrCreate(['name' => 'Achievement Test Category '.uniqid()]);
+    $this->category = Category::official()->firstOrFail();
 
     $this->studentUser = User::updateOrCreate(
         ['email' => 'two_stage_ach_student@strms.test'],

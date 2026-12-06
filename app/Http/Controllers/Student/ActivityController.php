@@ -10,7 +10,7 @@ class ActivityController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Activity::query()->open()->upcoming()->registrationOpen();
+        $query = Activity::query()->upcomingForStudents();
 
         if ($request->filled('level')) {
             $query->where('activity_level', $request->level);
@@ -31,7 +31,8 @@ class ActivityController extends Controller
         $student = auth()->user()->studentProfile;
         $alreadyJoined = $student?->participations()->where('activity_id', $activity->id)->exists();
         $activity->loadCount('participations');
-        $deadlinePassed = $activity->registration_deadline?->lt(today()) === true;
+        $deadlinePassed = $activity->registration_deadline
+            && $activity->registration_deadline->toDateString() < today(Activity::TIMEZONE)->toDateString();
         $participantsCount = $activity->participantsCount();
         $spotsRemaining = $activity->spotsRemaining();
         $registrationClosedReason = $activity->registrationClosedReason();

@@ -1,6 +1,7 @@
 @props(['href' => '#', 'active' => false, 'icon' => 'circle', 'label' => '', 'badge' => null])
 
 <a href="{{ $href }}"
+    {{ $attributes->only('aria-label') }}
     @class([
         'relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 min-h-[54px] tap-highlight-transparent transition-all select-none',
         'text-violet-600 font-semibold' => $active,

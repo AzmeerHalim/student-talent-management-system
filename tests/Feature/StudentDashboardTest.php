@@ -1,10 +1,71 @@
 <?php
 
 use App\Models\Achievement;
+use App\Models\Activity;
 use App\Models\Leaderboard;
 use App\Models\Merit;
+use App\Models\Participation;
 use App\Models\StudentProfile;
 use App\Models\User;
+
+test('dashboard previews the next four activities with registration states', function () {
+    $student = StudentProfile::factory()->create();
+    $otherStudent = StudentProfile::factory()->create();
+    $activities = Activity::factory()->state(['registration_deadline' => null]);
+
+    $later = $activities->create(['activity_name' => 'Later campus event', 'activity_date' => today(Activity::TIMEZONE)->addDays(5)]);
+    $joined = $activities->create(['activity_name' => 'Student workshop', 'activity_date' => today(Activity::TIMEZONE)->addDay()]);
+    $today = $activities->create([
+        'activity_name' => 'Campus meet today',
+        'activity_date' => today(Activity::TIMEZONE),
+        'registration_deadline' => today(Activity::TIMEZONE),
+        'location' => 'Faculty Hall',
+    ]);
+    $full = $activities->create(['activity_name' => 'Capacity workshop', 'activity_date' => today(Activity::TIMEZONE)->addDays(2), 'max_participants' => 1]);
+    $fourth = $activities->create([
+        'activity_name' => 'Faculty exhibition',
+        'activity_date' => today(Activity::TIMEZONE)->addDays(2),
+        'registration_deadline' => today(Activity::TIMEZONE)->addDay(),
+    ]);
+
+    $activities->create(['activity_name' => 'Past campus event', 'activity_date' => today(Activity::TIMEZONE)->subDay()]);
+    $activities->create(['activity_name' => 'Closed campus event', 'activity_date' => today(Activity::TIMEZONE), 'is_open' => false]);
+    $activities->create(['activity_name' => 'Expired deadline event', 'activity_date' => today(Activity::TIMEZONE), 'registration_deadline' => today(Activity::TIMEZONE)->subDay()]);
+
+    Participation::create(['student_id' => $student->id, 'activity_id' => $joined->id]);
+    Participation::create(['student_id' => $otherStudent->id, 'activity_id' => $full->id]);
+
+    $this->actingAs($student->user)->get(route('student.dashboard'))
+        ->assertOk()
+        ->assertSeeInOrder(['Upcoming Activities', 'View all activities', $today->activity_name, 'Faculty Hall', 'Registration closes today', $joined->activity_name, '>Joined<', $full->activity_name, '>Full<', $fourth->activity_name, 'Register by '.today(Activity::TIMEZONE)->addDay()->format('j M Y')], false)
+        ->assertSee('aria-labelledby="upcoming-activity-'.$today->id.'-name"', false)
+        ->assertSee(route('student.activities.show', $today))
+        ->assertSee(route('student.activities.index'))
+        ->assertSee('aria-controls="student-sidebar-navigation student-sidebar-footer"', false)
+        ->assertDontSee('href="#upcoming-activities"', false)
+        ->assertDontSee($later->activity_name)
+        ->assertDontSee('Past campus event')
+        ->assertDontSee('Closed campus event')
+        ->assertDontSee('Expired deadline event');
+
+    $this->get(route('student.activities.index'))
+        ->assertOk()
+        ->assertSee($later->activity_name);
+});
+
+test('the full activities list filters eligible events by level and type', function () {
+    $student = StudentProfile::factory()->create();
+    $activities = Activity::factory()->state(['activity_date' => today(Activity::TIMEZONE)->addDay(), 'registration_deadline' => null]);
+    $activities->create(['activity_name' => 'National Skills Workshop', 'activity_level' => 'national', 'activity_type' => 'Workshop']);
+    $activities->create(['activity_name' => 'Faculty Skills Workshop', 'activity_level' => 'faculty', 'activity_type' => 'Workshop']);
+    $activities->create(['activity_name' => 'National Skills Seminar', 'activity_level' => 'national', 'activity_type' => 'Seminar']);
+
+    $this->actingAs($student->user)->get(route('student.activities.index', ['level' => 'national', 'type' => 'Workshop']))
+        ->assertOk()
+        ->assertSee('National Skills Workshop')
+        ->assertDontSee('Faculty Skills Workshop')
+        ->assertDontSee('National Skills Seminar');
+});
 
 test('dashboard ranks approved points above zero scores and stale cached positions', function () {
     $students = collect(['Zero Points', 'Lower Scorer', 'Middle Scorer', 'Student Demo', 'Fourth Scorer', 'Fifth Scorer', 'Sixth Scorer'])
@@ -58,6 +119,7 @@ test('dashboard excludes pending and rejected scores from rankings', function ()
     $this->actingAs($student->user)->get(route('student.dashboard'))
         ->assertOk()
         ->assertSeeInOrder(['0', 'Total Merit Points', '#-', 'Faculty Rank'])
+        ->assertSee('No upcoming activities at the moment.')
         ->assertSee('Rankings will appear once achievements are approved.');
 });
 

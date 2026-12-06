@@ -45,7 +45,7 @@ class AchievementController extends Controller
     {
         $student = $this->getStudent();
 
-        $query = Achievement::with('category', 'participation.activity')
+        $query = Achievement::withCurrentCategory()->with('participation.activity')
             ->where('student_id', $student->id);
 
         $currentStatus = $request->string('status')->toString() ?: 'all';
@@ -95,7 +95,7 @@ class AchievementController extends Controller
     {
         $this->getStudent(); // 🔥 ensure only student access
 
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::selectable()->orderBy('name')->get();
         $lecturers = AccompanyingLecturer::assignable()->with('user')->orderBy('lecturer_name')->get();
 
         return view('achievements.create', compact('categories', 'lecturers'));
@@ -117,7 +117,7 @@ class AchievementController extends Controller
      */
     public function show($id)
     {
-        $achievement = Achievement::with('category', 'participation.activity', 'accompanyingLecturer', 'lecturerReviewer', 'coordinatorReviewer')
+        $achievement = Achievement::withCurrentCategory()->with('participation.activity', 'accompanyingLecturer', 'lecturerReviewer', 'coordinatorReviewer')
             ->findOrFail($id);
 
         if ($achievement->student_id != $this->getStudent()->id) {
@@ -135,7 +135,7 @@ class AchievementController extends Controller
         $student = $this->getStudent();
 
         $achievement = Achievement::findOrFail($id);
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::selectable()->orderBy('name')->get();
         $lecturers = AccompanyingLecturer::assignable()->with('user')->orderBy('lecturer_name')->get();
 
         if ($achievement->student_id != $student->id) {
@@ -173,7 +173,7 @@ class AchievementController extends Controller
                 $request->validate([
                     'title' => 'required|string',
                     'level' => ['required', 'string', Rule::in(array_keys(config('achievements.scores')))],
-                    'category_id' => 'required|exists:categories,id',
+                    'category_id' => ['required', 'integer', Category::selectionRule()],
                     'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
                     'certificate' => [
                         'nullable', $achievement->hasEvidence() ? 'sometimes' : 'required_without:event_photo',
@@ -186,7 +186,7 @@ class AchievementController extends Controller
                     'location' => 'nullable|string',
                     'date_achieved' => 'nullable|date',
                 ], [
-                    'certificate.required_without' => 'Upload a certificate or event photo to submit this achievement.',
+                    'certificate.required_without' => __('Upload a certificate or event photo to submit this achievement.'),
                 ]);
 
                 foreach (['certificate' => 'certificates', 'event_photo' => 'event_photos'] as $field => $directory) {

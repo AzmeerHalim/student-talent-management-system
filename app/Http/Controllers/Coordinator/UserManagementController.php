@@ -128,7 +128,7 @@ class UserManagementController extends Controller
             $matchingEmail = AccompanyingLecturer::where('lecturer_email', $user->email)->lockForUpdate()->first();
 
             if ($matchingEmail && ($profile ? ! $matchingEmail->is($profile) : $matchingEmail->user_id !== null)) {
-                throw ValidationException::withMessages(['email' => 'This email is already used by a different lecturer profile.']);
+                throw ValidationException::withMessages(['email' => __('This email is already used by a different lecturer profile.')]);
             }
 
             $profile ??= $matchingEmail ?? new AccompanyingLecturer;

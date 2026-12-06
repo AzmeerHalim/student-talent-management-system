@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 
 class ClusterController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $clusters = Cluster::withCount('studentProfiles')->get();
+        $editId = $request->validate(['edit' => ['nullable', 'integer']])['edit'] ?? null;
+        $editingCluster = $editId === null ? null : Cluster::findOrFail($editId);
+        $clusters = Cluster::withCount('studentProfiles')->orderBy('cluster_name')->get();
 
-        return view('itc.clusters.index', compact('clusters'));
+        return view('itc.clusters.index', compact('clusters', 'editingCluster'));
     }
 
     public function store(Request $request)

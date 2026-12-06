@@ -8,15 +8,27 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Activity extends Model
 {
     use HasFactory;
 
+    public const TIMEZONE = 'Asia/Kuala_Lumpur';
+
+    public const GRITT_OUTCOMES = [
+        'Global' => 'Global',
+        'Resilience' => 'Cekal',
+        'Innovative' => 'Inovatif',
+        'Trustworthy' => 'Amanah',
+        'Talent' => 'Bakat',
+    ];
+
     protected $fillable = [
         'activity_name',
         'activity_type',
         'activity_date',
+        'activity_end_date',
         'registration_deadline',
         'organizer',
         'category_id',
@@ -28,22 +40,32 @@ class Activity extends Model
         'is_open',
         'max_participants',
         'required_talents',
+        'gritt_outcome',
+        'paperwork_path',
+        'paperwork_required',
     ];
 
     protected function casts(): array
     {
         return [
             'activity_date' => 'date',
+            'activity_end_date' => 'date',
             'registration_deadline' => 'date',
             'is_open' => 'boolean',
             'max_participants' => 'integer',
             'required_talents' => 'array',
+            'paperwork_required' => 'boolean',
         ];
     }
 
     public function participations(): HasMany
     {
         return $this->hasMany(Participation::class);
+    }
+
+    public function programmeReport(): HasOne
+    {
+        return $this->hasOne(ProgrammeReport::class);
     }
 
     public function invitations(): HasMany
@@ -73,15 +95,36 @@ class Activity extends Model
 
     public function scopeUpcoming($query)
     {
-        return $query->where('activity_date', '>=', now()->toDateString());
+        return $query->where('activity_date', '>=', today(self::TIMEZONE)->toDateString());
     }
 
     public function scopeRegistrationOpen($query)
     {
         return $query->where(function ($q) {
             $q->whereNull('registration_deadline')
-                ->orWhere('registration_deadline', '>=', now()->toDateString());
+                ->orWhere('registration_deadline', '>=', today(self::TIMEZONE)->toDateString());
         });
+    }
+
+    public function scopeUpcomingForStudents(Builder $query): Builder
+    {
+        return $query->open()->upcoming()->registrationOpen()->orderBy('activity_date')->orderBy('id');
+    }
+
+    public function scopeOpenForRegistration(Builder $query): Builder
+    {
+        return $query->open()->upcoming()->registrationOpen()->where(fn (Builder $capacity) => $capacity
+            ->whereNull('max_participants')
+            ->orWhere('max_participants', '>', Participation::query()
+                ->selectRaw('count(*)')
+                ->whereColumn('participations.activity_id', 'activities.id')));
+    }
+
+    public function scopeRegistrationClosingSoon(Builder $query): Builder
+    {
+        return $query->openForRegistration()
+            ->where('registration_deadline', '>=', today(self::TIMEZONE)->toDateString())
+            ->where('registration_deadline', '<', today(self::TIMEZONE)->addDays(7)->toDateString());
     }
 
     public function participantsCount(): int
@@ -107,15 +150,40 @@ class Activity extends Model
         return $this->participantsCount() >= $this->max_participants;
     }
 
-    public function registrationClosedReason(): ?string
+    public function registrationStatus(): string
     {
         return match (true) {
-            ! $this->is_open => 'Registration for this activity is closed.',
-            $this->activity_date->lt(today()) => 'This activity has already taken place.',
-            $this->registration_deadline?->lt(today()) === true => 'The registration deadline has passed.',
-            $this->isFull() => 'This activity is already full. No spots remaining.',
+            ! $this->is_open => 'Closed',
+            $this->activity_date->toDateString() < today(self::TIMEZONE)->toDateString() => 'Past',
+            $this->registration_deadline && $this->registration_deadline->toDateString() < today(self::TIMEZONE)->toDateString() => 'Deadline Passed',
+            $this->isFull() => 'Full',
+            default => 'Open',
+        };
+    }
+
+    public function registrationClosedReason(): ?string
+    {
+        return match ($this->registrationStatus()) {
+            'Closed' => 'Registration for this activity is closed.',
+            'Past' => 'This activity has already taken place.',
+            'Deadline Passed' => 'The registration deadline has passed.',
+            'Full' => 'This activity is already full. No spots remaining.',
             default => null,
         };
+    }
+
+    public function hasEnded(): bool
+    {
+        return ($this->activity_end_date ?? $this->activity_date)->toDateString() < today(self::TIMEZONE)->toDateString();
+    }
+
+    public function readyForRegistration(): bool
+    {
+        return ! $this->paperwork_required || (
+            $this->paperwork_path && $this->activity_end_date && $this->registration_deadline
+            && $this->max_participants && $this->gritt_outcome && $this->category?->reportingCoreArea()?->official_code
+            && filled($this->location) && $this->accompanying_id
+        );
     }
 
     public function getTalentsArray(): array

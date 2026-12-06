@@ -11,22 +11,22 @@ enum UserRole: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Student => 'Student',
             self::Coordinator => 'Talent Unit Coordinator',
             self::Lecturer => 'Accompanying Lecturer',
             self::ItcAdmin => 'ITC Admin',
-        };
+        });
     }
 
     public function portal(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Student => 'Student Portal',
             self::Coordinator => 'Coordinator Portal',
             self::Lecturer => 'Lecturer Portal',
             self::ItcAdmin => 'ITC Admin Portal',
-        };
+        });
     }
 
     public function dashboardRoute(): string

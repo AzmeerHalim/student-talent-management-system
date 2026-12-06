@@ -60,6 +60,11 @@ class Achievement extends Model
         return $this->hasMany(LecturerReassignment::class)->latest()->orderByDesc('id');
     }
 
+    public function scopeWithCurrentCategory(Builder $query): Builder
+    {
+        return $query->with(['category' => fn ($category) => $category->selectable()]);
+    }
+
     public function scopeAwaitingCoordinatorReview(Builder $query): Builder
     {
         return $query->whereNull('participation_id')

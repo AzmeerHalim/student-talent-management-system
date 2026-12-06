@@ -63,6 +63,13 @@ class StudentProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function profilePhotoUrl(): ?string
+    {
+        return $this->profile_photo_path
+            ? route('profile.photo.show', basename($this->profile_photo_path), absolute: false)
+            : null;
+    }
+
     public function cluster(): BelongsTo
     {
         return $this->belongsTo(Cluster::class);

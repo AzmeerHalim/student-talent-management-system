@@ -1,4 +1,4 @@
-@props(['title', 'step' => 1])
+@props(['title', 'step' => 1, 'showSteps' => true])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -11,51 +11,39 @@
     <title>{{ $title }} — TalentSys</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>[x-cloak] { display: none !important; }</style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-violet-100 via-blue-50 to-indigo-100 font-sans text-slate-800 antialiased">
-    <main class="min-h-screen flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div class="w-full max-w-4xl">
-            <a href="{{ route('login') }}" class="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-600">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
-                Back to sign in
-            </a>
+<body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="min-h-screen supports-[height:100svh]:min-h-[100svh] lg:grid lg:grid-cols-[45%_55%]">
+        <x-auth-intro>
+            <p id="intro-heading" class="mt-5 max-w-sm text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:mt-12 lg:text-[2.75rem] lg:leading-[1.08] xl:text-[3.25rem]">{{ __('Get back to') }} <span class="text-violet-200 lg:block">{{ __('your account') }}</span></p>
+        </x-auth-intro>
 
-            <div class="overflow-hidden rounded-3xl border border-white/70 bg-white shadow-xl shadow-indigo-900/10 md:grid md:grid-cols-5">
-                <aside class="relative hidden flex-col justify-between bg-gradient-to-br from-violet-700 to-indigo-900 p-8 text-white md:col-span-2 md:flex">
-                    <a href="{{ url('/') }}" class="inline-flex items-center gap-3 text-xl font-bold">
-                        <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-                            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5L2 9ZM6 11v6c4 3 8 3 12 0v-6M22 9v7"/></svg>
-                        </span>
-                        TalentSys
-                    </a>
-                    <div class="py-12">
-                        <span class="mb-5 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-violet-100">Account recovery</span>
-                        <h2 class="text-3xl font-bold leading-tight tracking-tight">Get back to<br>your next achievement.</h2>
-                        <p class="mt-4 text-sm leading-relaxed text-indigo-100">Recover access to your FSKTM talent profile in a few simple steps.</p>
-                        <ol class="mt-8 space-y-5 text-sm">
-                            @foreach (['Enter your registered email', 'Open the link in your inbox', 'Choose a new password'] as $instruction)
-                                <li class="flex items-center gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold">{{ $loop->iteration }}</span>{{ $instruction }}</li>
+        <section class="auth-panel flex min-w-0 flex-col justify-center px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-10 sm:pt-6 lg:px-8 lg:py-10 xl:px-14" aria-labelledby="recovery-heading">
+            <div class="mx-auto w-full max-w-[29rem]">
+                <a href="{{ route('login') }}" class="mb-2 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-violet-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
+                    {{ __('Back to sign in') }}
+                </a>
+
+                <div class="sm:rounded-[1.75rem] sm:border sm:border-slate-200 sm:bg-white sm:p-8 sm:shadow-xl sm:shadow-indigo-950/10 xl:p-10">
+                    @if ($showSteps)
+                        <ol class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold" aria-label="{{ __('Password recovery steps') }}">
+                            @foreach (['Request link', 'New password'] as $label)
+                                @php($current = $step === $loop->iteration)
+                                <li @if ($current) aria-current="step" @endif
+                                    class="flex items-center gap-2 {{ $current ? 'text-violet-700' : 'text-slate-600' }}">
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {{ $current ? 'bg-violet-600 text-white' : 'bg-violet-100 text-violet-700' }}" aria-hidden="true">{{ $loop->iteration < $step ? '✓' : $loop->iteration }}</span>
+                                    {{ __($label) }}
+                                </li>
                             @endforeach
                         </ol>
-                    </div>
-                    <p class="text-xs leading-relaxed text-indigo-200">Faculty of Computer Science &amp; Information Technology<br>Universiti Tun Hussein Onn Malaysia</p>
-                </aside>
+                    @endif
 
-                <section class="p-6 sm:p-10 md:col-span-3 md:p-10" aria-labelledby="recovery-heading">
-                    <a href="{{ url('/') }}" class="mb-8 inline-block text-lg font-extrabold text-violet-700 md:hidden">TalentSys <span class="text-xs font-medium text-slate-400">FSKTM · UTHM</span></a>
-                    <div class="mb-7 flex items-center gap-2 text-xs font-semibold" aria-label="Step {{ $step }} of 2">
-                        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-violet-600 text-white">{{ $step === 2 ? '✓' : '1' }}</span>
-                        <span class="{{ $step === 1 ? 'text-violet-700' : 'text-slate-500' }}">Request link</span>
-                        <span class="mx-1 h-px w-6 bg-slate-200" aria-hidden="true"></span>
-                        <span class="flex h-6 w-6 items-center justify-center rounded-full {{ $step === 2 ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-400' }}">2</span>
-                        <span class="{{ $step === 2 ? 'text-violet-700' : 'text-slate-400' }}">New password</span>
-                    </div>
                     {{ $slot }}
-                </section>
+                </div>
+                <p class="mt-5 text-center text-xs leading-relaxed text-slate-500">&copy; {{ now()->year }} {{ __('TalentSys · Faculty of Computer Science & Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia') }}</p>
             </div>
-            <p class="mt-6 text-center text-xs leading-relaxed text-slate-500">&copy; {{ now()->year }} TalentSys · FSKTM Student Affairs · UTHM</p>
-        </div>
+        </section>
     </main>
 </body>
 </html>

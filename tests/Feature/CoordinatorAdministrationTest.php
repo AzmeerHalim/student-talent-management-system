@@ -3,9 +3,40 @@
 use App\Enums\UserRole;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
+use App\Models\Category;
 use App\Models\StudentAward;
 use App\Models\StudentProfile;
 use App\Models\User;
+
+test('coordinator can add a mapped category to the active catalogue', function () {
+    $official = Category::official()->firstOrFail();
+    $historical = Category::create(['name' => 'Historical academic record']);
+    $coordinator = User::factory()->coordinator()->create();
+    $url = route('coordinator.categories');
+    $payload = ['name' => 'Robotics and automation', 'lampiran_h_category_id' => $official->id];
+
+    $this->actingAs($coordinator)->get($url)->assertOk()
+        ->assertSeeText('Add Category')
+        ->assertDontSeeText('Categories from earlier records')
+        ->assertDontSeeText($historical->name);
+
+    $this->post(route('coordinator.categories.store'), $payload)
+        ->assertRedirect($url)->assertSessionHasNoErrors();
+    $custom = Category::where('name', $payload['name'])->sole();
+    expect($custom->reportingCoreArea()->is($official))->toBeTrue();
+    $this->get($url)->assertSeeText($custom->name)->assertDontSeeText($historical->name);
+
+    $this->postJson(route('coordinator.categories.store'), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('name');
+    $this->postJson(route('coordinator.categories.store'), ['name' => 'Another category', 'lampiran_h_category_id' => $historical->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('lampiran_h_category_id');
+
+    $student = StudentProfile::factory()->create();
+    $this->actingAs($student->user)->post(route('coordinator.categories.store'), $payload)->assertForbidden();
+    $this->get(route('achievements.create'))->assertOk()->assertSeeText($custom->name)->assertDontSeeText($historical->name);
+    $this->actingAs(User::factory()->itcAdmin()->create())->get(route('itc.activities.create'))
+        ->assertOk()->assertSeeText($custom->name)->assertDontSeeText($historical->name);
+});
 
 test('coordinator can provision student and lecturer accounts that open their portals', function () {
     $coordinator = User::factory()->coordinator()->create();

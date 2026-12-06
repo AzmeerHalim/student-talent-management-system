@@ -1,77 +1,73 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Categories')
+@section('title', __('Categories'))
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="mx-auto max-w-4xl space-y-5">
+    <h2 class="text-xl font-bold text-slate-800">{{ __('Categories') }}</h2>
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="add-category-title">
+        <h3 id="add-category-title" class="text-base font-semibold text-slate-800">{{ __('Add Category') }}</h3>
+        <form action="{{ route('coordinator.categories.store') }}" method="POST" class="mt-4 space-y-4">
+            @csrf
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="min-w-0">
+                    <label for="category-name" class="block text-sm font-medium text-slate-700">{{ __('Category name') }}</label>
+                    <input id="category-name" name="name" value="{{ old('name') }}" required maxlength="255"
+                        @error('name') aria-invalid="true" aria-describedby="category-name-error" @enderror
+                        class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+                    @error('name')
+                        <p id="category-name-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="min-w-0">
+                    <label for="lampiran-h-category" class="block text-sm font-medium text-slate-700">{{ __('Lampiran H core area') }}</label>
+                    <select id="lampiran-h-category" name="lampiran_h_category_id" required
+                        aria-describedby="lampiran-h-hint @error('lampiran_h_category_id') lampiran-h-error @enderror"
+                        @error('lampiran_h_category_id') aria-invalid="true" @enderror
+                        class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+                        <option value="">{{ __('Select a core area') }}</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected((string) old('lampiran_h_category_id') === (string) $category->id)>
+                                {{ $category->official_code }} · {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <p id="lampiran-h-hint" class="mt-1 text-xs text-slate-500">{{ __('Programme reports use the selected official core area.') }}</p>
+                    @error('lampiran_h_category_id')
+                        <p id="lampiran-h-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+            <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>{{ __('Add Category') }}
+            </button>
+        </form>
+    </section>
 
-    <h2 class="text-xl font-bold text-slate-800">Manage Categories</h2>
-
-    @if(session('success'))
-        <div class="flex items-center gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm">
-            <i data-lucide="check-circle" class="w-4 h-4"></i> {{ session('success') }}
-        </div>
+    @if ($customCategories->isNotEmpty())
+        <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="custom-categories-title">
+            <h3 id="custom-categories-title" class="text-sm font-semibold text-slate-800">{{ __('Custom Categories') }}</h3>
+            <ul class="mt-2 divide-y divide-slate-100">
+                @foreach ($customCategories as $category)
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
+                        <span class="break-all font-medium text-slate-800">{{ $category->name }}</span>
+                        <span class="text-xs text-slate-600">{{ $category->lampiranHCategory->official_code }} · {{ $category->lampiranHCategory->name }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Add -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Add Category</h3>
-            <form method="POST" action="{{ route('admin.categories.store') }}" class="flex gap-3">
-                @csrf
-                <input type="text" name="name" required placeholder="e.g. Academic"
-                    class="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
-                <button type="submit"
-                    class="px-4 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">Add</button>
-            </form>
-        </div>
-
-        <!-- List -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Category List</h3>
-            <div class="space-y-2 max-h-80 overflow-y-auto">
-                @forelse($categories as $cat)
-                <div x-data="{ edit: false }"
-                    class="flex justify-between items-center px-3 py-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 transition">
-                    <template x-if="!edit">
-                        <div class="flex justify-between items-center w-full">
-                            <span class="text-sm text-slate-800">{{ $cat->name }}</span>
-                            <div class="flex gap-2">
-                                <button @@click="edit = true"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition">
-                                    <i data-lucide="pencil" class="w-3 h-3"></i>
-                                </button>
-                                <form method="POST" action="{{ route('admin.categories.delete', $cat->id) }}" class="inline"
-                                    onsubmit="return confirm('Delete this category?')">
-                                    @csrf @method('DELETE')
-                                    <button class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 transition">
-                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    </template>
-                    <template x-if="edit">
-                        <form method="POST" action="{{ route('admin.categories.update', $cat->id) }}" class="flex gap-2 w-full">
-                            @csrf @method('PUT')
-                            <input type="text" name="name" value="{{ $cat->name }}"
-                                class="flex-1 px-2 py-1 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                            <button class="px-2 py-1 rounded text-xs font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition">
-                                <i data-lucide="check" class="w-3 h-3"></i>
-                            </button>
-                            <button type="button" @@click="edit = false"
-                                class="px-2 py-1 rounded text-xs font-medium bg-slate-200 text-slate-600 hover:bg-slate-300 transition">
-                                <i data-lucide="x" class="w-3 h-3"></i>
-                            </button>
-                        </form>
-                    </template>
-                </div>
-                @empty
-                <p class="text-sm text-slate-400">No categories yet.</p>
-                @endforelse
-            </div>
-        </div>
-    </div>
-
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <h3 class="text-sm font-semibold text-slate-800">{{ __('Lampiran H') }}</h3>
+        <ol class="mt-3 grid gap-2 sm:grid-cols-2">
+            @foreach ($categories as $category)
+                <li class="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-violet-100 font-semibold text-violet-800">{{ $category->official_code }}</span>
+                    <span>{{ $category->name }}</span>
+                </li>
+            @endforeach
+        </ol>
+    </section>
 </div>
 @endsection

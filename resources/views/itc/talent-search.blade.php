@@ -1,157 +1,174 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Talent Search')
+@section('title', __('Talent Search'))
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-6" x-data="{ selected: [], selectAll: false, message: '' }">
-    <div class="flex justify-between items-center">
-        <div>
-            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <i data-lucide="search" class="w-6 h-6 text-violet-600"></i>
-                Find Students by Talent
-            </h2>
-            <p class="text-sm text-slate-500">Search for students with specific talents, skills, or interests for your activities.</p>
-        </div>
+@php
+    $pageStudents = $students->map(fn ($student) => ['id' => $student->id, 'name' => $student->user?->name ?? $student->student_name])->values();
+    $pageSelection = collect(old('student_ids', []))->map(fn ($id) => (int) $id)->intersect($pageStudents->pluck('id'))->values();
+    $searchFilters = array_filter($filters);
+@endphp
+
+<div class="mx-auto max-w-7xl space-y-5" x-data="{
+    roster: @js($pageStudents),
+    selected: @js($pageSelection),
+    message: @js(old('message', '')),
+    reviewing: false,
+    sending: false,
+    togglePage() {
+        this.selected = this.selected.length === this.roster.length ? [] : this.roster.map(student => student.id);
+    }
+}">
+    <div>
+        <h2 class="text-xl font-bold text-slate-800">{{ __('Talent Search') }}</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ __('Find students by name, skills, interests, or cluster.') }}</p>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <form method="GET" class="space-y-3">
-            <div class="flex flex-wrap items-center gap-3">
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search by name, matric, talent, skills..."
-                    class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                <select name="programme" onchange="this.form.submit()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                    <option value="">All Programmes</option>
-                    @foreach($programmes as $p)
-                        <option value="{{ $p }}" {{ request('programme') === $p ? 'selected' : '' }}>{{ $p }}</option>
-                    @endforeach
-                </select>
-                <select name="year" onchange="this.form.submit()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                    <option value="">All Years</option>
-                    @for($y = 1; $y <= 4; $y++)
-                        <option value="{{ $y }}" {{ request('year') == (string)$y ? 'selected' : '' }}>Year {{ $y }}</option>
-                    @endfor
-                </select>
-                <button type="submit" class="px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg">Search</button>
-            </div>
+    <form method="GET" action="{{ route('itc.talent-search') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        @foreach ($selectedTalents as $talent)
+            <input type="hidden" name="talents[]" value="{{ $talent }}">
+        @endforeach
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label class="min-w-0 text-sm font-medium text-slate-700">
+                {{ __('Search students') }}
+                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="255" placeholder="{{ __('Name, matric number, or skill') }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+            </label>
+            @foreach ([
+                'programme' => ['Programme', $programmes->filter()->mapWithKeys(fn ($programme) => [$programme => $programme])],
+                'year' => ['Year of Study', [1 => 'Year 1', 2 => 'Year 2', 3 => 'Year 3', 4 => 'Year 4']],
+                'cluster' => ['Cluster', $clusters->pluck('cluster_name', 'id')],
+            ] as $name => [$label, $options])
+                <label class="min-w-0 text-sm font-medium text-slate-700">
+                    {{ __($label) }}
+                    <select name="{{ $name }}" class="mt-1 block min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-violet-500 focus:ring-violet-500">
+                        <option value="">{{ __('All') }}</option>
+                        @foreach ($options as $value => $option)
+                            <option value="{{ $value }}" @selected((string) ($filters[$name] ?? '') === (string) $value)>{{ $name === 'cluster' ? $option : __($option) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endforeach
+        </div>
 
-            @if($allTalents->isNotEmpty())
-            <div class="pt-2 border-t border-slate-100">
-                <p class="text-xs text-slate-500 mb-2">Filter by talent:</p>
+        @if ($allTalents->isNotEmpty())
+            <div class="mt-4 border-t border-slate-100 pt-3">
+                <p class="mb-2 text-xs font-medium text-slate-600">{{ __('Filter by talent') }}</p>
                 <div class="flex flex-wrap gap-1.5">
-                    @foreach($allTalents as $t)
+                    @foreach ($allTalents as $talent)
                         @php
-                            $isActive = in_array($t, $selectedTalents);
-                            $routeName = request()->route()->getName();
-                            $currentTalents = is_array(request('talents')) ? request('talents') : array_filter(explode(',', request('talents', '')));
-                            $talentParam = $isActive ? array_values(array_diff($currentTalents, [$t])) : array_merge($currentTalents, [$t]);
-                            $talentParam = array_filter($talentParam, fn($v) => $v !== '');
+                            $active = in_array($talent, $selectedTalents, true);
+                            $talentFilters = $active ? array_values(array_diff($selectedTalents, [$talent])) : [...$selectedTalents, $talent];
                         @endphp
-                        <a href="{{ route($routeName, array_filter(['q' => request('q'), 'programme' => request('programme'), 'year' => request('year'), 'talents' => $talentParam ?: null])) }}"
-                            class="px-2.5 py-1 rounded-full text-xs font-medium transition {{ $isActive ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                            {{ $t }}
+                        <a href="{{ route('itc.talent-search', $searchFilters + ['talents' => $talentFilters]) }}"
+                            @if ($active) aria-current="true" @endif
+                            class="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-medium {{ $active ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                            {{ $talent }}
                         </a>
                     @endforeach
-                    @if(!empty($selectedTalents))
-                        @php $routeName = request()->route()->getName(); @endphp
-                        <a href="{{ route($routeName, array_filter(['q' => request('q'), 'programme' => request('programme'), 'year' => request('year')])) }}"
-                            class="px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100">
-                            Clear filters
-                        </a>
-                    @endif
                 </div>
             </div>
-            @endif
-        </form>
+        @endif
+
+        <div class="mt-4 flex flex-wrap gap-2">
+            <button class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white">{{ __('Search') }}</button>
+            <a href="{{ route('itc.talent-search') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">{{ __('Clear filters') }}</a>
+        </div>
+    </form>
+
+    @if ($errors->has('student_ids') || $errors->has('student_ids.*') || $errors->has('message'))
+        <p role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ $errors->first('student_ids') ?: ($errors->first('student_ids.*') ?: $errors->first('message')) }}</p>
+    @endif
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm font-medium text-slate-600">{{ $students->total() }} {{ Str::plural('student', $students->total()) }} {{ __('found') }}</p>
+        @if ($students->isNotEmpty())
+            <button type="button" x-cloak @click="togglePage(); reviewing = false" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-violet-700 hover:bg-violet-50">
+                <span x-text="selected.length === roster.length ? @js(__('Clear page selection')) : @js(__('Select this page'))"></span>
+            </button>
+        @endif
     </div>
 
     {{-- NOTIFY PANEL --}}
-    <div x-show="selected.length > 0" x-cloak class="bg-violet-50 border border-violet-200 rounded-xl p-4">
-        <form method="POST" action="{{ route('notify.students') }}">
-            @csrf
-            <template x-for="id in selected" :key="id">
-                <input type="hidden" name="student_ids[]" :value="id">
-            </template>
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div class="flex-1 w-full">
-                    <textarea name="message" x-model="message" required rows="2" maxlength="500"
-                        placeholder="Write a message to send to the selected students..."
-                        class="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 outline-none resize-none"></textarea>
-                </div>
-                <button type="submit" class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg whitespace-nowrap">
-                    Notify <span x-text="selected.length"></span> Student<span x-show="selected.length !== 1">s</span>
-                </button>
-            </div>
-        </form>
-    </div>
+    <section x-cloak x-show="selected.length" aria-labelledby="notification-composer" class="space-y-3 rounded-xl border border-violet-200 bg-violet-50 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="notification-composer" class="text-base font-semibold text-slate-800"><span x-text="selected.length"></span> {{ __('selected on this page') }}</h3>
+            <button type="button" @click="selected = []; reviewing = false" class="min-h-11 rounded px-2 text-sm font-semibold text-violet-700 hover:underline">{{ __('Clear selection') }}</button>
+        </div>
 
-    @if($students->count() > 0)
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
-                        <th class="py-3 px-4 font-medium w-10">
-                            <input type="checkbox"
-                                x-model="selectAll"
-                                @@change="if (selectAll) { selected = {{ json_encode($students->pluck('id')) }} } else { selected = [] }"
-                                class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
-                        </th>
-                        <th class="py-3 px-4 font-medium">Student</th>
-                        <th class="py-3 px-4 font-medium">Matric</th>
-                        <th class="py-3 px-4 font-medium">Programme</th>
-                        <th class="py-3 px-4 font-medium">Year</th>
-                        <th class="py-3 px-4 font-medium">Talent</th>
-                        <th class="py-3 px-4 font-medium">Skills</th>
-                        <th class="py-3 px-4 font-medium">Points</th>
+        <form x-show="!reviewing" @submit.prevent="reviewing = true" class="space-y-2">
+            <label for="notification-message" class="block text-sm font-medium text-slate-700">{{ __('Notification message') }}</label>
+            <textarea id="notification-message" x-model="message" required maxlength="500" rows="3" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-violet-500 focus:ring-violet-500"></textarea>
+            <button type="submit" class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white">{{ __('Review message') }}</button>
+        </form>
+
+        <form method="POST" action="{{ route('notify.students') }}" x-show="reviewing" @submit="sending = true" class="space-y-3">
+            @csrf
+            <template x-for="student in roster.filter(student => selected.includes(student.id))" :key="student.id">
+                <input type="hidden" name="student_ids[]" :value="student.id">
+            </template>
+            <input type="hidden" name="message" :value="message">
+            <div class="rounded-lg border border-violet-100 bg-white p-3 text-sm text-slate-700">
+                <p class="font-semibold">{{ __('Recipients') }}</p>
+                <p class="mt-1 break-words" x-text="roster.filter(student => selected.includes(student.id)).map(student => student.name).join(', ')"></p>
+                <p class="mt-3 font-semibold">{{ __('Message') }}</p>
+                <p class="mt-1 whitespace-pre-wrap break-words" x-text="message"></p>
+            </div>
+            <button type="button" @click="reviewing = false" class="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700">{{ __('Edit message') }}</button>
+            <button type="submit" :disabled="sending" class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60">{{ __('Send notification') }}</button>
+        </form>
+    </section>
+
+    @if ($students->isEmpty())
+        <p class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">{{ __('No students found matching your criteria.') }}</p>
+    @else
+        <div class="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600">
+                    <tr>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">{{ __('Select') }}</span></th>
+                        @foreach (['Student', 'Programme', 'Cluster', 'Talent and Skills', 'Points'] as $heading)
+                            <th scope="col" class="px-4 py-3 font-medium">{{ __($heading) }}</th>
+                        @endforeach
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @foreach($students as $s)
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4">
-                            <input type="checkbox"
-                                value="{{ $s->id }}"
-                                x-model="selected"
-                                class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
-                        </td>
-                        <td class="py-3 px-4 font-medium text-slate-800">{{ $s->user->name }}</td>
-                        <td class="py-3 px-4 text-slate-600">{{ $s->matric_no }}</td>
-                        <td class="py-3 px-4">{{ $s->programme }}</td>
-                        <td class="py-3 px-4">{{ $s->year }}</td>
-                        <td class="py-3 px-4">
-                            @if($s->talent)
-                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{{ $s->talent }}</span>
-                            @else
-                                <span class="text-xs text-slate-400">—</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4">
-                            @if($s->skills && count($s->skills) > 0)
-                                <div class="flex flex-wrap gap-1">
-                                    @foreach(array_slice($s->skills, 0, 3) as $skill)
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700">{{ $skill }}</span>
-                                    @endforeach
-                                    @if(count($s->skills) > 3)
-                                        <span class="text-[10px] text-slate-400">+{{ count($s->skills) - 3 }}</span>
-                                    @endif
-                                </div>
-                            @else
-                                <span class="text-xs text-slate-400">—</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-4 font-semibold text-violet-600">{{ $s->getTotalScore() }}</td>
-                    </tr>
+                    @foreach ($students as $student)
+                        <tr>
+                            <td class="px-4 py-3">
+                                <input type="checkbox" value="{{ $student->id }}" x-model.number="selected" @change="reviewing = false"
+                                    aria-label="Select {{ $student->user?->name ?? $student->matric_no }}" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                            </td>
+                            <td class="px-4 py-3">
+                                <p class="font-semibold text-slate-800">{{ $student->user?->name ?? $student->student_name }}</p>
+                                <p class="text-xs text-slate-600">{{ $student->matric_no }}</p>
+                            </td>
+                            <td class="px-4 py-3 text-slate-700">{{ $student->programme }} {{ __('· Year') }} {{ $student->year }}</td>
+                            <td class="px-4 py-3 text-slate-700">{{ $student->cluster?->cluster_name ?? __('Unassigned') }}</td>
+                            <td class="px-4 py-3">@include('itc._student-talents', ['student' => $student])</td>
+                            <td class="px-4 py-3 font-semibold text-violet-700">{{ (int) $student->approved_points }}</td>
+                        </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
-    <div>{{ $students->links() }}</div>
-    @else
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center text-slate-400">
-        <i data-lucide="users" class="w-12 h-12 mx-auto mb-3"></i>
-        <p>No students found matching your criteria.</p>
-    </div>
+
+        <ul class="space-y-3 md:hidden">
+            @foreach ($students as $student)
+                <li class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <label class="flex min-h-11 items-start gap-3 text-sm font-semibold text-slate-800">
+                        <input type="checkbox" value="{{ $student->id }}" x-model.number="selected" @change="reviewing = false" class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                        <span class="min-w-0 break-words">
+                            {{ $student->user?->name ?? $student->student_name }}
+                            <span class="block text-xs font-normal text-slate-600">{{ $student->matric_no }}</span>
+                        </span>
+                    </label>
+                    <p class="break-words text-xs text-slate-600">{{ $student->programme }} {{ __('· Year') }} {{ $student->year }}</p>
+                    <p class="break-words text-xs text-slate-600">{{ $student->cluster?->cluster_name ?? __('Unassigned') }} · {{ (int) $student->approved_points }} {{ __('points') }}</p>
+                    @include('itc._student-talents', ['student' => $student])
+                </li>
+            @endforeach
+        </ul>
+        {{ $students->links() }}
     @endif
 </div>
 @endsection

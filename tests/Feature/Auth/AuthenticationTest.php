@@ -40,4 +40,5 @@ test('users can logout', function () {
 
     $this->assertGuest();
     $response->assertRedirect('/');
+    $this->get('/')->assertOk()->assertViewIs('auth.login');
 });

@@ -136,7 +136,7 @@ class VerificationController extends Controller
             ]);
 
         return redirect()->route('lecturer.verifications.index')
-            ->with('success', "{$count} participation(s) verified and forwarded to coordinator.");
+            ->with('success', __(':count participation(s) verified and forwarded to coordinator.', ['count' => $count]));
     }
 
     public function bulkReject(Request $request)
@@ -165,7 +165,7 @@ class VerificationController extends Controller
             ]);
 
         return redirect()->route('lecturer.verifications.index')
-            ->with('success', "{$count} participation(s) rejected.");
+            ->with('success', __(':count participation(s) rejected.', ['count' => $count]));
     }
 
     private function authorizeAccess(Participation $participation): void

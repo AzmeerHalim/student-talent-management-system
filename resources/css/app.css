@@ -50,6 +50,145 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
+
+    .auth-field {
+        @apply min-h-12 w-full rounded-xl border bg-white pl-11 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet-600 focus:ring-2 focus:ring-violet-500/20;
+    }
+
+    .auth-field-icon {
+        @apply pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500 group-focus-within:text-violet-600;
+    }
+}
+
+.auth-intro [x-cloak],
+.auth-panel [x-cloak] {
+    display: none !important;
+}
+
+.auth-intro {
+    background-image: radial-gradient(ellipse at 100% 0%, #663bae 0%, transparent 62%),
+        linear-gradient(145deg, #35206a, #26184f 58%, #25235f);
+}
+
+.auth-intro::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image: radial-gradient(circle, rgb(221 214 254 / 0.22) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse at 100% 25%, black, transparent 64%);
+    content: '';
+}
+
+.auth-intro::after {
+    position: absolute;
+    z-index: -1;
+    top: -11rem;
+    right: -8rem;
+    width: 30rem;
+    height: 30rem;
+    background: radial-gradient(circle, rgb(167 139 250 / 0.42), transparent 67%);
+    pointer-events: none;
+    content: '';
+}
+
+.auth-panel {
+    background-image: radial-gradient(ellipse at 100% 0%, #ede9fe, transparent 66%);
+}
+
+.login-timeline-step:last-child .login-timeline-icon {
+    border-color: transparent;
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .auth-intro[data-motion]::after {
+        animation: auth-intro-glow 8s ease-in-out infinite alternate;
+    }
+
+    .auth-intro[data-motion] .login-timeline-track::after {
+        position: absolute;
+        left: 50%;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #ede9fe;
+        box-shadow: 0 0 12px 3px #a78bfa;
+        transform: translate(-50%, -50%);
+        animation: login-review-progress 6s linear infinite;
+        content: '';
+    }
+
+    .auth-intro[data-motion] .login-timeline-icon {
+        animation: login-review-step 6s ease-in-out infinite;
+    }
+
+    .login-timeline-step:nth-child(2) .login-timeline-icon {
+        animation-delay: 2.5s;
+    }
+
+    .login-timeline-step:nth-child(3) .login-timeline-icon {
+        animation-delay: 5s;
+    }
+
+    .auth-intro[data-motion='paused']::after,
+    .auth-intro[data-motion='paused'] .login-timeline-track::after,
+    .auth-intro[data-motion='paused'] .login-timeline-icon {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes auth-intro-glow {
+    from { transform: translate(12%, -5%) scale(0.92); }
+    to { transform: translate(-32%, 24%) scale(1.16); }
+}
+
+@keyframes login-review-progress {
+    0% {
+        top: 0;
+        opacity: 0;
+    }
+
+    6%, 90% {
+        opacity: 1;
+    }
+
+    96%, 100% {
+        top: 100%;
+        opacity: 0;
+    }
+}
+
+@keyframes login-review-step {
+    0%, 27%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 transparent;
+    }
+
+    10% {
+        transform: scale(1.06);
+        box-shadow: 0 0 0 4px rgb(196 181 253 / 0.22);
+    }
+}
+
+@screen xl {
+    .student-dashboard {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        grid-template-areas:
+            "overview activities"
+            "stats activities"
+            "charts activities"
+            "submissions activities"
+            "leaderboard activities";
+    }
+
+    .student-dashboard-overview { grid-area: overview; }
+    .student-dashboard-stats { grid-area: stats; }
+    .student-dashboard-activities { grid-area: activities; }
+    .student-dashboard-charts { grid-area: charts; }
+    .student-dashboard-submissions { grid-area: submissions; }
+    .student-dashboard-leaderboard { grid-area: leaderboard; }
 }
 
 /* Prevent iOS auto-zoom on form inputs by ensuring minimum 16px font-size */

@@ -1,135 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — TalentSys</title>
-    @vite(['resources/css/app.css'])
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script defer>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ __('Sign in — TalentSys') }}</title>
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TalentSys">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
     </script>
 </head>
-<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-100 via-blue-50 to-indigo-100 relative overflow-hidden">
+<body class="bg-white text-slate-900 antialiased">
+    <main class="min-h-screen supports-[height:100svh]:min-h-[100svh] lg:grid lg:grid-cols-[52%_48%]">
+        <x-auth-intro>
+            <h1 id="intro-heading" class="mt-5 text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:mt-12 lg:text-[2.75rem] lg:leading-[1.08] xl:text-[3.25rem]">{{ __('Your achievements,') }} <span class="text-violet-200 lg:block">{{ __('recognised.') }}</span></h1>
+            <p class="mt-2 max-w-md text-sm leading-relaxed text-indigo-100 lg:mt-5 lg:text-base">{{ __('Record your activities, submit achievements for verification, and track your merit points with FSKTM, UTHM.') }}</p>
 
-    <!-- Floating Orbs -->
-    <div class="absolute top-20 -left-20 w-72 h-72 bg-violet-300/30 rounded-full blur-3xl animate-pulse"></div>
-    <div class="absolute bottom-20 -right-20 w-96 h-96 bg-blue-300/30 rounded-full blur-3xl animate-pulse" style="animation-delay: 1s;"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-indigo-300/20 rounded-full blur-3xl animate-pulse" style="animation-delay: 2s;"></div>
-
-    <!-- Login Card -->
-    <div class="relative w-full max-w-md mx-4">
-        <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/20 p-8">
-
-            <!-- Logo -->
-            <div class="flex justify-center mb-6">
-                <div class="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center text-white shadow-lg">
-                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+            <div class="mt-9 hidden max-w-md rounded-3xl border border-white/15 bg-white/5 p-5 shadow-lg shadow-indigo-950/20 lg:block xl:p-6">
+                <h2 class="mb-3.5 text-sm font-semibold text-indigo-100">{{ __('Achievement review') }}</h2>
+                <div class="relative pl-5">
+                    <div class="login-timeline-track absolute bottom-6 left-1 top-6 w-px bg-violet-200/30" aria-hidden="true"></div>
+                    <ol class="grid gap-2">
+                        @foreach ([
+                            'file-up' => 'Evidence submitted',
+                            'shield-check' => 'Lecturer verified',
+                            'badge-check' => 'Coordinator approved',
+                        ] as $icon => $stage)
+                            <li class="login-timeline-step flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-indigo-950/25 px-2.5 py-1 text-sm font-medium">
+                                <span class="login-timeline-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-300/30 bg-violet-500/25 text-violet-100">
+                                    <i data-lucide="{{ $icon }}" class="h-4 w-4" aria-hidden="true"></i>
+                                </span>
+                                {{ __($stage) }}
+                            </li>
+                        @endforeach
+                    </ol>
                 </div>
             </div>
+        </x-auth-intro>
 
-            <!-- Title -->
-            <h2 class="text-2xl font-bold text-center text-slate-900">TalentSys</h2>
-            <p class="text-sm text-center text-slate-500 mt-1">FSKTM Student Talent Management System</p>
-            <p class="text-xs text-center text-slate-400 mt-0.5">Student Affairs FSKTM</p>
+        <section class="auth-panel flex flex-col justify-center bg-slate-50 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-7 sm:px-10 sm:pt-10 lg:px-8 lg:py-10 xl:px-14" aria-labelledby="sign-in-heading">
+            <div class="mx-auto w-full max-w-[29rem]">
+                <div class="sm:rounded-[1.75rem] sm:border sm:border-slate-200 sm:bg-white sm:shadow-xl sm:shadow-indigo-950/10">
+                    <div class="sm:p-8 xl:px-10 xl:py-9">
+                        <h2 id="sign-in-heading" class="text-3xl font-bold tracking-tight xl:text-4xl">{{ __('Sign in') }}</h2>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ __('Use your registered email and account role.') }}</p>
 
-            @if (session('status'))
-                <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                    {{ session('status') }} Sign in below with your new password and account role.
-                </div>
-            @endif
+                        @if (session('status'))
+                            <div role="status" class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                                {{ session('status') }} {{ __('Sign in below with your new password and account role.') }}
+                            </div>
+                        @endif
 
-            <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
-                @csrf
+                        <form method="POST" action="{{ route('login') }}" class="mt-5 space-y-4 sm:mt-6">
+                            @csrf
 
-                <!-- Email -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                            <i data-lucide="mail" class="w-5 h-5"></i>
-                        </span>
-                        <input type="email" name="email" value="{{ old('email') }}" required autofocus
-                            placeholder="Enter your email"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('email') border-red-300 @enderror">
+                            <div>
+                                <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email address') }}</label>
+                                <div class="group relative">
+                                    <i data-lucide="mail" class="auth-field-icon" aria-hidden="true"></i>
+                                    <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username" required
+                                        placeholder="{{ __('Enter your email') }}"
+                                        @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                                        class="auth-field pr-3 @error('email') border-red-500 @else border-slate-300 @enderror">
+                                </div>
+                                @error('email')
+                                    <p id="email-error" class="mt-1.5 text-sm text-red-700" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <x-auth-password-input name="password" label="{{ __('Password') }}" autocomplete="current-password" placeholder="{{ __('Enter your password') }}" />
+
+                            <div>
+                                <label for="role" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Account role') }}</label>
+                                <div class="group relative">
+                                    <i data-lucide="users" class="auth-field-icon" aria-hidden="true"></i>
+                                    <select id="role" name="role" required
+                                        @error('role') aria-invalid="true" aria-describedby="role-error" @enderror
+                                        class="auth-field pr-10 invalid:text-slate-500 @error('role') border-red-500 @else border-slate-300 @enderror">
+                                        <option value="">{{ __('Select your role') }}</option>
+                                        @foreach (\App\Enums\UserRole::cases() as $role)
+                                            <option value="{{ $role->value }}" @selected(old('role') === $role->value)>{{ $role->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @error('role')
+                                    <p id="role-error" class="mt-1.5 text-sm text-red-700" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                                <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-slate-700">
+                                    <input type="checkbox" name="remember" @checked(old('remember'))
+                                        class="rounded border-slate-400 text-violet-600 focus:ring-violet-600">
+                                    {{ __('Remember me') }}
+                                </label>
+                                <a href="{{ route('password.request') }}" class="inline-flex min-h-11 items-center font-semibold text-violet-700 hover:underline focus-visible:outline-violet-600">{{ __('Forgot password?') }}</a>
+                            </div>
+
+                            <button type="submit" class="gradient-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-700/20 hover:from-violet-700 hover:to-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                                {{ __('Sign in') }}
+                                <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                            </button>
+                        </form>
                     </div>
-                    @error('email')
-                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                    @enderror
+
+                    <p class="mt-5 border-t border-slate-200 pt-5 text-center text-sm text-slate-600 sm:mt-0 sm:rounded-b-[1.75rem] sm:bg-slate-50 sm:px-6 sm:py-5">
+                        {{ __('New to TalentSys?') }}
+                        <a href="{{ route('register') }}" class="font-semibold text-violet-700 hover:underline focus-visible:outline-violet-600">{{ __('Create a student account') }}</a>
+                    </p>
                 </div>
-
-                <!-- Password -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                            <i data-lucide="lock" class="w-5 h-5"></i>
-                        </span>
-                        <input type="password" name="password" required
-                            placeholder="Enter your password"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('password') border-red-300 @enderror">
-                    </div>
-                    @error('password')
-                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Role -->
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Login as</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
-                            <i data-lucide="users" class="w-5 h-5"></i>
-                        </span>
-                        <select name="role" required
-                            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('role') border-red-300 @enderror">
-                            <option value="">-- Select your role --</option>
-                            @foreach (\App\Enums\UserRole::cases() as $r)
-                                <option value="{{ $r->value }}" {{ old('role') === $r->value ? 'selected' : '' }}>{{ $r->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    @error('role')
-                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Remember + Forgot -->
-                <div class="flex items-center justify-between text-sm">
-                    <label class="flex items-center gap-2 text-slate-600">
-                        <input type="checkbox" name="remember"
-                            class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
-                        Remember me
-                    </label>
-                    <a href="{{ route('password.request') }}"
-                        class="text-violet-600 hover:text-violet-700 font-medium">
-                        Forgot password?
-                    </a>
-                </div>
-
-                <!-- Submit -->
-                <button type="submit"
-                    class="w-full py-2.5 gradient-primary text-white font-semibold rounded-lg hover:scale-[1.02] transition shadow-md">
-                    Login
-                </button>
-
-            </form>
-
-            <!-- Register link -->
-            <p class="mt-6 text-center text-sm text-slate-500">
-                Don't have an account?
-                <a href="{{ route('register') }}" class="text-violet-600 hover:text-violet-700 font-medium">Register</a>
-            </p>
-
-            <!-- Copyright -->
-            <p class="mt-6 text-xs text-center text-slate-400">
-                &copy; {{ date('Y') }} TalentSys — FSKTM Student Affairs
-            </p>
-
-        </div>
-    </div>
-
+                <p class="mt-5 text-center text-xs leading-relaxed text-slate-500">&copy; {{ now()->year }} {{ __('TalentSys · FSKTM Student Affairs · UTHM') }}</p>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

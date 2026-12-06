@@ -1,12 +1,12 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Achievement Approvals')
+@section('title', __('Achievement Approvals'))
 
 @section('content')
 <div class="max-w-7xl mx-auto space-y-5" x-data="{ selected: [], pageIds: @js($achievements->modelKeys()) }">
     <div>
-        <h2 class="text-xl font-bold text-slate-800">Achievement Approvals</h2>
-        <p class="mt-1 text-sm text-slate-500">Self-submitted achievements verified by a lecturer and ready for your decision.</p>
+        <h2 class="text-xl font-bold text-slate-800">{{ __('Achievement Approvals') }}</h2>
+        <p class="mt-1 text-sm text-slate-500">{{ __('Self-submitted achievements verified by a lecturer and ready for your decision.') }}</p>
     </div>
 
     @include('admin.approvals-tabs')
@@ -25,14 +25,14 @@
                 <input type="checkbox" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
                     :checked="selected.length === pageIds.length"
                     @change="selected = $event.target.checked ? pageIds.map(String) : []">
-                Select page
+                {{ __('Select page') }}
             </label>
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs text-slate-500" x-text="selected.length + ' selected'"></span>
                 <button type="button" :disabled="selected.length === 0" @click="$refs.bulkApprove.showModal()"
-                    class="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">Approve selected</button>
+                    class="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{{ __('Approve selected') }}</button>
                 <button type="button" :disabled="selected.length === 0" @click="$refs.bulkReject.showModal()"
-                    class="min-h-10 rounded-lg bg-red-50 px-3 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50">Reject selected</button>
+                    class="min-h-10 rounded-lg bg-red-50 px-3 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50">{{ __('Reject selected') }}</button>
             </div>
         </div>
 
@@ -42,7 +42,7 @@
                 <form method="POST" action="{{ route('coordinator.approvals.bulk-'.$action) }}" class="space-y-4">
                     @csrf
                     <div>
-                        <h3 id="bulk-{{ $action }}-title" class="font-bold text-slate-800">{{ $label }} selected achievements</h3>
+                        <h3 id="bulk-{{ $action }}-title" class="font-bold text-slate-800">{{ __($label) }} {{ __('selected achievements') }}</h3>
                         <p class="mt-1 text-sm text-slate-600" x-text="selected.length + ' achievements selected'"></p>
                     </div>
                     <template x-for="id in selected" :key="id">
@@ -50,15 +50,15 @@
                     </template>
                     @if($action === 'reject')
                         <div>
-                            <label for="bulk-rejection-reason" class="block text-sm font-medium text-slate-700">Reason for all selected achievements</label>
+                            <label for="bulk-rejection-reason" class="block text-sm font-medium text-slate-700">{{ __('Reason for all selected achievements') }}</label>
                             <textarea id="bulk-rejection-reason" name="rejection_reason" required maxlength="1000" rows="3"
                                 class="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-red-500 focus:ring-red-500"></textarea>
                         </div>
                     @endif
                     <div class="flex flex-wrap justify-end gap-2">
-                        <button type="button" @click="$el.closest('dialog').close()" class="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700">Cancel</button>
+                        <button type="button" @click="$el.closest('dialog').close()" class="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700">{{ __('Cancel') }}</button>
                         <button @class(['min-h-10 rounded-lg px-4 text-sm font-semibold text-white', 'bg-emerald-600 hover:bg-emerald-700' => $action === 'approve', 'bg-red-600 hover:bg-red-700' => $action === 'reject'])>
-                            {{ $label }} selected
+                            {{ __($label) }} {{ __('selected') }}
                         </button>
                     </div>
                 </form>
@@ -72,33 +72,33 @@
                 <label class="flex items-center gap-2 self-start text-sm text-slate-600">
                     <input type="checkbox" value="{{ $achievement->id }}" x-model="selected"
                         class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
-                    <span class="md:sr-only">Select <span class="sr-only">{{ $achievement->title }}</span></span>
+                    <span class="md:sr-only">{{ __('Select') }} <span class="sr-only">{{ $achievement->title }}</span></span>
                 </label>
                 <div class="min-w-0">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $achievement->title }}</h3>
                     <p class="text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
                     <p class="text-xs text-slate-500">{{ $achievement->student?->programme }}</p>
-                    <p class="mt-2 text-xs text-slate-600">{{ $achievement->category?->name ?? 'Uncategorised' }} · {{ ucfirst($achievement->level) }} · {{ $achievement->approvalScore() }} points on approval</p>
+                    <p class="mt-2 text-xs text-slate-600">{{ $achievement->category?->name ?? __('Uncategorised') }} · {{ __(ucfirst($achievement->level)) }} · {{ $achievement->approvalScore() }} {{ __('points on approval') }}</p>
                     @if($achievement->description)
                         <p class="mt-2 whitespace-pre-line break-words text-sm text-slate-600">{{ $achievement->description }}</p>
                     @endif
                 </div>
                 <div>
-                    <p class="text-sm font-semibold text-emerald-700">Lecturer verified</p>
-                    <p class="text-xs text-slate-600">{{ $achievement->lecturerReviewer?->name ?? 'Lecturer' }} · {{ $achievement->lecturer_reviewed_at?->format('d M Y') ?? 'Date unavailable' }}</p>
+                    <p class="text-sm font-semibold text-emerald-700">{{ __('Lecturer verified') }}</p>
+                    <p class="text-xs text-slate-600">{{ $achievement->lecturerReviewer?->name ?? __('Lecturer') }} · {{ $achievement->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? __('Date unavailable') }}</p>
                     @if($achievement->lecturer_notes)
                         <p class="mt-1 break-words text-xs text-slate-600">{{ $achievement->lecturer_notes }}</p>
                     @endif
                     <!-- Evidence -->
                     <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-violet-700">
                         @if($achievement->certificate)
-                            <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" rel="noopener" class="hover:underline">Open certificate</a>
+                            <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open certificate') }}</a>
                         @endif
                         @if($achievement->event_photo_path)
-                            <a href="{{ asset('storage/'.$achievement->event_photo_path) }}" target="_blank" rel="noopener" class="hover:underline">Open event photo</a>
+                            <a href="{{ asset('storage/'.$achievement->event_photo_path) }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open event photo') }}</a>
                         @endif
                         @if(!$achievement->certificate && !$achievement->event_photo_path)
-                            <span class="font-normal text-slate-500">No evidence attached</span>
+                            <span class="font-normal text-slate-500">{{ __('No evidence attached') }}</span>
                         @endif
                     </div>
                     @include('admin.approvals-reassignments', ['reassignments' => $achievement->lecturerReassignments])
@@ -106,30 +106,30 @@
                 <div class="flex flex-wrap items-start gap-2">
                     <form method="POST" action="{{ route('coordinator.achievements.approve', $achievement) }}">
                         @csrf
-                        <button class="min-h-10 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700">Approve</button>
+                        <button class="min-h-10 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700">{{ __('Approve') }}</button>
                     </form>
                     <button type="button" @click="document.getElementById('reject-achievement-{{ $achievement->id }}').showModal()"
-                        class="min-h-10 rounded-lg bg-red-50 px-3 text-sm font-semibold text-red-700 hover:bg-red-100">Reject</button>
+                        class="min-h-10 rounded-lg bg-red-50 px-3 text-sm font-semibold text-red-700 hover:bg-red-100">{{ __('Reject') }}</button>
                     <dialog id="reject-achievement-{{ $achievement->id }}" aria-labelledby="reject-title-{{ $achievement->id }}"
                         class="w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-5 shadow-xl backdrop:bg-slate-900/50">
                         <form method="POST" action="{{ route('coordinator.achievements.reject', $achievement) }}" class="space-y-4">
                             @csrf
-                            <h4 id="reject-title-{{ $achievement->id }}" class="font-bold text-slate-800">Reject {{ $achievement->title }}</h4>
+                            <h4 id="reject-title-{{ $achievement->id }}" class="font-bold text-slate-800">{{ __('Reject') }} {{ $achievement->title }}</h4>
                             <div>
-                                <label for="reason-{{ $achievement->id }}" class="block text-sm font-medium text-slate-700">Reason shown to the student</label>
+                                <label for="reason-{{ $achievement->id }}" class="block text-sm font-medium text-slate-700">{{ __('Reason shown to the student') }}</label>
                                 <textarea id="reason-{{ $achievement->id }}" name="rejection_reason" required maxlength="1000" rows="3"
                                     class="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-red-500 focus:ring-red-500"></textarea>
                             </div>
                             <div class="flex flex-wrap justify-end gap-2">
-                                <button type="button" @click="$el.closest('dialog').close()" class="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700">Cancel</button>
-                                <button class="min-h-10 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700">Reject achievement</button>
+                                <button type="button" @click="$el.closest('dialog').close()" class="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700">{{ __('Cancel') }}</button>
+                                <button class="min-h-10 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700">{{ __('Reject achievement') }}</button>
                             </div>
                         </form>
                     </dialog>
                 </div>
             </article>
         @empty
-            <p class="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">No achievements awaiting your approval.</p>
+            <p class="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">{{ __('No achievements awaiting your approval.') }}</p>
         @endforelse
 
         {{ $achievements->links() }}

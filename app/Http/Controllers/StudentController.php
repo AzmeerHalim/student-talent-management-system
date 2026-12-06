@@ -2,17 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\Category;
-use App\Models\Student;
 use App\Models\StudentProfile;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class StudentController extends Controller
 {
+    public function dashboard(Request $request): View
+    {
+        $studentId = $request->user()->studentProfile?->id;
+        $upcomingActivities = Activity::query()
+            ->upcomingForStudents()
+            ->withCount('participations')
+            ->withExists(['participations as already_joined' => fn ($query) => $query->where('student_id', $studentId)])
+            ->limit(4)
+            ->get();
+
+        return view('dashboard', compact('upcomingActivities'));
+    }
+
     public function profile()
     {
-        $student = auth()->user()->student;
+        $student = auth()->user()->studentProfile;
 
         if (! $student) {
             return redirect('/dashboard')->with('error', 'Profile not found');
@@ -23,7 +37,7 @@ class StudentController extends Controller
 
     public function editProfile()
     {
-        $student = auth()->user()->student;
+        $student = auth()->user()->studentProfile;
 
         if (! $student) {
             return redirect('/dashboard');
@@ -139,9 +153,11 @@ class StudentController extends Controller
 
     public function leaderboard(Request $request)
     {
-        $categoryId = $request->category_id;
+        $categories = Category::selectable()->orderBy('name')->get();
+        $requestedCategory = filter_var($request->query('category_id'), FILTER_VALIDATE_INT);
+        $categoryId = $requestedCategory ? $categories->firstWhere('id', $requestedCategory)?->id : null;
 
-        $students = Student::with(['user', 'achievements'])
+        $students = StudentProfile::with('user')
             ->get()
             ->map(function ($student) use ($categoryId) {
 
@@ -159,8 +175,6 @@ class StudentController extends Controller
             })
             ->sortByDesc('total_score')
             ->values();
-
-        $categories = Category::all();
 
         return view('students.leaderboard', compact('students', 'categories', 'categoryId'));
     }

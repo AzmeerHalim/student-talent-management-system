@@ -59,9 +59,9 @@ enum UserRole: string
 | Role | Enum Key | Portal Label | Route Prefix / Middleware | Primary Scope |
 |---|---|---|---|---|
 | **Student** | `student` | Student Portal | `/student` (`student`) | Browse activities, join and submit proof, track or resubmit achievements, view points, leaderboard, profile, and coordinator-issued awards. |
-| **Coordinator** | `coordinator` | Coordinator Portal | `/coordinator` (`coordinator`) | Faculty administrator and final stage-2 approver. Manages users, students, categories, awards, reports, announcements, and personal account settings. The Approvals workspace links both final queues, cases awaiting lecturer review, and decision history. Legacy `/admin` routes also use this role. |
+| **Coordinator** | `coordinator` | Coordinator Portal | `/coordinator` (`coordinator`) | Faculty administrator and final stage-2 approver. Manages users, students, awards, reports, announcements, and personal account settings. Adds categories mapped to the official catalogue and finalises programme reports for faculty and HEPA. The Approvals workspace links both final queues, cases awaiting lecturer review, and decision history. Legacy `/admin` routes also use this role. |
 | **Lecturer** | `lecturer` | Lecturer Portal | `/lecturer` (`lecturer`) | Stage-1 verifier for assigned participations and self-submitted achievements with evidence. |
-| **ITC Admin** | `itc_admin` | ITC Admin Portal | `/itc` (`itc`) | Creates activities, tracks the roster and review stages, manages talent clusters, searches for student talent, and previews and invites matching students. |
+| **ITC Admin** | `itc_admin` | ITC Admin Portal | `/itc` (`itc`) | Creates activities with approved paperwork, tracks registration and verification, exports registration rosters, manages talent clusters, and invites matching students. |
 
 ### Middleware Registration (`bootstrap/app.php`)
 ```php
@@ -89,6 +89,9 @@ erDiagram
     USERS ||--o{ NOTIFICATIONS : "receives"
     USERS ||--o{ ANNOUNCEMENTS : "publishes"
     ACTIVITIES ||--o{ NOTIFICATIONS : "tracks invitations"
+    ACTIVITIES ||--o| PROGRAMME_REPORTS : "has a report"
+    ACTIVITIES ||--o{ PROGRAMME_ATTENDEES : "records attendance"
+    STUDENT_PROFILES ||--o{ PROGRAMME_ATTENDEES : "attends"
 
     CLUSTERS ||--o{ STUDENT_PROFILES : "groups"
     CATEGORIES ||--o{ ACTIVITIES : "categorizes"
@@ -117,11 +120,13 @@ erDiagram
 
 2. **`StudentProfile` (`app/Models/StudentProfile.php`)**:
    - Stores rich student metadata: `matric_no`, `ic_number`, `phone`, `programme`, `year`, `cgpa`, `faculty`, `department`, `talent`, `skills` (JSON array), `interests` (JSON array), `cluster_id`, `student_status`.
+   - The nullable `profile_photo_path` stores the student's profile picture on the private local disk.
    - Helper methods: `getTotalScore()`, `getScoreByCategory($id)`.
 
 3. **`Activity` (`app/Models/Activity.php`)**:
    - Managed by ITC Admin.
    - Fields: `activity_name`, `activity_type`, `activity_date`, `registration_deadline`, `category_id`, `accompanying_id`, `max_participants`, `required_talents` (JSON array), `is_open`.
+   - The activity end date, GRITT outcome, and approved paperwork path support programme reporting. The private PDF is accessible to ITC, Coordinator, and the assigned accompanying lecturer or participation reviewer. `paperwork_required` enables publication requirements for new activities without retroactively closing legacy events.
    - Matching checks active students' talent, skills, and interests. Invitations exclude prior recipients and students who already registered. The first in-app invitation for each activity and user is linked through `notifications.invited_activity_id`. A registration on or after the recorded invitation counts toward conversion.
 
 4. **`Participation` (`app/Models/Participation.php`)**:
@@ -174,6 +179,18 @@ erDiagram
    ↳ ITC can see the decision on the Activity Details roster. Closing registration preserves participation history.
 ```
 
+The Student Dashboard previews the next four open activities with an upcoming date and an active registration deadline in a sticky right sidebar on wide screens. The full list shares these filters and orders activities by date, then ID. The My Participations menu opens the student's registrations, proof uploads, and review statuses.
+
+ITC manages upcoming events and near-term deadlines from its dashboard. The Activities list filters by name or organiser, date, category, level, and effective registration status. Creation and editing return to Activity Details. Duplication prefills a new form with fresh dates, and auto-invite is opt-in. The ITC-only registration action closes or reopens registration without changing the roster. Reopening checks the activity date, deadline, and capacity. Roster search and stage filters use the existing two-stage review rules. Cluster membership is visible through the Talent Search cluster filter, and ITC reviews the selected students and message before sending a notification.
+
+### Programme Paperwork and Reporting
+
+- New registrations require the approved PDF, start and end dates, deadline, capacity, venue, official Lampiran H core area, GRITT outcome, and accompanying lecturer. The approved PDF is uploaded after external approval. The deadline is inclusive in Asia/Kuala_Lumpur, and the registration transaction locks the activity before checking capacity and duplicate sign-ups. ITC can export all sign-ups as Lampiran A in PDF, Word, or Excel.
+- `categories.official_code` stores the 16 Lampiran H codes. The Coordinator Categories page also adds custom categories linked to one official area through `lampiran_h_category_id`. Activities and self-submitted achievements can use either kind, and programme reports resolve custom categories to their linked official code. Historical categories remain attached to their records and are omitted from the coordinator catalogue and new-record selectors. The report category and GRITT outcome are separate from the activity category.
+- Student views show current catalogue categories in labels, merit breakdowns, forms, and leaderboard filters. Old category links still count toward overall approved merit and remain available for staff review. Students select a current category when resubmitting a historical achievement, and saved leaderboard links to a retired category open the overall standings.
+- Programme Reports under `/coordinator/programme-reports` is restricted to the Coordinator. After the activity end date, the coordinator records per-student attendance and committee roles, completes the report draft, and finalises it directly. Finalisation requires complete attendance and report details, including four private photos and an actual cost matching the expenses. Earlier unfinalised reports can be edited as drafts. The saved snapshot contains the confirmed participant list, the deduplicated present UTHM participant/AJK roster, and document data.
+- Coordinator downloads the final Malay PDF or DOCX with Lampiran A–H, uses the copy-ready faculty summary, and downloads the HEPA two-column Excel roster with the GRITT+ form values. The two submission dates are recorded independently after manual submission. The application accepts JPG photos by default and also accepts PNG when the PHP GD extension is enabled for PDF generation.
+
 ### Review Oversight and Faculty Administration
 
 - The coordinator acts on records after lecturer verification. The Awaiting Lecturer view includes eligible pending records with missing or unavailable assignees. Reassignment requires an active linked lecturer and a reason. The review history records the coordinator, previous and new lecturers, and time.
@@ -187,13 +204,24 @@ erDiagram
 - The student dashboard calculates its points, faculty rank, and top-five podium from approved achievement scores directly, so stale cached positions cannot affect the display. Only students with positive points are ranked; ties use ascending student profile ID. The dashboard does not display talent tiers.
 - **Note on scale**: Global recomputation occurs on any achievement create/update/delete via `App\Observers\AchievementObserver`. As data volume grows, this should eventually be offloaded to a queued job.
 
-### Password Recovery (All Roles)
+### Sign-In and Password Recovery (All Roles)
+- Guests see the same sign-in screen at `/` and `/login`. The form submits to `POST /login` and sends users to the dashboard for their role. Authenticated visitors to either sign-in URL are redirected through `/dashboard`. Signing out returns to `/`.
 - `/forgot-password` and `/reset-password/{token}` use Laravel's password broker and the shared `x-auth-recovery-layout` Blade component. Links expire according to `auth.passwords.users.expire` (60 minutes by default), are single-use, and identify the account by email without requiring a role selection.
 - Requests return the same confirmation for unknown accounts and broker-throttled requests. SMTP delivery failures show a retry message and remove the unsent token so another request can be made immediately.
 - `AppServiceProvider` registers IP-based `password-reset-link` (5/minute) and `password-reset` (10/minute) limiters for the POST routes in `routes/auth.php`; broker throttling also limits email sends per account to once every 60 seconds.
 - Invalid, expired, or used links display a recovery action. Successful resets rotate the remember token and return to login with a visible confirmation. Email uses Laravel's configured mailer; `APP_URL` must match the accessible application URL when deployed.
 
 ---
+
+### Website Language
+
+- The public account screens and four authenticated portals share an English and Bahasa Melayu switch. The CSRF-protected `POST /language/{locale}` accepts the two supported locales, returns to a local page, and sets the encrypted `talentsys_locale` browser cookie. `SetLocale` applies the preference to web requests across navigation, sign-in, and sign-out. English is the default.
+- Use Laravel translation helpers for interface copy. Source English strings serve as JSON keys in `lang/ms.json`. Laravel message groups for Malay live in `lang/ms/`. Keep route parameters, enum values, and saved or user-entered content stable across languages.
+
+### Student Profile Pictures
+
+- Edit Profile has a separate picture form under the student guard. Students can upload a JPG, PNG, or WebP up to 2 MB without submitting the academic fields. A successful upload replaces the current picture and deletes the previous file after the database update commits.
+- Authenticated students can retrieve only their own current picture. The profile and personal navigation use the initials fallback when there is no picture. The service worker skips the picture route.
 
 ## 6. Directory Structure & Key Files
 
@@ -254,9 +282,10 @@ TalentSys features a dedicated mobile-first Progressive Web App (PWA) layer desi
 
 2. **Offline & Service Worker Support**:
    - `public/sw.js`: Pre-caches offline shell, implements Network-First with offline fallback (`public/offline.html`) for navigation requests, and Stale-While-Revalidate for static assets.
-   - Service worker registration in `talentsys.blade.php`, `guest.blade.php`, and `welcome.blade.php`.
+   - The sign-in and authenticated portal layouts register the service worker. Its offline shell excludes the session-bound sign-in form.
 
 3. **Native Mobile Navigation**:
+   - Student desktop navigation has a dedicated sidebar toggle. Collapsing hides the menu labels and keeps the menu icons usable. The browser remembers the desktop preference independently of the mobile drawer.
    - Role-specific fixed bottom navigation bar (`<nav class="lg:hidden fixed bottom-0 inset-x-0 ...">`) displaying touch-optimized tabs for Student, Coordinator, Lecturer, and ITC Admin.
    - Slide-up "More" drawer sheet with smooth backdrop blur for accessing secondary actions (notifications, announcements, reports, settings, logout).
    - Componentized via `resources/views/components/mobile-nav-item.blade.php` and `resources/views/components/mobile-sheet-link.blade.php`.

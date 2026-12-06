@@ -18,17 +18,18 @@ test('an activity moves from ITC publication to student merit through both revie
     $student = StudentProfile::factory()->create();
     $coordinator = User::factory()->coordinator()->create();
 
-    $this->actingAs($itc)->post(route('itc.activities.store'), [
+    $response = $this->actingAs($itc)->post(route('itc.activities.store'), [
         'activity_name' => 'FSKTM Demo Coding Workshop',
         'activity_type' => 'Workshop',
         'activity_level' => 'faculty',
-        'activity_date' => today()->toDateString(),
-        'registration_deadline' => today()->toDateString(),
+        'activity_date' => today(Activity::TIMEZONE)->toDateString(),
+        'registration_deadline' => today(Activity::TIMEZONE)->toDateString(),
         'organizer' => 'FSKTM',
         'accompanying_id' => $reviewer->id,
-    ])->assertRedirect(route('itc.activities.index'));
+    ] + programmePublicationFields(today(Activity::TIMEZONE)->toDateString()));
 
     $activity = Activity::where('activity_name', 'FSKTM Demo Coding Workshop')->firstOrFail();
+    $response->assertRedirect(route('itc.activities.show', $activity));
     $this->actingAs($student->user)->post(route('student.participations.store', $activity), [
         'participation_role' => 'Participant',
     ])->assertRedirect(route('student.participations.index'));

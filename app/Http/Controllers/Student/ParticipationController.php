@@ -120,7 +120,7 @@ class ParticipationController extends Controller
             'certificate' => ['nullable', 'required_without:event_photo', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'event_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ], [
-            'certificate.required_without' => 'Upload a certificate or event photo to submit proof.',
+            'certificate.required_without' => __('Upload a certificate or event photo to submit proof.'),
         ]);
 
         $newPaths = [];

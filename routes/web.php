@@ -15,35 +15,24 @@ use App\Http\Controllers\Itc\ActivityController as ItcActivityController;
 use App\Http\Controllers\Itc\ClusterController as ItcClusterController;
 use App\Http\Controllers\Lecturer\AchievementVerificationController;
 use App\Http\Controllers\Lecturer\VerificationController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Management\SearchController as ManagementSearchController;
+use App\Http\Controllers\Reports\ApprovedPaperworkController;
+use App\Http\Controllers\Reports\ProgrammeExportController;
+use App\Http\Controllers\Reports\ProgrammeReportController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Student\ActivityController as StudentActivityController;
 use App\Http\Controllers\Student\AnnouncementController as StudentAnnouncementController;
 use App\Http\Controllers\Student\AwardController as StudentAwardController;
 use App\Http\Controllers\Student\NotificationController as StudentNotificationController;
 use App\Http\Controllers\Student\ParticipationController;
+use App\Http\Controllers\Student\ProfilePhotoController;
 use App\Http\Controllers\StudentController;
-use App\Models\Achievement;
-use App\Models\Activity;
-use App\Models\StudentProfile;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Public
-|--------------------------------------------------------------------------
-*/
-
-Route::get('/', function () {
-    $stats = [
-        'students' => StudentProfile::where('student_status', 'active')->count(),
-        'achievements' => Achievement::where('status', 'approved')->count(),
-        'points' => (int) (Achievement::where('status', 'approved')->sum('score') ?? 0),
-        'activities' => Activity::count(),
-    ];
-
-    return view('welcome', compact('stats'));
-});
+Route::post('/language/{locale}', LocaleController::class)
+    ->whereIn('locale', config('app.supported_locales'))
+    ->name('locale.update');
 
 /*
 |--------------------------------------------------------------------------
@@ -59,15 +48,18 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/leaderboard', [StudentController::class, 'leaderboard'])->name('leaderboard');
     Route::get('/history', [StudentController::class, 'history'])->name('history');
+    Route::get('/activities/{activity}/approved-paperwork', ApprovedPaperworkController::class)->name('activities.paperwork');
 });
 
 Route::middleware(['auth', 'student'])->group(function () {
-    Route::get('/student/dashboard', fn () => view('dashboard'))->name('student.dashboard');
+    Route::get('/student/dashboard', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     // Profile
     Route::get('/profile', [StudentController::class, 'profile'])->name('profile');
     Route::get('/profile/edit', [StudentController::class, 'editProfile'])->name('profile.edit');
     Route::post('/profile/update', [StudentController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/profile/photo/{filename}', [ProfilePhotoController::class, 'show'])->name('profile.photo.show');
+    Route::post('/profile/photo', [ProfilePhotoController::class, 'update'])->name('profile.photo.update');
 
     // Achievements
     Route::resource('achievements', AchievementController::class);
@@ -119,8 +111,6 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     // Categories
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-    Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.delete');
 
     // Students management
     Route::get('/students', [StudentManagementController::class, 'index'])->name('students');
@@ -156,6 +146,19 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     // Reports
     Route::get('/reports', [ReportsController::class, 'index'])->name('reports');
     Route::get('/reports/export', [ReportsController::class, 'export'])->name('reports.export');
+    Route::prefix('programme-reports')->name('programme-reports.')->group(function () {
+        Route::get('', [ProgrammeReportController::class, 'index'])->name('index');
+        Route::get('{activity}', [ProgrammeReportController::class, 'show'])->name('show');
+        Route::get('{activity}/photos/{slot}', [ProgrammeReportController::class, 'photo'])->whereNumber('slot')->name('photo');
+        Route::put('{activity}', [ProgrammeReportController::class, 'save'])->name('save');
+        Route::put('{activity}/attendance', [ProgrammeReportController::class, 'attendance'])->name('attendance');
+        Route::post('{activity}/committee', [ProgrammeReportController::class, 'addCommittee'])->name('committee.add');
+        Route::delete('{activity}/committee/{student}', [ProgrammeReportController::class, 'removeCommittee'])->name('committee.remove');
+        Route::post('{activity}/finalise', [ProgrammeReportController::class, 'finalise'])->name('finalise');
+        Route::post('{activity}/submission', [ProgrammeReportController::class, 'recordSubmission'])->name('submission');
+        Route::get('{activity}/faculty/{format}', [ProgrammeExportController::class, 'faculty'])->whereIn('format', ['pdf', 'docx'])->name('faculty');
+        Route::get('{activity}/hepa', [ProgrammeExportController::class, 'hepa'])->name('hepa');
+    });
 
     // Settings
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
@@ -200,6 +203,8 @@ Route::middleware(['auth', 'itc'])->prefix('itc')->name('itc.')->group(function 
 
     Route::resource('activities', ItcActivityController::class);
     Route::post('activities/{activity}/invite', [ItcActivityController::class, 'inviteMatchedStudents'])->name('activities.invite');
+    Route::patch('activities/{activity}/registration', [ItcActivityController::class, 'updateRegistration'])->name('activities.registration.update');
+    Route::get('activities/{activity}/registrations/{format}', [ProgrammeExportController::class, 'registrations'])->whereIn('format', ['pdf', 'docx', 'xlsx'])->name('activities.registrations');
 
     Route::get('/talent-search', [ManagementSearchController::class, 'index'])->name('talent-search');
 
@@ -239,9 +244,6 @@ Route::middleware(['auth', 'coordinator'])->prefix('admin')->name('admin.')->gro
     Route::post('/achievements/{id}/reject', [AchievementController::class, 'reject'])->whereNumber('id')->name('achievements.reject');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
-    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-    Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.delete');
 
     Route::get('/students', [StudentManagementController::class, 'index'])->name('students');
     Route::get('/students/{id}/edit', [StudentManagementController::class, 'edit'])->name('students.edit');

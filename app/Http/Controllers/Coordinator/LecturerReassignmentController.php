@@ -28,7 +28,7 @@ class LecturerReassignmentController extends Controller
 
             $lecturer = AccompanyingLecturer::assignable()->lockForUpdate()->find($data['lecturer_id']);
             if (! $lecturer || $lecturer->id === (int) $submission->accompanying_id) {
-                throw ValidationException::withMessages(['lecturer_id' => 'Select a different active lecturer.']);
+                throw ValidationException::withMessages(['lecturer_id' => __('Select a different active lecturer.')]);
             }
 
             $coordinator = $request->user();

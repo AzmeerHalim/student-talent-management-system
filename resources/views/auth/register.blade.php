@@ -1,237 +1,162 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register — TalentSys FSKTM</title>
-    @vite(['resources/css/app.css'])
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script defer>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-    </script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ __('Create student account — TalentSys') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
-<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-100 via-blue-50 to-indigo-100 relative overflow-x-hidden py-10 px-4">
+<body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="min-h-screen supports-[height:100svh]:min-h-[100svh] lg:grid lg:grid-cols-[40%_60%]">
+        <x-auth-intro>
+            <h1 id="intro-heading" class="mt-5 text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:mt-12 lg:text-[2.75rem] lg:leading-[1.08] xl:text-[3.25rem]">{{ __('Start your') }} <span class="text-violet-200 lg:block">{{ __('TalentSys profile') }}</span></h1>
+            <p class="mt-2 max-w-sm text-sm leading-relaxed text-indigo-100 lg:mt-5 lg:text-base">{{ __('Use your FSKTM student details to join activities, submit achievements, and track merit points.') }}</p>
+        </x-auth-intro>
 
-    <!-- Decorative ambient glows -->
-    <div class="absolute top-16 -left-20 w-80 h-80 bg-violet-300/30 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
-    <div class="absolute bottom-16 -right-20 w-96 h-96 bg-blue-300/30 rounded-full blur-3xl animate-pulse pointer-events-none" style="animation-delay: 1s;"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-indigo-300/20 rounded-full blur-3xl animate-pulse pointer-events-none" style="animation-delay: 2s;"></div>
-
-    <div class="relative w-full max-w-2xl my-auto">
-        <div class="bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 p-6 sm:p-10 transition-all">
-
-            <!-- Logo & Brand Header -->
-            <div class="flex flex-col items-center text-center mb-6">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-3 group mb-3">
-                    <div class="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-transform duration-300">
-                        <i data-lucide="graduation-cap" class="w-7 h-7"></i>
-                    </div>
+        <section class="auth-panel min-w-0 flex flex-col justify-center px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-10 sm:pt-6 lg:px-8 lg:py-7 xl:px-12" aria-labelledby="registration-heading">
+            <div class="mx-auto w-full max-w-2xl">
+                <a href="{{ route('login') }}" class="mb-2 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-violet-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                    <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
+                    {{ __('Back to sign in') }}
                 </a>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 mb-2">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-600"></i>
-                    Quick Student Registration
-                </span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Create Student Account</h2>
-                <p class="text-sm text-slate-500 mt-1 max-w-md">
-                    TalentSys — FSKTM Student Talent & Achievement System, Universiti Tun Hussein Onn Malaysia
-                </p>
+
+                <div class="sm:rounded-[1.75rem] sm:border sm:border-slate-200 sm:bg-white sm:shadow-xl sm:shadow-indigo-950/10">
+                    <div class="sm:p-7 xl:p-9">
+                        <h2 id="registration-heading" class="text-3xl font-bold tracking-tight xl:text-4xl">{{ __('Create student account') }}</h2>
+
+                        @if ($errors->any())
+                            <p role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                                {{ __('Check the highlighted fields and re-enter both passwords.') }}
+                            </p>
+                        @endif
+
+                        <form method="POST" action="{{ route('register') }}" class="mt-6 space-y-6">
+                            @csrf
+
+                            <fieldset class="min-w-0">
+                                <legend class="mb-3 text-lg font-semibold tracking-tight text-slate-900">{{ __('Student details') }}</legend>
+                                <div class="grid gap-4 sm:grid-cols-2">
+                                    <div class="min-w-0 sm:col-span-2">
+                                        <label for="name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Full name') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="user" class="auth-field-icon" aria-hidden="true"></i>
+                                            <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required maxlength="255"
+                                                placeholder="{{ __('Enter your full name') }}"
+                                                @error('name') aria-invalid="true" aria-describedby="name-error" @enderror
+                                                class="auth-field pr-3 @error('name') border-red-500 @else border-slate-300 @enderror">
+                                        </div>
+                                        @error('name')
+                                            <p id="name-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="min-w-0">
+                                        <label for="matric_no" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Matric number') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="hash" class="auth-field-icon" aria-hidden="true"></i>
+                                            <input id="matric_no" name="matric_no" type="text" value="{{ old('matric_no') }}" autocapitalize="characters" spellcheck="false" required maxlength="50"
+                                                placeholder="{{ __('e.g. AI210000') }}"
+                                                aria-describedby="matric-no-help @error('matric_no') matric-no-error @enderror"
+                                                @error('matric_no') aria-invalid="true" @enderror
+                                                class="auth-field pr-3 @error('matric_no') border-red-500 @else border-slate-300 @enderror">
+                                        </div>
+                                        <p id="matric-no-help" class="mt-1.5 text-xs text-slate-600">{{ __('Use your official UTHM matric number.') }}</p>
+                                        @error('matric_no')
+                                            <p id="matric-no-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="min-w-0">
+                                        <label for="year" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Year of study') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="calendar" class="auth-field-icon" aria-hidden="true"></i>
+                                            <select id="year" name="year" required
+                                                @error('year') aria-invalid="true" aria-describedby="year-error" @enderror
+                                                class="auth-field pr-10 invalid:text-slate-500 @error('year') border-red-500 @else border-slate-300 @enderror">
+                                                <option value="">{{ __('Select your year') }}</option>
+                                                @for ($year = 1; $year <= 4; $year++)
+                                                    <option value="{{ $year }}" @selected((string) old('year') === (string) $year)>{{ __('Year') }} {{ $year }}</option>
+                                                @endfor
+                                            </select>
+                                        </div>
+                                        @error('year')
+                                            <p id="year-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="min-w-0 sm:col-span-2" x-data="{ programme: '' }">
+                                        <label for="programme" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Programme') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="graduation-cap" class="auth-field-icon" aria-hidden="true"></i>
+                                            <select id="programme" name="programme" required x-init="programme = $el.selectedOptions[0]?.value ? $el.selectedOptions[0].text : ''" @change="programme = $el.value"
+                                                @error('programme') aria-invalid="true" aria-describedby="programme-error" @enderror
+                                                class="auth-field pr-10 invalid:text-slate-500 @error('programme') border-red-500 @else border-slate-300 @enderror">
+                                                <option value="">{{ __('Select your programme') }}</option>
+                                                @foreach (\App\Models\StudentProfile::PROGRAMMES as $code => $programmeName)
+                                                    <option value="{{ $programmeName }}" @selected(old('programme') === $programmeName)>{{ $code }} — {{ $programmeName }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <p x-cloak x-show="programme" x-text="programme" aria-hidden="true" class="mt-1.5 text-xs leading-relaxed text-slate-600 sm:hidden"></p>
+                                        @error('programme')
+                                            <p id="programme-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="min-w-0">
+                                <legend class="w-full border-t border-slate-200 pt-5 text-lg font-semibold tracking-tight text-slate-900">{{ __('Account details') }}</legend>
+                                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                    <div class="min-w-0">
+                                        <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email address') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="mail" class="auth-field-icon" aria-hidden="true"></i>
+                                            <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required maxlength="255"
+                                                placeholder="{{ __('Enter your email') }}"
+                                                @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                                                class="auth-field pr-3 @error('email') border-red-500 @else border-slate-300 @enderror">
+                                        </div>
+                                        @error('email')
+                                            <p id="email-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="min-w-0">
+                                        <label for="username" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Username') }}</label>
+                                        <div class="group relative">
+                                            <i data-lucide="at-sign" class="auth-field-icon" aria-hidden="true"></i>
+                                            <input id="username" name="username" type="text" value="{{ old('username') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="255" pattern="[a-zA-Z0-9_.\-]+"
+                                                placeholder="{{ __('Choose a username') }}"
+                                                aria-describedby="username-help @error('username') username-error @enderror"
+                                                @error('username') aria-invalid="true" @enderror
+                                                class="auth-field pr-3 @error('username') border-red-500 @else border-slate-300 @enderror">
+                                        </div>
+                                        <p id="username-help" class="mt-1.5 text-xs text-slate-600">{{ __('Use letters, numbers, periods, hyphens, or underscores.') }}</p>
+                                        @error('username')
+                                            <p id="username-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <x-auth-password-input name="password" label="{{ __('Password') }}" minlength="8" placeholder="{{ __('Create a password') }}" hint="{{ __('Use at least 8 characters.') }}" />
+                                    <x-auth-password-input name="password_confirmation" label="{{ __('Password confirmation') }}" minlength="8" placeholder="{{ __('Re-enter your password') }}" />
+                                </div>
+                            </fieldset>
+
+                            <button type="submit" class="gradient-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-700/20 hover:from-violet-700 hover:to-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+                                {{ __('Create student account') }}
+                                <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <p class="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600 sm:mt-0 sm:rounded-b-[1.75rem] sm:bg-slate-50 sm:px-6 sm:py-4">{{ __('Staff accounts are created by the coordinator.') }}</p>
+                </div>
+                <p class="mt-4 text-center text-xs leading-relaxed text-slate-500">&copy; {{ now()->year }} {{ __('TalentSys · Faculty of Computer Science & Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia') }}</p>
             </div>
-
-            <!-- Form -->
-            <form method="POST" action="{{ route('register') }}" class="space-y-6">
-                @csrf
-
-                <!-- Section: Student Identity -->
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-3.5">
-                        <i data-lucide="user-circle" class="w-4 h-4 text-violet-600"></i> Account & Identity
-                    </h3>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Full Name -->
-                        <div class="sm:col-span-2">
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="user" class="w-4 h-4"></i>
-                                </span>
-                                <input type="text" name="name" value="{{ old('name') }}" required autofocus
-                                    placeholder="e.g. Muhammad Azmeer bin Halim"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('name') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            @error('name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Matric Number -->
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Matric Number <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="hash" class="w-4 h-4"></i>
-                                </span>
-                                <input type="text" name="matric_no" value="{{ old('matric_no') }}" required
-                                    placeholder="e.g. AI210000"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm uppercase focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('matric_no') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            <p class="mt-1 text-[11px] text-slate-400">Official UTHM Matric ID</p>
-                            @error('matric_no') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Username -->
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Username <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="at-sign" class="w-4 h-4"></i>
-                                </span>
-                                <input type="text" name="username" value="{{ old('username') }}" required pattern="[a-zA-Z0-9_.\-]+"
-                                    placeholder="e.g. azmeer24"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('username') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            <p class="mt-1 text-[11px] text-slate-400">Letters, numbers, dot, dash, underscore</p>
-                            @error('username') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Email -->
-                        <div class="sm:col-span-2">
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="mail" class="w-4 h-4"></i>
-                                </span>
-                                <input type="email" name="email" value="{{ old('email') }}" required
-                                    placeholder="e.g. ai210000@siswa.uthm.edu.my"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('email') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            @error('email') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Password -->
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="lock" class="w-4 h-4"></i>
-                                </span>
-                                <input type="password" name="password" required
-                                    placeholder="At least 8 characters"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('password') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            @error('password') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Confirm Password -->
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm Password <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                                </span>
-                                <input type="password" name="password_confirmation" required
-                                    placeholder="Re-type your password"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition @error('password_confirmation') border-rose-300 ring-1 ring-rose-300 @enderror">
-                            </div>
-                            @error('password_confirmation') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <hr class="border-slate-200/80">
-
-                <!-- Section: Academic Details -->
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-3.5">
-                        <i data-lucide="book-open" class="w-4 h-4 text-violet-600"></i> FSKTM Academic Enrollment
-                    </h3>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <!-- Programme -->
-                        <div class="sm:col-span-2">
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Programme <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                                </span>
-                                <select name="programme" required
-                                    class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('programme') border-rose-300 ring-1 ring-rose-300 @enderror">
-                                    <option value="">-- Select Degree Programme --</option>
-                                    <option value="Bachelor of Computer Science (Information Security)" {{ old('programme') === 'Bachelor of Computer Science (Information Security)' ? 'selected' : '' }}>Bachelor of Computer Science (Information Security) - BIS</option>
-                                    <option value="Bachelor of Computer Science (Software Engineering)" {{ old('programme') === 'Bachelor of Computer Science (Software Engineering)' ? 'selected' : '' }}>Bachelor of Computer Science (Software Engineering) - BIP</option>
-                                    <option value="Bachelor of Computer Science (Multimedia Computing)" {{ old('programme') === 'Bachelor of Computer Science (Multimedia Computing)' ? 'selected' : '' }}>Bachelor of Computer Science (Multimedia Computing) - BIM</option>
-                                    <option value="Bachelor of Computer Science (Web Technology)" {{ old('programme') === 'Bachelor of Computer Science (Web Technology)' ? 'selected' : '' }}>Bachelor of Computer Science (Web Technology) - BIW</option>
-                                    <option value="Bachelor of Information Technology" {{ old('programme') === 'Bachelor of Information Technology' ? 'selected' : '' }}>Bachelor of Information Technology - BIT</option>
-                                </select>
-                                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
-                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                                </span>
-                            </div>
-                            @error('programme') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-
-                        <!-- Year of Study -->
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Year of Study <span class="text-rose-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
-                                    <i data-lucide="calendar" class="w-4 h-4"></i>
-                                </span>
-                                <select name="year" required
-                                    class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white/70 text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition appearance-none @error('year') border-rose-300 ring-1 ring-rose-300 @enderror">
-                                    <option value="">Year</option>
-                                    @for($y = 1; $y <= 4; $y++)
-                                        <option value="{{ $y }}" {{ (string) old('year') === (string) $y ? 'selected' : '' }}>Year {{ $y }}</option>
-                                    @endfor
-                                </select>
-                                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
-                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                                </span>
-                            </div>
-                            @error('year') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Friendly Profile Enrichment Note -->
-                <div class="bg-violet-50/80 border border-violet-200/80 rounded-2xl p-3.5 flex items-start gap-3">
-                    <div class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center flex-shrink-0 text-sm shadow-sm">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    </div>
-                    <div class="text-xs text-slate-600 leading-relaxed">
-                        <span class="font-semibold text-slate-800">Fast Registration:</span>
-                        You can customize your skills, interests, phone number, and talent portfolio anytime from your profile after logging in.
-                    </div>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="pt-2">
-                    <button type="submit"
-                        class="w-full py-3 px-6 gradient-primary text-white font-semibold rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all shadow-lg hover:shadow-violet-500/25 flex items-center justify-center gap-2">
-                        <i data-lucide="user-plus" class="w-5 h-5"></i>
-                        <span>Create Student Account</span>
-                    </button>
-                </div>
-            </form>
-
-            <!-- Footer Links -->
-            <div class="mt-8 pt-6 border-t border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-                <p>
-                    Already have an account?
-                    <a href="{{ route('login') }}" class="text-violet-600 hover:text-violet-700 font-bold hover:underline">Log In</a>
-                </p>
-                <div class="flex items-center gap-1.5 text-slate-400">
-                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span>Staff accounts are provisioned by Coordinator</span>
-                </div>
-            </div>
-
-        </div>
-
-        <p class="mt-4 text-center text-xs text-slate-500">
-            &copy; {{ date('Y') }} TalentSys • Faculty of Computer Science & Information Technology (FSKTM), UTHM
-        </p>
-    </div>
-
+        </section>
+    </main>
 </body>
 </html>

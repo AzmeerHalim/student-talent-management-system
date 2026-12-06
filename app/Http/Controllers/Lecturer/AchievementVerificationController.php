@@ -127,7 +127,7 @@ class AchievementVerificationController extends Controller
             ]);
 
         return redirect()->route('lecturer.achievement-verifications.index')
-            ->with('success', "{$count} achievement(s) verified and forwarded to coordinator.");
+            ->with('success', __(':count achievement(s) verified and forwarded to coordinator.', ['count' => $count]));
     }
 
     public function bulkReject(Request $request)
@@ -158,7 +158,7 @@ class AchievementVerificationController extends Controller
             ]);
 
         return redirect()->route('lecturer.achievement-verifications.index')
-            ->with('success', "{$count} achievement(s) rejected.");
+            ->with('success', __(':count achievement(s) rejected.', ['count' => $count]));
     }
 
     private function authorize(Achievement $achievement): void

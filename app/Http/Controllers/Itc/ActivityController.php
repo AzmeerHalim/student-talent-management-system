@@ -6,9 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Category;
+use App\Models\Cluster;
+use App\Models\Participation;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ActivityController extends Controller
 {
@@ -16,21 +23,82 @@ class ActivityController extends Controller
 
     public function dashboard()
     {
-        return view('itc.dashboard');
+        $upcomingActivities = Activity::upcoming()->withCount('participations')
+            ->orderBy('activity_date')->orderBy('id')->limit(5)->get();
+        $closingActivities = Activity::registrationClosingSoon()->withCount('participations')
+            ->orderBy('registration_deadline')->orderBy('id')->limit(5)->get();
+
+        return view('itc.dashboard', [
+            'totalActivities' => Activity::count(),
+            'openActivities' => Activity::openForRegistration()->count(),
+            'totalClusters' => Cluster::count(),
+            'totalParticipations' => Participation::count(),
+            'upcomingActivities' => $upcomingActivities,
+            'closingActivities' => $closingActivities,
+        ]);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $activities = Activity::with('category')->withCount('participations')->latest('activity_date')->paginate(15);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'date' => ['nullable', Rule::in(['upcoming', 'past'])],
+            'category' => ['nullable', 'integer'],
+            'level' => ['nullable', Rule::in(['faculty', 'university', 'state', 'national', 'international'])],
+            'registration' => ['nullable', Rule::in(['open', 'closed'])],
+            'closing' => ['nullable', 'boolean'],
+        ]);
 
-        return view('itc.activities.index', compact('activities'));
+        $query = Activity::with('category')->withCount('participations');
+        if (isset($filters['q'])) {
+            $term = '%'.$filters['q'].'%';
+            $query->where(fn (Builder $matching) => $matching
+                ->where('activity_name', 'like', $term)
+                ->orWhere('organizer', 'like', $term));
+        }
+
+        $query->when($filters['category'] ?? null, fn (Builder $activities, $category) => $activities->where('category_id', $category))
+            ->when($filters['level'] ?? null, fn (Builder $activities, $level) => $activities->where('activity_level', $level));
+
+        match ($filters['date'] ?? null) {
+            'upcoming' => $query->upcoming(),
+            'past' => $query->where('activity_date', '<', today(Activity::TIMEZONE)->toDateString()),
+            default => null,
+        };
+        match ($filters['registration'] ?? null) {
+            'open' => $query->openForRegistration(),
+            'closed' => $query->whereNot(fn (Builder $activities) => $activities->openForRegistration()),
+            default => null,
+        };
+
+        if ($request->boolean('closing')) {
+            $query->registrationClosingSoon()->orderBy('registration_deadline');
+        }
+
+        $dateOrder = ($filters['date'] ?? null) === 'upcoming' || $request->boolean('closing') ? 'asc' : 'desc';
+        $activities = $query->orderBy('activity_date', $dateOrder)->orderBy('id')->paginate(15)->withQueryString();
+        $categories = Category::orderBy('name')->get();
+
+        return view('itc.activities.index', compact('activities', 'categories', 'filters'));
     }
 
-    public function show(Activity $activity)
+    public function show(Request $request, Activity $activity)
     {
+        $rosterFilters = $request->validate([
+            'roster_q' => ['nullable', 'string', 'max:255'],
+            'stage' => ['nullable', Rule::in(Participation::REVIEW_STAGES)],
+        ]);
         $activity->load('category', 'accompanyingLecturer')->loadCount('participations');
         $participations = $activity->participations()
             ->with('student.user')
+            ->when(isset($rosterFilters['roster_q']), function ($roster) use ($rosterFilters) {
+                $term = '%'.$rosterFilters['roster_q'].'%';
+                $roster->whereHas('student', fn (Builder $student) => $student
+                    ->where('matric_no', 'like', $term)
+                    ->orWhere('student_name', 'like', $term)
+                    ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $term)));
+            })
+            ->when($rosterFilters['stage'] ?? null, fn ($roster, string $stage) => $roster->forReviewStage($stage))
             ->latest()
             ->orderByDesc('id')
             ->paginate(20)
@@ -59,15 +127,19 @@ class ActivityController extends Controller
             'invitationRecipients' => $invitationRecipients,
             'invitedStudentsCount' => $activity->invitations()->count(),
             'registeredInviteesCount' => $activity->registeredInviteesCount(),
+            'rosterFilters' => $rosterFilters,
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $categories = Category::orderBy('name')->get();
+        $copyId = $request->validate(['copy_from' => ['nullable', 'integer']])['copy_from'] ?? null;
+        $copySource = $copyId === null ? null : Activity::findOrFail($copyId);
+        $categories = Category::selectable()->with('lampiranHCategory')
+            ->orderByRaw('official_code IS NULL')->orderBy('official_code')->orderBy('name')->get();
         $lecturers = AccompanyingLecturer::assignable()->orderBy('lecturer_name')->get();
 
-        return view('itc.activities.create', compact('categories', 'lecturers'));
+        return view('itc.activities.create', compact('categories', 'lecturers', 'copySource'));
     }
 
     public function store(Request $request)
@@ -76,9 +148,12 @@ class ActivityController extends Controller
             'activity_name' => ['required', 'string', 'max:255'],
             'activity_type' => ['required', 'string', 'max:255'],
             'activity_date' => ['required', 'date'],
-            'registration_deadline' => ['nullable', 'date'],
+            'activity_end_date' => ['nullable', 'date', 'after_or_equal:activity_date'],
+            'registration_deadline' => ['nullable', 'date', 'before_or_equal:activity_date'],
             'organizer' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => ['nullable', 'integer', Category::selectionRule()],
+            'gritt_outcome' => ['nullable', Rule::in(array_keys(Activity::GRITT_OUTCOMES))],
+            'paperwork' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'activity_level' => ['required', 'in:faculty,university,state,national,international'],
             'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
             'description' => ['nullable', 'string'],
@@ -89,30 +164,32 @@ class ActivityController extends Controller
         ]);
 
         $data['created_by'] = auth()->id();
+        $data['paperwork_required'] = true;
         $data['is_open'] = $request->boolean('is_open', true);
         $data['required_talents'] = $this->parseTalents($data['required_talents'] ?? null);
 
-        $activity = Activity::create($data);
+        $activity = $this->saveActivity(new Activity, $data);
 
         if ($request->boolean('auto_invite') && ! empty($activity->required_talents)) {
             $result = $this->sendInvitationsForActivity($activity);
 
             $message = match (true) {
-                $result['closedReason'] !== null => 'Activity created. '.$result['closedReason'],
-                $result['sent'] > 0 => "Activity created and invited {$result['sent']} matched students.",
+                $result['closedReason'] !== null => __('Activity created.').' '.__($result['closedReason']),
+                $result['sent'] > 0 => __('Activity created and invited :count matched students.', ['count' => $result['sent']]),
                 default => 'Activity created. No eligible matching students were found.',
             };
 
-            return redirect()->route('itc.activities.index')->with('success', $message);
+            return redirect()->route('itc.activities.show', $activity)->with('success', $message);
         }
 
-        return redirect()->route('itc.activities.index')
+        return redirect()->route('itc.activities.show', $activity)
             ->with('success', 'Activity created.');
     }
 
     public function edit(Activity $activity)
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::selectable($activity->category_id)->with('lampiranHCategory')
+            ->orderByRaw('official_code IS NULL')->orderBy('official_code')->orderBy('name')->get();
         $lecturers = AccompanyingLecturer::assignable()->orderBy('lecturer_name')->get();
         $currentLecturer = $activity->accompanyingLecturer;
 
@@ -123,14 +200,19 @@ class ActivityController extends Controller
     {
         $keepsCurrentLecturer = (string) $request->input('accompanying_id', $activity->accompanying_id)
             === (string) $activity->accompanying_id;
+        $keepsCurrentSchedule = $request->input('activity_date') === $activity->activity_date->toDateString()
+            && $request->input('registration_deadline') === $activity->registration_deadline?->toDateString();
 
         $data = $request->validate([
             'activity_name' => ['required', 'string', 'max:255'],
             'activity_type' => ['required', 'string', 'max:255'],
             'activity_date' => ['required', 'date'],
-            'registration_deadline' => ['nullable', 'date'],
+            'activity_end_date' => ['nullable', 'date', 'after_or_equal:activity_date'],
+            'registration_deadline' => $keepsCurrentSchedule ? ['nullable', 'date'] : ['nullable', 'date', 'before_or_equal:activity_date'],
             'organizer' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => ['nullable', 'integer', Category::selectionRule($activity->category_id)],
+            'gritt_outcome' => ['nullable', Rule::in(array_keys(Activity::GRITT_OUTCOMES))],
+            'paperwork' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'activity_level' => ['required', 'in:faculty,university,state,national,international'],
             'accompanying_id' => $keepsCurrentLecturer
                 ? ['nullable', 'integer', 'exists:accompanying_lecturers,id']
@@ -145,30 +227,124 @@ class ActivityController extends Controller
         $data['is_open'] = $request->boolean('is_open');
         $data['required_talents'] = $this->parseTalents($data['required_talents'] ?? null);
 
-        $activity->update($data);
+        $this->saveActivity($activity, $data);
 
-        return redirect()->route('itc.activities.index')
+        return redirect()->route('itc.activities.show', $activity)
             ->with('success', 'Activity updated.');
+    }
+
+    public function updateRegistration(Request $request, Activity $activity)
+    {
+        $request->validate(['is_open' => ['required', 'boolean']]);
+        $open = $request->boolean('is_open');
+
+        $reason = DB::transaction(function () use ($activity, $open) {
+            $lockedActivity = Activity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
+            $lockedActivity->is_open = $open;
+
+            if ($open && ! $lockedActivity->readyForRegistration()) {
+                return 'Complete the approved paperwork and programme details before opening registration.';
+            }
+
+            if ($open && ($reason = $lockedActivity->registrationClosedReason()) !== null) {
+                return $reason;
+            }
+
+            $lockedActivity->save();
+
+            return null;
+        });
+
+        $redirect = redirect()->route('itc.activities.show', $activity);
+
+        return $reason === null
+            ? $redirect->with('success', $open ? 'Registration opened.' : 'Registration closed.')
+            : $redirect->with('error', $reason);
     }
 
     public function destroy(Activity $activity)
     {
-        $deleted = DB::transaction(function () use ($activity) {
+        $result = DB::transaction(function () use ($activity) {
             $lockedActivity = Activity::whereKey($activity->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($lockedActivity->participations()->exists()) {
+            if ($lockedActivity->participations()->exists() || $lockedActivity->programmeReport()->exists()) {
                 return false;
             }
 
-            return $lockedActivity->delete();
+            $lockedActivity->delete();
+
+            return $lockedActivity->paperwork_path;
         });
 
-        if (! $deleted) {
-            return back()->with('error', 'This activity has registered students. Close registration to keep their records.');
+        if ($result === false) {
+            return back()->with('error', $activity->programmeReport()->exists()
+                ? 'This activity has linked records and cannot be deleted.'
+                : 'This activity has registered students. Close registration to keep their records.');
+        }
+
+        if ($result) {
+            Storage::disk('local')->delete($result);
         }
 
         return redirect()->route('itc.activities.index')
             ->with('success', 'Activity deleted.');
+    }
+
+    private function saveActivity(Activity $activity, array $data): Activity
+    {
+        $upload = $data['paperwork'] ?? null;
+        unset($data['paperwork']);
+        $path = $upload?->store('programme-paperwork', 'local');
+
+        if ($path === false) {
+            throw ValidationException::withMessages(['paperwork' => __('The paperwork could not be saved.')]);
+        }
+
+        try {
+            [$saved, $oldPath] = DB::transaction(function () use ($activity, $data, $path) {
+                $saved = $activity->exists ? Activity::lockForUpdate()->findOrFail($activity->id) : $activity;
+                $oldPath = $saved->paperwork_path;
+                $saved->fill($data);
+                if ($path) {
+                    $saved->paperwork_path = $path;
+                }
+
+                $saved->unsetRelation('category');
+                if ($saved->is_open && ! $saved->readyForRegistration()) {
+                    $errors = [];
+                    foreach ([
+                        'paperwork' => $saved->paperwork_path,
+                        'activity_end_date' => $saved->activity_end_date,
+                        'registration_deadline' => $saved->registration_deadline,
+                        'max_participants' => $saved->max_participants,
+                        'gritt_outcome' => $saved->gritt_outcome,
+                        'category_id' => $saved->category?->reportingCoreArea()?->official_code,
+                        'location' => $saved->location,
+                        'accompanying_id' => $saved->accompanying_id,
+                    ] as $field => $value) {
+                        if (blank($value)) {
+                            $errors[$field] = __('This field is required to open registration.');
+                        }
+                    }
+                    throw ValidationException::withMessages($errors);
+                }
+
+                $saved->save();
+
+                return [$saved, $oldPath];
+            });
+        } catch (Throwable $exception) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $exception;
+        }
+
+        if ($path && $oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return $saved;
     }
 
     public function inviteMatchedStudents(Activity $activity)
@@ -187,7 +363,7 @@ class ActivityController extends Controller
             return $redirect->with('success', 'There are no new matching students to invite.');
         }
 
-        return $redirect->with('success', "Invited {$result['sent']} students to \"{$activity->activity_name}\".");
+        return $redirect->with('success', __('Invited :count students to ":activity".', ['count' => $result['sent'], 'activity' => $activity->activity_name]));
     }
 
     /** @return array{sent: int, closedReason: ?string} */

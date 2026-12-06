@@ -1,13 +1,13 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Account Settings')
+@section('title', __('Account Settings'))
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
 
     <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
         <i data-lucide="settings" class="w-6 h-6 text-violet-600"></i>
-        Account Settings
+        {{ __('Account Settings') }}
     </h2>
 
     @if(session('success'))
@@ -17,55 +17,55 @@
     @endif
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h3 class="text-sm font-semibold text-slate-800 mb-4">Profile Information</h3>
+        <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Profile Information') }}</h3>
         <form method="POST" action="{{ route('coordinator.settings.update') }}" class="space-y-4">
             @csrf @method('PUT')
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Name</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Name') }}</label>
                 <input type="text" name="name" value="{{ auth()->user()->name }}" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Email') }}</label>
                 <input type="email" name="email" value="{{ auth()->user()->email }}" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
             </div>
 
             <div class="pt-2">
                 <button type="submit"
-                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">Save Changes</button>
+                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">{{ __('Save Changes') }}</button>
             </div>
         </form>
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h3 class="text-sm font-semibold text-slate-800 mb-4">Change Password</h3>
+        <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Change Password') }}</h3>
         <form method="POST" action="{{ route('password.update') }}" class="space-y-4">
             @csrf @method('PUT')
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Current Password</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Current Password') }}</label>
                 <input type="password" name="current_password" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">New Password</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('New Password') }}</label>
                 <input type="password" name="password" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Confirm New Password</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Confirm New Password') }}</label>
                 <input type="password" name="password_confirmation" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
             </div>
 
             <div class="pt-2">
                 <button type="submit"
-                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">Update Password</button>
+                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">{{ __('Update Password') }}</button>
             </div>
         </form>
     </div>

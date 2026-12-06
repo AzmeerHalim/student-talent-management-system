@@ -1,6 +1,6 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Leaderboard')
+@section('title', __('Leaderboard'))
 
 @section('content')
 @php
@@ -22,16 +22,16 @@
         <div>
             <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
                 <i data-lucide="trophy" class="w-6 h-6 text-amber-500"></i>
-                Leaderboard
+                {{ __('Leaderboard') }}
             </h2>
-            <p class="text-xs sm:text-sm text-slate-500">See how you rank among your peers</p>
+            <p class="text-xs sm:text-sm text-slate-500">{{ __('See how you rank among your peers') }}</p>
         </div>
         <form method="GET" class="w-full sm:w-auto">
             <select name="category_id" onchange="this.form.submit()"
                 class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-700 focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none">
-                <option value="">All Categories</option>
+                <option value="">{{ __('All Categories') }}</option>
                 @foreach($categories as $cat)
-                    <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                    <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->name }}</option>
                 @endforeach
             </select>
         </form>
@@ -50,8 +50,8 @@
             </div>
             <p class="font-semibold text-slate-800 text-xs sm:text-base truncate">{{ $allStudents[1]->user->name }}</p>
             <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[1]->programme }}</p>
-            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[1]->total_score }} <span class="text-[10px] sm:text-xs font-normal">pts</span></p>
-            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">2nd Place</p>
+            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[1]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
+            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">{{ __('2nd Place') }}</p>
         </div>
 
         <!-- 1st -->
@@ -67,8 +67,8 @@
             </div>
             <p class="font-bold text-slate-800 text-xs sm:text-lg truncate">{{ $allStudents[0]->user->name }}</p>
             <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[0]->programme }}</p>
-            <p class="text-sm sm:text-xl font-bold text-amber-600 mt-0.5 sm:mt-2">{{ $allStudents[0]->total_score }} <span class="text-[10px] sm:text-xs font-normal">pts</span></p>
-            <p class="text-[10px] sm:text-xs text-amber-500 font-medium mt-0.5">1st Place</p>
+            <p class="text-sm sm:text-xl font-bold text-amber-600 mt-0.5 sm:mt-2">{{ $allStudents[0]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
+            <p class="text-[10px] sm:text-xs text-amber-500 font-medium mt-0.5">{{ __('1st Place') }}</p>
         </div>
 
         <!-- 3rd -->
@@ -81,8 +81,8 @@
             </div>
             <p class="font-semibold text-slate-800 text-xs sm:text-base truncate">{{ $allStudents[2]->user->name }}</p>
             <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">{{ $allStudents[2]->programme }}</p>
-            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[2]->total_score }} <span class="text-[10px] sm:text-xs font-normal">pts</span></p>
-            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">3rd Place</p>
+            <p class="text-xs sm:text-lg font-bold text-slate-700 mt-0.5 sm:mt-2">{{ $allStudents[2]->total_score }} <span class="text-[10px] sm:text-xs font-normal">{{ __('pts') }}</span></p>
+            <p class="text-[10px] sm:text-xs text-slate-400 mt-0.5">{{ __('3rd Place') }}</p>
         </div>
     </div>
     @endif
@@ -91,49 +91,49 @@
         <!-- YOUR STATS CARD (Prioritized on mobile) -->
         @if($currentRank)
         <div class="order-1 lg:order-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-3 sm:mb-4">Your Position</h3>
+            <h3 class="text-sm font-semibold text-slate-800 mb-3 sm:mb-4">{{ __('Your Position') }}</h3>
             <div class="flex sm:flex-col items-center justify-around sm:justify-center gap-4 mb-3 sm:mb-4">
                 <div class="text-center">
                     <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full gradient-primary flex items-center justify-center text-white text-lg sm:text-2xl font-bold mx-auto shadow-md">
                         #{{ $currentRank }}
                     </div>
-                    <p class="text-xs text-slate-500 mt-1">Current Rank</p>
+                    <p class="text-xs text-slate-500 mt-1">{{ __('Current Rank') }}</p>
                 </div>
                 <div class="text-center">
                     <p class="text-2xl sm:text-3xl font-bold text-violet-600">{{ $currentScore }}</p>
-                    <p class="text-[11px] sm:text-xs text-slate-500">Total Points</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">{{ __('Total Points') }}</p>
                 </div>
             </div>
             @if($gapToNext > 0)
             <div class="mb-3 sm:mb-4">
                 <div class="flex justify-between text-xs mb-1">
-                    <span class="text-slate-500">Progress to #{{ $currentRank - 1 }}</span>
-                    <span class="text-slate-600 font-medium">{{ $currentScore }} / {{ $nextRankScore }} pts</span>
+                    <span class="text-slate-500">{{ __('Progress to #') }}{{ $currentRank - 1 }}</span>
+                    <span class="text-slate-600 font-medium">{{ $currentScore }} / {{ $nextRankScore }} {{ __('pts') }}</span>
                 </div>
                 <div class="w-full bg-slate-100 rounded-full h-2">
                     <div class="gradient-primary h-2 rounded-full" style="width: {{ min(($currentScore / max($nextRankScore, 1)) * 100, 100) }}%"></div>
                 </div>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 text-center">
-                <span class="font-medium text-amber-600">{{ $gapToNext }}</span> points needed to reach #{{ $currentRank - 1 }}
+                <span class="font-medium text-amber-600">{{ $gapToNext }}</span> {{ __('points needed to reach #') }}{{ $currentRank - 1 }}
             </p>
             @elseif($currentRank === 1)
-            <p class="text-xs sm:text-sm text-emerald-600 font-medium text-center">You're at the top! 🎉</p>
+            <p class="text-xs sm:text-sm text-emerald-600 font-medium text-center">{{ __('You\'re at the top! 🎉') }}</p>
             @endif
         </div>
         @endif
 
         <!-- FULL RANKINGS TABLE -->
         <div class="order-2 lg:order-1 lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-4">Complete Rankings</h3>
+            <h3 class="text-sm font-semibold text-slate-800 mb-4">{{ __('Complete Rankings') }}</h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="text-left text-slate-400 border-b border-slate-100">
-                            <th class="pb-3 font-medium w-10 sm:w-12">Rank</th>
-                            <th class="pb-3 font-medium">Student</th>
-                            <th class="pb-3 font-medium hidden sm:table-cell">Programme</th>
-                            <th class="pb-3 font-medium text-right">Points</th>
+                            <th class="pb-3 font-medium w-10 sm:w-12">{{ __('Rank') }}</th>
+                            <th class="pb-3 font-medium">{{ __('Student') }}</th>
+                            <th class="pb-3 font-medium hidden sm:table-cell">{{ __('Programme') }}</th>
+                            <th class="pb-3 font-medium text-right">{{ __('Points') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -162,7 +162,7 @@
                                 </div>
                             </td>
                             <td class="py-2.5 sm:py-3 text-slate-600 text-xs sm:text-sm hidden sm:table-cell">{{ $s->programme }}</td>
-                            <td class="py-2.5 sm:py-3 text-right font-semibold text-violet-600 text-xs sm:text-sm whitespace-nowrap">{{ $s->total_score }} pts</td>
+                            <td class="py-2.5 sm:py-3 text-right font-semibold text-violet-600 text-xs sm:text-sm whitespace-nowrap">{{ $s->total_score }} {{ __('pts') }}</td>
                         </tr>
                         @endforeach
                     </tbody>

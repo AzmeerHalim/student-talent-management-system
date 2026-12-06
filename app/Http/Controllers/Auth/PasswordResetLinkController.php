@@ -46,14 +46,14 @@ class PasswordResetLinkController extends Controller
             }
 
             return back()->withInput($request->only('email'))->withErrors([
-                'email' => 'We could not send the reset email right now. Please try again shortly.',
+                'email' => __('We could not send the reset email right now. Please try again shortly.'),
             ]);
         }
 
         // Use the same response for unknown accounts and recent requests to protect account privacy.
         if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
             return back()->withInput($request->only('email'))->with('status',
-                'If an account matches that email, a password reset link has been requested. Check your inbox and spam folder.'
+                __('If an account matches that email, a password reset link has been requested. Check your inbox and spam folder.')
             );
         }
 

@@ -1,29 +1,29 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Users')
+@section('title', __('Users'))
 
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6">
 
     <div class="flex justify-between items-center">
-        <h2 class="text-xl font-bold text-slate-800">User Management</h2>
+        <h2 class="text-xl font-bold text-slate-800">{{ __('User Management') }}</h2>
         <a href="{{ route('coordinator.users.create') }}" class="inline-flex items-center gap-2 px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">
-            <i data-lucide="plus" class="w-4 h-4"></i> Add User
+            <i data-lucide="plus" class="w-4 h-4"></i> {{ __('Add User') }}
         </a>
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <form method="GET" class="flex flex-wrap items-center gap-3">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, email, username..."
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search by name, email, username...') }}"
                 class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
             <select name="role" onchange="this.form.submit()"
                 class="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-                <option value="">All Roles</option>
+                <option value="">{{ __('All Roles') }}</option>
                 @foreach($roles as $r)
-                    <option value="{{ $r->value }}" {{ request('role') === $r->value ? 'selected' : '' }}>{{ $r->label() }}</option>
+                    <option value="{{ $r->value }}" {{ request('role') === $r->value ? __('selected') : '' }}>{{ $r->label() }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg">Filter</button>
+            <button type="submit" class="px-4 py-2 gradient-primary text-white text-sm font-medium rounded-lg">{{ __('Filter') }}</button>
         </form>
     </div>
 
@@ -31,11 +31,11 @@
         <table class="w-full text-sm">
             <thead>
                 <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50">
-                    <th class="py-3 px-4 font-medium">Name</th>
-                    <th class="py-3 px-4 font-medium">Username</th>
-                    <th class="py-3 px-4 font-medium">Email</th>
-                    <th class="py-3 px-4 font-medium">Role</th>
-                    <th class="py-3 px-4 font-medium">Actions</th>
+                    <th class="py-3 px-4 font-medium">{{ __('Name') }}</th>
+                    <th class="py-3 px-4 font-medium">{{ __('Username') }}</th>
+                    <th class="py-3 px-4 font-medium">{{ __('Email') }}</th>
+                    <th class="py-3 px-4 font-medium">{{ __('Role') }}</th>
+                    <th class="py-3 px-4 font-medium">{{ __('Actions') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -57,18 +57,18 @@
                     </td>
                     <td class="py-3 px-4">
                         <div class="flex gap-2">
-                            <a href="{{ route('coordinator.users.edit', $u) }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</a>
+                            <a href="{{ route('coordinator.users.edit', $u) }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">{{ __('Edit') }}</a>
                             @if($u->id !== auth()->id())
                             <form method="POST" action="{{ route('coordinator.users.destroy', $u) }}" onsubmit="return confirm('Delete this user?')">
                                 @csrf @method('DELETE')
-                                <button class="text-xs text-red-600 hover:text-red-700 font-medium">Delete</button>
+                                <button class="text-xs text-red-600 hover:text-red-700 font-medium">{{ __('Delete') }}</button>
                             </form>
                             @endif
                         </div>
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="py-12 text-center text-slate-400">No users found.</td></tr>
+                <tr><td colspan="5" class="py-12 text-center text-slate-400">{{ __('No users found.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->clusters = Cluster::firstOrCreate(['cluster_name' => 'Test Cluster'], ['description' => 't']);
-    $this->category = Category::firstOrCreate(['name' => 'Test Category '.uniqid()]);
+    $this->category = Category::official()->firstOrFail();
 
     $this->studentUser = User::updateOrCreate(
         ['email' => 'index_student@strms.test'],
@@ -66,6 +66,55 @@ beforeEach(function () {
             'is_active' => true,
         ],
     );
+});
+
+test('student screens show current categories and preserve historical achievements and points', function () {
+    $historical = Category::create(['name' => 'Retired category example']);
+    $current = Category::create([
+        'name' => 'Current custom category example',
+        'lampiran_h_category_id' => $this->category->id,
+    ]);
+    $olderAchievement = Achievement::factory()->approved()->create([
+        'student_id' => $this->studentProfile->id,
+        'category_id' => $historical->id,
+        'title' => 'Prior student achievement',
+        'score' => 15,
+    ]);
+    Achievement::factory()->approved()->create([
+        'student_id' => $this->studentProfile->id,
+        'category_id' => $current->id,
+        'score' => 10,
+    ]);
+
+    $this->actingAs($this->studentUser);
+
+    foreach (['student.dashboard', 'profile', 'history', 'achievements.index', 'achievements.create', 'leaderboard'] as $route) {
+        $this->get(route($route))->assertOk()->assertDontSee($historical->name)->assertSee($current->name);
+    }
+
+    $this->get(route('achievements.show', $olderAchievement))->assertOk()
+        ->assertSeeText($olderAchievement->title)->assertDontSee($historical->name);
+    $this->get(route('leaderboard', ['category_id' => $historical->id]))->assertOk()
+        ->assertViewHas('categoryId', null)
+        ->assertViewHas('students', fn ($students) => $students->first()->total_score == 25);
+    $this->get(route('leaderboard', ['category_id' => $current->id]))->assertOk()
+        ->assertViewHas('categoryId', $current->id)
+        ->assertViewHas('students', fn ($students) => $students->first()->total_score == 10);
+
+    $draft = Achievement::factory()->create([
+        'student_id' => $this->studentProfile->id,
+        'category_id' => $historical->id,
+        'status' => 'pending',
+    ]);
+    $this->get(route('achievements.edit', $draft))->assertOk()
+        ->assertDontSee($historical->name)->assertSeeText('Select a current category before saving.');
+    $this->putJson(route('achievements.update', $draft), [
+        'title' => $draft->title,
+        'level' => 'faculty',
+        'accompanying_id' => $this->lecturerProfile->id,
+        'category_id' => $historical->id,
+    ])->assertUnprocessable()->assertJsonValidationErrors('category_id');
+    expect($olderAchievement->fresh()->category_id)->toBe($historical->id);
 });
 
 test('student with no achievements sees empty state', function () {

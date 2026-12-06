@@ -1,8 +1,7 @@
-const CACHE_NAME = 'talentsys-cache-v1';
+const CACHE_NAME = 'talentsys-cache-v4';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
-    '/',
     '/offline.html',
     '/manifest.json',
     '/icons/icon.svg',
@@ -45,6 +44,11 @@ self.addEventListener('fetch', (event) => {
 
     // Skip non-GET requests or browser extension schemes
     if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) {
+        return;
+    }
+
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith('/profile/photo/') || pathname.includes('/programme-reports/') || pathname.endsWith('/approved-paperwork')) {
         return;
     }
 

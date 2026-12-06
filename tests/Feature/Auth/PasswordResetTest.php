@@ -11,7 +11,13 @@ use Symfony\Component\Mailer\Exception\TransportException;
 test('reset password link screen can be rendered', function () {
     $response = $this->get('/forgot-password');
 
-    $response->assertOk()->assertSee('Forgot your password?')->assertSee('Send reset link')->assertSee('FSKTM');
+    $response->assertOk()
+        ->assertSeeText('Forgot your password?')
+        ->assertSeeText('Send reset link')
+        ->assertSeeText('FSKTM')
+        ->assertSee('aria-current="step"', false)
+        ->assertSee('name="referrer" content="no-referrer"', false)
+        ->assertSee('name="robots" content="noindex, nofollow"', false);
 });
 
 test('reset password link can be requested', function () {
@@ -43,7 +49,13 @@ test('reset password screen can be rendered', function () {
     Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
         $response = $this->get(route('password.reset', ['token' => $notification->token, 'email' => $user->email]));
 
-        $response->assertOk()->assertSee('Choose a new password')->assertSee($user->email)->assertSee('Save new password');
+        $response->assertOk()
+            ->assertSeeText('Choose a new password')
+            ->assertSee($user->email)
+            ->assertSeeText('Save new password')
+            ->assertSee('readonly required autocomplete="username"', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('aria-controls="password_confirmation"', false);
 
         return true;
     });
@@ -100,17 +112,32 @@ test('unknown emails and repeated requests receive the same confirmation without
     $this->post(route('password.email'), ['email' => $user->email])
         ->assertSessionHasNoErrors()->assertSessionHas('status', $message);
     Notification::assertSentToTimes($user, ResetPassword::class, 1);
+
+    $this->get(route('password.request'))
+        ->assertOk()
+        ->assertSeeText('Check your email')
+        ->assertSeeText($message)
+        ->assertSeeText('Request another link');
 });
 
 test('reset request requires a valid email address', function ($email) {
     Notification::fake();
-    $this->post(route('password.email'), ['email' => $email])->assertSessionHasErrors('email');
+    $this->from(route('password.request'))->post(route('password.email'), ['email' => $email])
+        ->assertRedirect(route('password.request'))
+        ->assertSessionHasErrors('email');
     Notification::assertNothingSent();
+
+    $this->get(route('password.request'))
+        ->assertOk()
+        ->assertSee('aria-describedby="email-error"', false);
 })->with([null, 'invalid-email', [['bad@example.test']]]);
 
 test('invalid and incomplete links offer a new link instead of a reset form', function () {
     $this->get(route('password.reset', ['token' => 'invalid', 'email' => 'missing@example.test']))
-        ->assertOk()->assertSee('Request a new reset link')->assertDontSee('name="password"', false);
+        ->assertOk()
+        ->assertSee('Request a new reset link')
+        ->assertDontSee('name="password"', false)
+        ->assertDontSee('aria-current="step"', false);
     $this->get(route('password.reset', ['token' => 'invalid']))
         ->assertOk()->assertSee('Request a new reset link');
     $this->get(route('password.reset', ['token' => 'invalid', 'email' => ['unexpected']]))

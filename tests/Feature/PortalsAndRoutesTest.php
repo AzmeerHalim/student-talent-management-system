@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Middleware\SetLocale;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Cluster;
@@ -82,6 +83,23 @@ beforeEach(function () {
 
 });
 
+test('every portal renders its Malay dashboard with the shared language switch', function () {
+    $this->withCookie(SetLocale::COOKIE, 'ms');
+
+    foreach ([
+        [$this->studentUser, 'Papan Pemuka Pelajar'],
+        [$this->coordinatorUser, 'Papan Pemuka Penyelaras'],
+        [$this->lecturerUser, 'Papan Pemuka Pensyarah'],
+        [$this->itcAdminUser, 'Papan Pemuka Pentadbir ITC'],
+    ] as [$user, $title]) {
+        $this->actingAs($user)->get(route($user->role->dashboardRoute()))
+            ->assertOk()
+            ->assertSee('<html lang="ms">', false)
+            ->assertSeeText($title)
+            ->assertSee('aria-label="Bahasa Melayu" title="Bahasa Melayu" aria-pressed="true"', false);
+    }
+});
+
 test('student can access student portal pages', function () {
     $this->actingAs($this->studentUser)->get(route('student.dashboard'))->assertOk();
     $this->actingAs($this->studentUser)->get(route('student.activities.index'))->assertOk();
@@ -119,11 +137,11 @@ test('itc admin can access itc portal pages', function () {
     $this->actingAs($this->itcAdminUser)->get(route('itc.clusters.index'))->assertOk();
     $this->actingAs($this->itcAdminUser)->get(route('itc.talent-search', ['q' => 'AI220001']))
         ->assertOk()
-        ->assertSee('Find Students by Talent')
+        ->assertSeeText('Talent Search')
         ->assertSee('Test Student');
 });
 
-test('the retired portals are gone from the welcome page and routes', function () {
+test('the retired portals are gone from the sign-in page and routes', function () {
     $this->get('/')->assertOk()->assertDontSee('Committee Login')->assertDontSee('HEPA Login');
 
     $this->actingAs($this->coordinatorUser)->get('/committee/dashboard')->assertNotFound();
@@ -178,6 +196,31 @@ test('only itc admins and coordinators may notify selected students', function (
     expect($this->studentUser->notifications()->where('type', 'staff_notification')->count())->toBe(2);
 });
 
+test('ITC can edit a cluster and open matching students in Talent Search', function () {
+    $outside = StudentProfile::factory()->create(['cluster_id' => null]);
+    $inactiveMember = StudentProfile::factory()->create(['cluster_id' => $this->cluster->id, 'student_status' => 'archived']);
+    $this->actingAs($this->itcAdminUser);
+
+    $this->get(route('itc.clusters.index', ['edit' => $this->cluster->id]))
+        ->assertOk()->assertSee('Edit Cluster')->assertSee(route('itc.talent-search', ['cluster' => $this->cluster->id]));
+    $this->put(route('itc.clusters.update', $this->cluster), [
+        'cluster_name' => 'Software Development',
+        'description' => 'Student web and mobile development',
+    ])->assertRedirect(route('itc.clusters.index'));
+    $this->get(route('itc.clusters.index'))->assertSee('Student web and mobile development')->assertSee('2 students');
+
+    $this->get(route('itc.talent-search', ['cluster' => $this->cluster->id, 'q' => 'AI220001']))
+        ->assertOk()
+        ->assertSee('1 student found')
+        ->assertViewHas('students', fn ($page) => $page->getCollection()->modelKeys() === [$this->studentProfile->id]);
+    $this->get(route('itc.talent-search', ['cluster' => $this->cluster->id]))
+        ->assertOk()->assertDontSee($outside->matric_no)->assertDontSee($inactiveMember->matric_no);
+
+    $this->post(route('notify.students'), ['student_ids' => [$inactiveMember->id], 'message' => 'Workshop update'])
+        ->assertSessionHas('error');
+    expect($inactiveMember->user->notifications()->count())->toBe(0);
+});
+
 test('itc admin can create activity and invite matching students', function () {
     $response = $this->actingAs($this->itcAdminUser)->post(route('itc.activities.store'), [
         'activity_name' => 'National Hackathon 2026',
@@ -190,16 +233,24 @@ test('itc admin can create activity and invite matching students', function () {
         'accompanying_id' => $this->accompanyingLecturer->id,
         'max_participants' => 50,
         'required_talents' => 'Web Development, PHP',
-    ]);
-
-    $response->assertRedirect(route('itc.activities.index'));
+    ] + programmePublicationFields(now()->addDays(14)->toDateString()));
 
     $activity = Activity::where('activity_name', 'National Hackathon 2026')->first();
     expect($activity)->not->toBeNull();
+    $response->assertRedirect(route('itc.activities.show', $activity));
 
     // Invite matching students
     $inviteResponse = $this->actingAs($this->itcAdminUser)->post(route('itc.activities.invite', $activity));
     $inviteResponse->assertRedirect();
+
+    $this->actingAs($this->studentUser)->get(route('student.dashboard'))
+        ->assertOk()
+        ->assertSee($activity->activity_name)
+        ->assertSee(route('student.activities.show', $activity));
+
+    $this->get(route('student.activities.show', $activity))
+        ->assertOk()
+        ->assertSee(route('student.participations.create', $activity));
 });
 
 test('coordinator can create announcement and awards', function () {

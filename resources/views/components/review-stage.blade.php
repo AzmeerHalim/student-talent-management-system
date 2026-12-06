@@ -9,5 +9,5 @@
 @endphp
 
 <span {{ $attributes->class(['inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium', $colors]) }}>
-    <i data-lucide="{{ $icon }}" class="w-3 h-3" aria-hidden="true"></i> {{ $stage }}
+    <i data-lucide="{{ $icon }}" class="w-3 h-3" aria-hidden="true"></i> {{ __($stage) }}
 </span>

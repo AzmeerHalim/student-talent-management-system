@@ -121,9 +121,9 @@ test('creating activity with auto_invite dispatches email to matched students', 
             'required_talents' => 'Cyber Security',
             'auto_invite' => '1',
             'is_open' => '1',
-        ]);
+        ] + programmePublicationFields(now()->addDays(20)->toDateString()));
 
-    $response->assertRedirect(route('itc.activities.index'));
+    $response->assertRedirect(route('itc.activities.show', Activity::where('activity_name', 'Cyber Security CTF 2026')->sole()));
 
     Mail::assertSent(ActivityInvitationMail::class, function ($mail) {
         return $mail->hasTo('invited_student@strms.test') &&

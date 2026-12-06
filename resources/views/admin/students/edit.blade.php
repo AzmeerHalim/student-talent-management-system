@@ -1,6 +1,6 @@
 @extends('layouts.talentsys')
 
-@section('title', 'Edit Student')
+@section('title', __('Edit Student'))
 
 @section('content')
 <div class="max-w-2xl mx-auto">
@@ -11,7 +11,7 @@
                 <i data-lucide="user" class="w-5 h-5"></i>
             </div>
             <div>
-                <h2 class="text-lg font-bold text-slate-800">Edit Student</h2>
+                <h2 class="text-lg font-bold text-slate-800">{{ __('Edit Student') }}</h2>
                 <p class="text-xs text-slate-500">{{ $student->user->name }}</p>
             </div>
         </div>
@@ -25,10 +25,10 @@
                 $currentProgramme = $programmes[$currentProgramme] ?? $currentProgramme;
             @endphp
             <div>
-                <label for="programme" class="block text-sm font-medium text-slate-700 mb-1.5">Programme</label>
+                <label for="programme" class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Programme') }}</label>
                 <select id="programme" name="programme" required
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
-                    <option value="">Select programme</option>
+                    <option value="">{{ __('Select programme') }}</option>
                     @if($currentProgramme && ! in_array($currentProgramme, $programmes, true))
                         <option value="{{ $currentProgramme }}" selected>{{ $currentProgramme }}</option>
                     @endif
@@ -40,14 +40,14 @@
             </div>
 
             <div>
-                <label for="year" class="block text-sm font-medium text-slate-700 mb-1.5">Year</label>
+                <label for="year" class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Year') }}</label>
                 <input type="number" id="year" name="year" value="{{ old('year', $student->year) }}" required min="1" max="4"
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
                 @error('year') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label for="talent" class="block text-sm font-medium text-slate-700 mb-1.5">Talent</label>
+                <label for="talent" class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Talent') }}</label>
                 <input type="text" id="talent" name="talent" value="{{ old('talent', $student->talent) }}" maxlength="255"
                     class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
                 @error('talent') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
@@ -55,9 +55,9 @@
 
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{{ route('coordinator.students') }}"
-                    class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">Cancel</a>
+                    class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">{{ __('Cancel') }}</a>
                 <button type="submit"
-                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">Update</button>
+                    class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">{{ __('Update') }}</button>
             </div>
         </form>
     </div>

@@ -3,6 +3,7 @@
 use App\Http\Middleware\CoordinatorMiddleware;
 use App\Http\Middleware\ItcAdminMiddleware;
 use App\Http\Middleware\LecturerMiddleware;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\StudentMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [SetLocale::class]);
+
         $middleware->alias([
             'admin' => CoordinatorMiddleware::class,
             'student' => StudentMiddleware::class,

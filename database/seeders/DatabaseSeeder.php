@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Activity;
 use App\Models\Announcement;
-use App\Models\Category;
 use App\Models\Cluster;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -16,7 +15,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->seedCategories();
         $this->seedClusters();
         $this->seedDemoUsers();
         $this->call(AccompanyingLecturerSeeder::class);
@@ -32,21 +30,6 @@ class DatabaseSeeder extends Seeder
     public function resetAndReseedUsers(): void
     {
         $this->call(BalancedDemoUsersSeeder::class);
-    }
-
-    private function seedCategories(): void
-    {
-        $categories = [
-            ['name' => 'Academic'],
-            ['name' => 'Sports'],
-            ['name' => 'Leadership'],
-            ['name' => 'Innovation'],
-            ['name' => 'Volunteering'],
-        ];
-
-        foreach ($categories as $cat) {
-            Category::firstOrCreate($cat);
-        }
     }
 
     private function seedClusters(): void

@@ -8,7 +8,11 @@ use Illuminate\Support\Facades\Hash;
 test('registration screen can be rendered', function () {
     $response = $this->get('/register');
 
-    $response->assertStatus(200);
+    $response->assertOk()
+        ->assertSeeTextInOrder(['Create student account', 'Student details', 'Account details'])
+        ->assertSee(route('login'))
+        ->assertSee('aria-controls="password"', false)
+        ->assertSee('aria-controls="password_confirmation"', false);
 });
 
 test('new students can register with the streamlined payload', function () {
@@ -56,7 +60,7 @@ test('registration rejects duplicate username', function () {
         'role' => UserRole::Student->value,
     ]);
 
-    $response = $this->post('/register', [
+    $response = $this->from('/register')->post('/register', [
         'name' => 'New User',
         'username' => 'takenname',
         'email' => 'new@strms.test',
@@ -67,8 +71,18 @@ test('registration rejects duplicate username', function () {
         'year' => 1,
     ]);
 
-    $response->assertSessionHasErrors('username');
+    $response->assertRedirect('/register')
+        ->assertSessionHasErrors('username')
+        ->assertSessionHasInput('username', 'takenname')
+        ->assertSessionMissing('_old_input.password')
+        ->assertSessionMissing('_old_input.password_confirmation');
     $this->assertGuest();
+
+    $this->get('/register')
+        ->assertSeeText('Check the highlighted fields and re-enter both passwords.')
+        ->assertSee('id="username-error"', false)
+        ->assertSee('value="new@strms.test"', false)
+        ->assertSee('value="Bachelor of Computer Science (Software Engineering)" selected', false);
 });
 
 test('registration rejects duplicate matric number', function () {
@@ -87,7 +101,7 @@ test('registration rejects duplicate matric number', function () {
         'status' => 'active',
     ]);
 
-    $response = $this->post('/register', [
+    $response = $this->from('/register')->post('/register', [
         'name' => 'New Student',
         'username' => 'newstud',
         'email' => 'new@strms.test',
@@ -98,8 +112,12 @@ test('registration rejects duplicate matric number', function () {
         'year' => 1,
     ]);
 
-    $response->assertSessionHasErrors('matric_no');
+    $response->assertRedirect('/register')->assertSessionHasErrors('matric_no');
     $this->assertGuest();
+
+    $this->get('/register')
+        ->assertSee('id="matric-no-error"', false)
+        ->assertSee('value="A999999"', false);
 });
 
 test('register page exposes essential student fields and hides sensitive personal clutter', function () {
