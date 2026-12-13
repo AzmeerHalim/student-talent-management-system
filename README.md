@@ -1,4 +1,4 @@
-# TalentSys
+# FSKTM Student Talnet Management System (TalentSys)
 
 TalentSys is a Laravel application for tracking student activities, achievements, and merit at the Faculty of Computer Science and Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia (UTHM). ITC Admin publishes activities and exports registration rosters. Students join activities or submit independent achievements with evidence. Accompanying Lecturers verify assigned submissions, and Coordinators make final decisions. Approved achievements contribute to merit and leaderboard rankings.
 
