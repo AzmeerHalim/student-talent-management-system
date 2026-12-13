@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Coordinator\AnnouncementBroadcastController;
 use App\Http\Controllers\Coordinator\AwardController;
+use App\Http\Controllers\Coordinator\CategoryAwardController;
 use App\Http\Controllers\Coordinator\LecturerReassignmentController;
 use App\Http\Controllers\Coordinator\ParticipationApprovalController;
 use App\Http\Controllers\Coordinator\UserManagementController;
@@ -136,6 +137,8 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     Route::get('/awards/create', [AwardController::class, 'create'])->name('awards.create');
     Route::post('/awards', [AwardController::class, 'store'])->name('awards.store');
     Route::get('/awards/top', [AwardController::class, 'topPerformers'])->name('awards.top');
+    Route::get('/awards/categories', [CategoryAwardController::class, 'index'])->name('awards.categories.index');
+    Route::post('/awards/categories', [CategoryAwardController::class, 'store'])->name('awards.categories.store');
 
     // Participation approvals (two-stage: lecturer -> coordinator)
     Route::get('/participation-approvals', [ParticipationApprovalController::class, 'index'])->name('participation-approvals.index');

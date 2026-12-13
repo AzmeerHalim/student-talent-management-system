@@ -25,7 +25,7 @@ class ReadinessSeeder extends Seeder
         $hash = Hash::make($password);
         $programmes = array_values(StudentProfile::PROGRAMMES);
 
-        $template = Activity::where('activity_name', 'Demo: Cybersecurity Workshop')->sole();
+        $template = Activity::where('activity_name', 'Cybersecurity Workshop')->sole();
         $paperwork = dirname($template->paperwork_path).'/readiness-registration.pdf';
         if (! Storage::disk('local')->copy($template->paperwork_path, $paperwork)) {
             throw new RuntimeException('Could not prepare the load-test activity paperwork.');

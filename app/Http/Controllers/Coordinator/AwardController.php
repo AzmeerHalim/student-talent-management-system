@@ -13,7 +13,7 @@ class AwardController extends Controller
 {
     public function index()
     {
-        $awards = StudentAward::with('student.user', 'recommender')
+        $awards = StudentAward::with('student.user', 'recommender', 'categoryAwardDecision')
             ->latest('award_date')
             ->paginate(15);
 

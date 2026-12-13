@@ -33,7 +33,7 @@ class BalancedDemoUsersSeeder extends Seeder
         }
 
         $studentAccounts = [
-            ['username' => 'student',      'email' => 'student@strms.test',              'matric' => 'A123456',  'name' => 'Student Demo',     'programme' => 'Bachelor of Computer Science (Software Engineering)',    'year' => 3, 'talent' => 'Full-Stack Web Development'],
+            ['username' => 'student',      'email' => 'student@strms.test',              'matric' => 'A123456',  'name' => 'Aina Rahman',     'programme' => 'Bachelor of Computer Science (Software Engineering)',    'year' => 3, 'talent' => 'Full-Stack Web Development'],
             ['username' => 'azmeerhalim',  'email' => 'azmeerhalim2004@gmail.com',       'matric' => 'DI240001', 'name' => 'Azmeer Halim',     'programme' => 'Bachelor of Computer Science (Software Engineering)',    'year' => 2, 'talent' => 'Full-Stack Web Development'],
             ['username' => 'halimawi',     'email' => 'halimawi6225@gmail.com',          'matric' => 'DI240002', 'name' => 'Halim Awi',        'programme' => 'Bachelor of Computer Science (Information Security)',   'year' => 2, 'talent' => 'Cyber Security & Network Infrastructure'],
             ['username' => 'di240013',     'email' => 'di240013@student.uthm.edu.my',    'matric' => 'DI240013', 'name' => 'Student DI240013', 'programme' => 'Bachelor of Computer Science (Web Technology)',          'year' => 1, 'talent' => 'Web & Mobile Application Design'],

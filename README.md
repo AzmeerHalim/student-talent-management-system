@@ -50,21 +50,21 @@ Install the latest PHP 8.4 patch with Composer, Node.js 20.19+ or 22.12+ with np
    | Talent Unit Coordinator | `coordinator@strms.test` | Final approval, review history, awards, and reports |
    | ITC Admin | `itcadmin@strms.test` | Activity publishing, talent search, and roster export |
 
-The seeder requires a clean migrated database in a local or test environment. To stage another demo, create a new empty database, update `.env`, and repeat step 3. The initial dataset includes 96 FSKTM students across its five programmes, 24 activities, 192 registrations, 208 achievements, and eight awards. The sample PDFs and event images are labelled demo evidence.
+The seeder requires a clean migrated database in a local or test environment. To stage another demo, create a new empty database, update `.env`, and repeat step 3. The initial dataset includes 96 synthetic student accounts across the five FSKTM programmes, 24 activities, 192 registrations, 208 achievements, and eight awards. The seeded PDFs and AI-generated event image are illustrative.
 
 ## Walkthrough
 
 ### Activity publication and merit
 
-1. As ITC Admin, open **Activities**. Use **Demo: Campus Cybersecurity Challenge** to download its approved sample paperwork. Create an open activity with that PDF, a future activity date and deadline, capacity, venue, an official category, a GRITT outcome, and the lecturer `zubaile@talentsys.fsktm`.
-2. As `DI240013@student.talentsys`, open the new activity and join. For the proof portion of a same-day presentation, open **Demo: Campus Cybersecurity Challenge** from **My Participations**. The seed includes a registration awaiting proof for this completed activity. Upload a sample certificate and event image and choose Gold. You can save copies of both files from one of the student's existing achievements first.
+1. As ITC Admin, open **Activities**. Use **Campus Cybersecurity Challenge** to download its approved sample paperwork. Create an open activity with that PDF, a future activity date and deadline, capacity, venue, an official category, a GRITT outcome, and the lecturer `zubaile@talentsys.fsktm`.
+2. As `DI240013@student.talentsys`, open the new activity and join. For the proof portion of a same-day presentation, open **Campus Cybersecurity Challenge** from **My Participations**. The seed includes a registration awaiting proof for this completed activity. Upload a sample certificate and event image and choose Gold. You can save copies of both files from one of the student's existing achievements first.
 3. As the lecturer, open **My Activities** and select the challenge. Open the student's submission in the verification queue, check the evidence, and verify it.
 4. As Coordinator, open **Approvals → Participations** and approve that submission. Return to the student's achievement list and leaderboard to show the record and the 20-point increase for Gold at faculty level.
 5. As ITC Admin, open the challenge and download the registration roster as PDF. Open the file and check that `DI240013` appears in the roster.
 
 ### Correct a rejected self-submission
 
-1. As `DI240018@student.talentsys`, open **My Achievements** and find the rejected **Demo: Campus Talent Showcase**. Read the rejection reason, edit the existing submission, attach a replacement PDF, and submit it again.
+1. As `DI240018@student.talentsys`, open **My Achievements** and find the rejected **Campus Talent Showcase**. Read the rejection reason, edit the existing submission, attach a replacement PDF, and submit it again.
 2. As `zubaile@talentsys.fsktm`, find the corrected self-submission in the verification queue and verify it. As Coordinator, approve it in the achievement approvals queue.
 3. Return to the student account and check that the original submission shows the approval and awarded merit.
 

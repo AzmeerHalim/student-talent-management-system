@@ -16,13 +16,24 @@
     @forelse($awards as $award)
         <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 class="break-words text-base font-semibold text-slate-800">{{ $award->award_name }}</h3>
+                <h3 class="break-words text-base font-semibold text-slate-800">{{ $award->displayTitle() }}</h3>
                 <time class="text-sm text-slate-500" datetime="{{ $award->award_date->toDateString() }}">
                     {{ $award->award_date->locale(app()->getLocale())->translatedFormat('d M Y') }}
                 </time>
             </div>
             @if($award->award_category)
-                <p class="mt-1 text-sm font-medium text-violet-700">{{ $award->award_category }}</p>
+                <p class="mt-1 text-sm font-medium text-violet-700">{{ $award->displayCategory() }}</p>
+            @endif
+            @if($decision = $award->categoryAwardDecision)
+                <p class="mt-2 text-sm text-slate-600">
+                    {{ __('Award session') }}
+                    {{ $decision->start_date->locale(app()->getLocale())->translatedFormat('d M Y') }} –
+                    {{ $decision->end_date->locale(app()->getLocale())->translatedFormat('d M Y') }}
+                    · {{ __(':count merit points', ['count' => $decision->points]) }}
+                </p>
+                @if($decision->recipient_count > 1)
+                    <p class="mt-2 inline-block rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">{{ __('Joint winner') }}</p>
+                @endif
             @endif
             @if($award->description)
                 <p class="mt-3 whitespace-pre-line break-words text-sm text-slate-600">{{ $award->description }}</p>

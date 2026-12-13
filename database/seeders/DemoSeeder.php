@@ -42,7 +42,7 @@ class DemoSeeder extends Seeder
         $this->folder = 'talentsys-demo-'.Str::uuid();
         $this->writtenFiles = [];
         $this->pdf = app('dompdf.wrapper')
-            ->loadHTML('<h1>TalentSys demo evidence</h1><p>Synthetic paperwork and certificate for the local demonstration.</p>')
+            ->loadHTML('<h1>Programme Record</h1><p>Activity documentation and participation reference.</p>')
             ->output();
         $this->photo = file_get_contents(__DIR__.'/data/demo-evidence.png');
         $password = Hash::make('password');
@@ -51,14 +51,14 @@ class DemoSeeder extends Seeder
             DB::transaction(function () use ($password) {
                 $this->assertDemoDatabase();
                 $coordinator = User::create([
-                    'name' => 'Demo Talent Coordinator',
+                    'name' => 'Talent Coordinator',
                     'username' => 'coordinator',
                     'email' => 'coordinator@strms.test',
                     'password' => $password,
                     'role' => UserRole::Coordinator,
                 ]);
                 $itc = User::create([
-                    'name' => 'Demo ITC Admin',
+                    'name' => 'ITC Admin',
                     'username' => 'itcadmin',
                     'email' => 'itcadmin@strms.test',
                     'password' => $password,
@@ -134,10 +134,10 @@ class DemoSeeder extends Seeder
                 if ($index === 3) {
                     $award = StudentAward::create([
                         'student_id' => $student->id,
-                        'award_name' => 'Demo: Faculty Achievement Recognition',
+                        'award_name' => 'Faculty Achievement Recognition',
                         'award_category' => 'FSKTM',
                         'award_date' => $today,
-                        'description' => 'Sample award for the student and coordinator portals.',
+                        'description' => 'In recognition of contributions to faculty activities.',
                         'recommended_by' => $coordinator->id,
                     ]);
                     app(NotificationService::class)->send($student->user_id, "You received the award \"{$award->award_name}\".", 'student_award', route('student.awards.index'));
@@ -149,7 +149,7 @@ class DemoSeeder extends Seeder
     private function createActivity(string $name, string $skill, int $category, AccompanyingLecturer $lecturer, User $itc, Carbon $date, bool $open, int $index): Activity
     {
         return Activity::create([
-            'activity_name' => "Demo: {$name}",
+            'activity_name' => $name,
             'activity_type' => $open ? 'Workshop' : 'Competition',
             'activity_date' => $date,
             'activity_end_date' => $date,
@@ -158,7 +158,9 @@ class DemoSeeder extends Seeder
             'category_id' => $category,
             'activity_level' => self::LEVELS[$index % count(self::LEVELS)],
             'accompanying_id' => $lecturer->id,
-            'description' => 'Sample programme for the TalentSys demonstration.',
+            'description' => $open
+                ? "Participants develop their {$skill} skills through practical activities and peer feedback."
+                : "Participants apply their {$skill} skills to a challenge and present their work.",
             'location' => 'UTHM Parit Raja',
             'created_by' => $itc->id,
             'is_open' => $open,
@@ -199,7 +201,7 @@ class DemoSeeder extends Seeder
     private function seedParticipation(StudentProfile $student, Activity $activity, AccompanyingLecturer $lecturer, User $coordinator, int $stage, AchievementOutcome $outcome): void
     {
         $day = $activity->activity_date;
-        $notes = 'Demo correction requested: add evidence that identifies the programme and participant.';
+        $notes = 'Please add evidence that identifies the programme and the participant.';
         $participation = $activity->participations()->make([
             'student_id' => $student->id,
             'accompanying_id' => $lecturer->id,
@@ -280,16 +282,16 @@ class DemoSeeder extends Seeder
         $decided = $approved || $rejected;
         $level = self::LEVELS[($serial + $entry) % count(self::LEVELS)];
         $outcome = AchievementOutcome::cases()[($serial + $entry * 2) % 4];
-        $notes = $rejected ? 'Demo correction requested: upload a clearer certificate.' : null;
+        $notes = $rejected ? 'Please upload a clearer copy of the certificate.' : null;
 
         Achievement::create([
             'student_id' => $student->id,
-            'title' => "Demo: {$title}",
+            'title' => $title,
             'event_name' => $title,
             'organizer' => "{$student->faculty} Student Society",
             'location' => $activity->location,
             'date_achieved' => $day->copy()->subDays($entry + 2),
-            'description' => 'Sample self-submission for the TalentSys demonstration.',
+            'description' => "Submitted for recognition of participation in {$title}.",
             'category_id' => $category,
             'level' => $level,
             'outcome' => $outcome,

@@ -11,7 +11,7 @@ class AwardController extends Controller
         $student = auth()->user()->studentProfile;
         abort_unless($student, 403);
 
-        $awards = $student->awards()->latest('award_date')->latest('id')->paginate(15);
+        $awards = $student->awards()->with('categoryAwardDecision')->latest('award_date')->latest('id')->paginate(15);
 
         return view('student.awards.index', compact('awards'));
     }

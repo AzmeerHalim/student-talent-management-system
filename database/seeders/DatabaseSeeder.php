@@ -34,7 +34,7 @@ class DatabaseSeeder extends Seeder
     private function seedDemoUsers(): void
     {
         $demoAccounts = [
-            ['name' => 'Student Demo', 'username' => 'student', 'email' => 'student@strms.test', 'role' => UserRole::Student],
+            ['name' => 'Aina Rahman', 'username' => 'student', 'email' => 'student@strms.test', 'role' => UserRole::Student],
             ['name' => 'Talent Coordinator', 'username' => 'coordinator', 'email' => 'coordinator@strms.test', 'role' => UserRole::Coordinator],
             ['name' => 'ITC Admin', 'username' => 'itcadmin', 'email' => 'itcadmin@strms.test', 'role' => UserRole::ItcAdmin],
         ];

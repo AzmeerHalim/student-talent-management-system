@@ -38,12 +38,14 @@ test('the clean demo database includes only FSKTM students across its five progr
         ->toEqualCanonicalizing(Participation::REVIEW_STAGES);
     expect(Achievement::awaitingCoordinatorReview()->where('requires_lecturer_review', false)->exists())->toBeTrue();
 
-    $activity = Activity::where('activity_name', 'Demo: Campus Cybersecurity Challenge')->sole();
+    $activity = Activity::where('activity_name', 'Campus Cybersecurity Challenge')->sole();
     $sample = $activity->participations()->where('coordinator_status', 'approved')->firstOrFail();
     Storage::disk('local')->assertExists($activity->paperwork_path);
     Storage::disk('local')->assertExists([$sample->certificate_path, ...$sample->eventPhotos()]);
     expect(Storage::disk('local')->get($sample->certificate_path))->toStartWith('%PDF');
     expect(getimagesizefromstring(Storage::disk('local')->get($sample->eventPhotos()[0]))['mime'])->toBe('image/png');
+    expect(Storage::disk('local')->size($sample->eventPhotos()[0]))->toBeLessThanOrEqual(500 * 1024);
+    expect(Achievement::where('title', 'like', '%Demo:%')->exists())->toBeFalse();
     $this->assertDatabaseCount('merits', 96);
 
     $student = User::where('email', 'DI240013@student.talentsys')->sole();

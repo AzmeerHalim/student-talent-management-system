@@ -23,7 +23,7 @@
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 {{ is_null($n->read_at) ? 'border-l-4 border-l-violet-500' : '' }}">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1">
-                        <p class="text-sm text-slate-800">{{ $n->notification_message }}</p>
+                        <p class="text-sm text-slate-800">{{ $n->type === 'student_award' && $n->notification_message === \App\Models\StudentAward::CATEGORY_NOTIFICATION ? __($n->notification_message) : $n->notification_message }}</p>
                         <p class="text-xs text-slate-400 mt-1">{{ $n->notification_date->locale(app()->getLocale())->diffForHumans() }}</p>
                     </div>
                     @if(is_null($n->read_at))
