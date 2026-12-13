@@ -53,11 +53,11 @@
                 </a>
             @endif
             @if($participation->certificate_path)
-                <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" class="text-sm text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1">
+                <a href="{{ $participation->evidenceUrl('certificate') }}" target="_blank" class="text-sm text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('View Certificate') }}
                 </a>
             @endif
-            <x-event-photo-links :paths="$participation->eventPhotos()" />
+            <x-event-photo-links :submission="$participation" />
         </div>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">

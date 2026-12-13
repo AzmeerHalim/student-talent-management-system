@@ -13,6 +13,8 @@ use Throwable;
 
 class StudentProof
 {
+    public const DIRECTORIES = ['certificates', 'event_photos'];
+
     public const PHOTO_LIMIT = 5;
 
     public const PHOTO_KILOBYTES = 500;
@@ -26,6 +28,24 @@ class StudentProof
     public static function hasPdf(?string $path): bool
     {
         return str_ends_with(strtolower($path ?? ''), '.pdf');
+    }
+
+    public static function isEvidencePath(?string $path): bool
+    {
+        if ($path === null || str_contains($path, '\\') || preg_match('/[\x00-\x1f:\x7f]/', $path)) {
+            return false;
+        }
+
+        $segments = explode('/', $path);
+
+        return count($segments) > 1
+            && in_array($segments[0], self::DIRECTORIES, true)
+            && array_intersect($segments, ['', '.', '..']) === [];
+    }
+
+    public static function deleteFiles(array $paths): void
+    {
+        Storage::disk('local')->delete(array_values(array_filter($paths, self::isEvidencePath(...))));
     }
 
     public static function rules(?string $certificate, bool $hasPhotos): array
@@ -70,14 +90,14 @@ class StudentProof
             return DB::transaction(function () use ($save, $proof) {
                 $result = $save($proof);
                 if ($proof->replacedPaths !== []) {
-                    DB::afterCommit(fn () => rescue(fn () => Storage::disk('public')->delete($proof->replacedPaths)));
+                    DB::afterCommit(fn () => rescue(fn () => self::deleteFiles($proof->replacedPaths)));
                 }
 
                 return $result;
             });
         } catch (Throwable $exception) {
             if ($proof->newPaths !== []) {
-                rescue(fn () => Storage::disk('public')->delete($proof->newPaths));
+                rescue(fn () => self::deleteFiles($proof->newPaths));
             }
 
             throw $exception;
@@ -104,7 +124,7 @@ class StudentProof
 
     private function store(UploadedFile $file, string $directory): string
     {
-        $path = $file->store($directory, 'public');
+        $path = $file->store($directory, 'local');
         throw_if($path === false, RuntimeException::class, 'Could not store student proof.');
         $this->newPaths[] = $path;
 

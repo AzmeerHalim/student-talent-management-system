@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 test('an activity moves from ITC publication to student merit through both review portals', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $this->travelTo(Carbon::parse('2026-12-04 23:59:59', Activity::TIMEZONE));
 
     $itc = User::factory()->itcAdmin()->create();

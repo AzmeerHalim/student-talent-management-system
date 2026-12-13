@@ -13,7 +13,6 @@ use App\Services\StudentProof;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class AchievementController extends Controller
@@ -270,7 +269,7 @@ class AchievementController extends Controller
         if ($paths === null) {
             return back()->with('error', 'Cannot delete this achievement');
         }
-        Storage::disk('public')->delete($paths);
+        StudentProof::deleteFiles($paths);
 
         return back()->with('success', 'Achievement deleted');
     }

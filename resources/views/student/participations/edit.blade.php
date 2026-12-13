@@ -33,7 +33,7 @@
             <x-achievement-result-fields :level="$participation->achievementLevel()"
                 :outcome="$participation->outcome ?? \App\Enums\AchievementOutcome::Participation" :select-level="false" />
 
-            <x-student-proof-fields :certificate="$participation->certificate_path" :photos="$participation->eventPhotos()" />
+            <x-student-proof-fields :submission="$participation" />
 
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{{ route('student.participations.show', $participation) }}"

@@ -316,8 +316,8 @@ class DemoSeeder extends Seeder
     private function writeProof(string $key): array
     {
         return [
-            $this->write('public', 'certificates', "{$key}.pdf", $this->pdf),
-            $this->write('public', 'event_photos', "{$key}.png", $this->photo),
+            $this->write('local', 'certificates', "{$key}.pdf", $this->pdf),
+            $this->write('local', 'event_photos', "{$key}.png", $this->photo),
         ];
     }
 

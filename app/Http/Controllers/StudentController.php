@@ -136,21 +136,12 @@ class StudentController extends Controller
 
         $students = StudentProfile::with('user')
             ->when($programme !== null, fn ($query) => $query->whereIn('programme', $programmes[$programme]))
+            ->withSum(['achievements as total_score' => fn ($query) => $query
+                ->where('status', 'approved')
+                ->when($categoryId !== null, fn ($query) => $query->where('category_id', $categoryId))], 'score')
+            ->orderBy('student_profiles.id')
             ->get()
-            ->map(function ($student) use ($categoryId) {
-
-                $achievements = $student->achievements()
-                    ->where('status', 'approved');
-
-                // 🔥 filter by category
-                if ($categoryId) {
-                    $achievements->where('category_id', $categoryId);
-                }
-
-                $student->total_score = $achievements->sum('score');
-
-                return $student;
-            })
+            ->each(fn ($student) => $student->total_score = (int) $student->total_score)
             ->sortByDesc('total_score')
             ->values();
 

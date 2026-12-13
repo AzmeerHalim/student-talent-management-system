@@ -141,7 +141,7 @@
                 <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
                     <i data-lucide="file-check-2" class="w-4 h-4 text-violet-600"></i> {{ __('Evidence') }}
                 </h3>
-                <x-student-proof-fields :certificate="$achievement->certificate" :photos="$achievement->eventPhotos()" />
+                <x-student-proof-fields :submission="$achievement" />
             </section>
 
             <div class="flex flex-wrap items-center justify-end gap-3 pt-2">

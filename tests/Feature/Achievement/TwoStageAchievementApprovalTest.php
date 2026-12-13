@@ -87,7 +87,7 @@ test('self-submission approval points use the level base plus the selected medal
 ]);
 
 test('explicit None routes evidenced self-submissions directly to the coordinator', function (bool $bulk) {
-    Storage::fake('public');
+    Storage::fake('local');
     $fields = [
         'title' => 'External Gold Medal',
         'level' => 'national',

@@ -36,11 +36,11 @@
         </p>
         <div class="mt-2 flex flex-wrap gap-3">
             @if($achievement->certificate)
-                <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                <a href="{{ $achievement->evidenceUrl('certificate') }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('Certificate') }}
                 </a>
             @endif
-            <x-event-photo-links :paths="$achievement->eventPhotos()" />
+            <x-event-photo-links :submission="$achievement" />
         </div>
     </div>
 

@@ -9,7 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 test('the activity lecturer sees all registrations and proof statuses as submissions arrive', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $lead = AccompanyingLecturer::factory()->for(User::factory()->lecturer())->create();
     $reviewer = AccompanyingLecturer::factory()->for(User::factory()->lecturer())->create();
     $activity = Activity::factory()->create([

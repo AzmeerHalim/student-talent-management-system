@@ -1,9 +1,9 @@
-@props(['paths', 'preview' => false])
+@props(['submission', 'preview' => false])
 
-@foreach($paths as $index => $path)
+@foreach($submission->eventPhotos() as $index => $path)
     @php
         $label = __('Event photo :number', ['number' => $index + 1]);
-        $url = asset('storage/'.$path);
+        $url = $submission->evidenceUrl($index + 1);
     @endphp
     @if($preview)
         <a href="{{ $url }}" target="_blank" rel="noopener" @click.prevent="openPreview(@js($label), $el.href)"

@@ -27,6 +27,7 @@ use App\Http\Controllers\Student\NotificationController as StudentNotificationCo
 use App\Http\Controllers\Student\ParticipationController;
 use App\Http\Controllers\Student\ProfilePhotoController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\StudentEvidenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/language/{locale}', LocaleController::class)
@@ -51,6 +52,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/history', [StudentController::class, 'history'])->name('history');
     Route::get('/activities/{activity}/approved-paperwork', ApprovedPaperworkController::class)->name('activities.paperwork');
     Route::get('/activities/{activity}/poster', ActivityPosterController::class)->name('activities.poster');
+    Route::get('/evidence/participations/{participation}/{file}', [StudentEvidenceController::class, 'participation'])
+        ->whereNumber('participation')->where('file', 'certificate|[1-9][0-9]*')->name('evidence.participations');
+    Route::get('/evidence/achievements/{achievement}/{file}', [StudentEvidenceController::class, 'achievement'])
+        ->whereNumber('achievement')->where('file', 'certificate|[1-9][0-9]*')->name('evidence.achievements');
 });
 
 Route::middleware(['auth', 'student'])->group(function () {

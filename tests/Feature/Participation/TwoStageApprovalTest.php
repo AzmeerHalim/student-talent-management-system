@@ -346,8 +346,8 @@ test('a participation without proof stays out of the lecturer queue and cannot b
 
 test('replacing verified participation proof sends it back to the lecturer', function () {
     $this->activity->update(['activity_date' => today(Activity::TIMEZONE)->subDay()]);
-    Storage::fake('public');
-    Storage::disk('public')->put('certificates/original.pdf', '%PDF-1.4');
+    Storage::fake('local');
+    Storage::disk('local')->put('certificates/original.pdf', '%PDF-1.4');
 
     $participation = Participation::create([
         'student_id' => $this->studentProfile->id,
@@ -370,12 +370,12 @@ test('replacing verified participation proof sends it back to the lecturer', fun
     expect($participation->lecturer_status)->toBe('pending')
         ->and($participation->coordinator_status)->toBe('pending')
         ->and($participation->lecturer_reviewed_at)->toBeNull();
-    Storage::disk('public')->assertMissing('certificates/original.pdf');
-    Storage::disk('public')->assertExists($participation->certificate_path);
+    Storage::disk('local')->assertMissing('certificates/original.pdf');
+    Storage::disk('local')->assertExists($participation->certificate_path);
 });
 
 test('participation proof opens at midnight after the programme end date', function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $this->travelTo(Carbon::parse('2026-12-05 23:59:59', Activity::TIMEZONE));
     $this->activity->update(['activity_date' => '2026-12-03', 'activity_end_date' => '2026-12-05']);
     $participation = $this->activity->participations()->create([
@@ -400,14 +400,15 @@ test('participation proof opens at midnight after the programme end date', funct
     $this->get($form)->assertRedirect($details)->assertSessionHas('error', $error);
     $this->put($upload, $payload)->assertRedirect($details)->assertSessionHas('error', $error);
     expect($participation->fresh()->hasEvidence())->toBeFalse();
-    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+    expect(Storage::disk('local')->allFiles('certificates'))->toBeEmpty();
+    expect(Storage::disk('local')->allFiles('event_photos'))->toBeEmpty();
 
     $this->travel(1)->second();
     $this->get($list)->assertOk()->assertSee($form)->assertDontSeeText($notice);
     $this->get($details)->assertOk()->assertSee($form)->assertDontSeeText($notice);
     $this->get($form)->assertOk();
     $this->put($upload, $payload)->assertRedirect($details)->assertSessionHasNoErrors();
-    Storage::disk('public')->assertExists($participation->fresh()->certificate_path);
+    Storage::disk('local')->assertExists($participation->fresh()->certificate_path);
 });
 
 test('lecturer filters their ready participations by activity and sees legacy submission age', function () {

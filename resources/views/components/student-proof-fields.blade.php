@@ -1,8 +1,10 @@
-@props(['certificate' => null, 'photos' => []])
+@props(['submission' => null])
 
 @php
     use App\Services\StudentProof;
 
+    $certificate = $submission->certificate_path ?? $submission->certificate ?? null;
+    $photos = $submission?->eventPhotos() ?? [];
     $photoError = $errors->first('event_photos') ?: ($errors->first('event_photos.*') ?: $errors->first('event_photo'));
     $fileClasses = 'w-full text-sm text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-violet-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-violet-700 hover:file:bg-violet-100';
 @endphp
@@ -15,7 +17,7 @@
         <label for="proof-certificate" class="mb-1.5 block text-sm font-medium text-slate-700">{{ __('Certificate') }}</label>
         @if($certificate)
             <p class="mb-1.5 text-xs text-slate-500">
-                <a href="{{ asset('storage/'.$certificate) }}" target="_blank" rel="noopener" class="font-medium text-violet-700 hover:underline">{{ __('View existing certificate') }}</a>
+                <a href="{{ $submission->evidenceUrl('certificate') }}" target="_blank" rel="noopener" class="font-medium text-violet-700 hover:underline">{{ __('View existing certificate') }}</a>
                 <span>{{ __('Select a new PDF to replace it.') }}</span>
             </p>
         @endif
@@ -33,7 +35,7 @@
         <label for="proof-event-photos" class="mb-1.5 block text-sm font-medium text-slate-700">{{ __('Event photos') }}</label>
         @if($photos)
             <div class="mb-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                <x-event-photo-links :paths="$photos" />
+                <x-event-photo-links :submission="$submission" />
             </div>
             <p class="mb-1.5 text-xs text-slate-500">{{ __('Selecting new photos replaces all saved photos. Leave this empty to keep them.') }}</p>
         @endif

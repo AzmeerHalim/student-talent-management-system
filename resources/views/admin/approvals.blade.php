@@ -107,9 +107,9 @@
                     <!-- Evidence -->
                     <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-violet-700">
                         @if($achievement->certificate)
-                            <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open certificate') }}</a>
+                            <a href="{{ $achievement->evidenceUrl('certificate') }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open certificate') }}</a>
                         @endif
-                        <x-event-photo-links :paths="$achievement->eventPhotos()" />
+                        <x-event-photo-links :submission="$achievement" />
                         @if(!$achievement->hasEvidence())
                             <span class="font-normal text-slate-500">{{ __('No evidence attached') }}</span>
                         @endif

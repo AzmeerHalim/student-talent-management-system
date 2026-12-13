@@ -4,7 +4,7 @@ TalentSys is a Laravel application for tracking student activities, achievements
 
 ## Local demo setup
 
-Install PHP 8.2 or later with Composer, Node.js 20.19+ or 22.12+ with npm, and local MySQL or MariaDB. Enable the PHP PDO driver for your database. The test suite uses PDO SQLite.
+Install the latest PHP 8.4 patch with Composer, Node.js 20.19+ or 22.12+ with npm, and local MySQL or MariaDB. Run `php -v` in the terminal where you will run Composer and Artisan to confirm it uses PHP 8.4. Enable the PHP PDO driver for your database and the GD and ZIP extensions for Excel exports. The test suite uses PDO SQLite.
 
 1. Install dependencies and create the local environment file. On Windows, run `Copy-Item .env.example .env` in place of `cp`.
 
@@ -36,7 +36,6 @@ Install PHP 8.2 or later with Composer, Node.js 20.19+ or 22.12+ with npm, and l
    php artisan migrate --path=database/migrations/2026_06_10_000003_create_clusters_table.php
    php artisan migrate
    php artisan db:seed --class=DemoSeeder
-   php artisan storage:link
    npm run build -- --configLoader runner
    php artisan serve
    ```
@@ -77,6 +76,8 @@ php artisan test
 ```
 
 The demo tests exercise both scenarios on a freshly migrated test database. The activity test advances the test clock past the programme date so one activity can go from publication to proof review and approval in a single run.
+
+See the [pre-hosting runbook](docs/pre-hosting.md) for private evidence migration, the 500-user rehearsal, and release checks.
 
 ## FYP scope statement
 

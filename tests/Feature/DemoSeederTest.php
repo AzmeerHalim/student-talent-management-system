@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Storage::fake('local');
-    Storage::fake('public');
     $this->seed(DemoSeeder::class);
 });
 
@@ -42,9 +41,9 @@ test('the clean demo database includes only FSKTM students across its five progr
     $activity = Activity::where('activity_name', 'Demo: Campus Cybersecurity Challenge')->sole();
     $sample = $activity->participations()->where('coordinator_status', 'approved')->firstOrFail();
     Storage::disk('local')->assertExists($activity->paperwork_path);
-    Storage::disk('public')->assertExists([$sample->certificate_path, ...$sample->eventPhotos()]);
-    expect(Storage::disk('public')->get($sample->certificate_path))->toStartWith('%PDF');
-    expect(getimagesizefromstring(Storage::disk('public')->get($sample->eventPhotos()[0]))['mime'])->toBe('image/png');
+    Storage::disk('local')->assertExists([$sample->certificate_path, ...$sample->eventPhotos()]);
+    expect(Storage::disk('local')->get($sample->certificate_path))->toStartWith('%PDF');
+    expect(getimagesizefromstring(Storage::disk('local')->get($sample->eventPhotos()[0]))['mime'])->toBe('image/png');
     $this->assertDatabaseCount('merits', 96);
 
     $student = User::where('email', 'DI240013@student.talentsys')->sole();
@@ -65,8 +64,8 @@ test('demo accounts publish an activity and take it through proof, approvals, me
     $coordinator = User::where('email', 'coordinator@strms.test')->sole();
     $start = today(Activity::TIMEZONE);
     $sample = $student->achievements()->firstOrFail();
-    $pdf = Storage::disk('public')->get($sample->certificate);
-    $photo = Storage::disk('public')->get($sample->eventPhotos()[0]);
+    $pdf = Storage::disk('local')->get($sample->certificate);
+    $photo = Storage::disk('local')->get($sample->eventPhotos()[0]);
     $initialScore = $student->getTotalScore();
 
     $this->actingAs($itc)->post(route('itc.activities.store'), [
@@ -127,7 +126,7 @@ test('a demo student corrects a rejected self-submission and earns merit on the 
         'category_id' => $achievement->category_id,
         'accompanying_id' => $achievement->accompanying_id,
         'outcome' => 'silver',
-        'certificate' => UploadedFile::fake()->createWithContent('replacement.pdf', Storage::disk('public')->get($originalCertificate)),
+        'certificate' => UploadedFile::fake()->createWithContent('replacement.pdf', Storage::disk('local')->get($originalCertificate)),
     ])->assertSessionHasNoErrors()->assertRedirect(route('achievements.index'));
 
     expect($achievement->fresh()->status)->toBe('pending')

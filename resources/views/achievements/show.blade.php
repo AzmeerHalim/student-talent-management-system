@@ -88,11 +88,11 @@
 
         <div class="mt-6 flex flex-wrap gap-3">
             @if($achievement->certificate)
-                <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                <a href="{{ $achievement->evidenceUrl('certificate') }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('View Certificate') }}
                 </a>
             @endif
-            <x-event-photo-links :paths="$achievement->eventPhotos()" />
+            <x-event-photo-links :submission="$achievement" />
             @if($achievement->participation_id)
                 <a href="{{ route('student.participations.show', $achievement->participation_id) }}" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="external-link" class="w-4 h-4"></i> {{ __('View Linked Participation') }}

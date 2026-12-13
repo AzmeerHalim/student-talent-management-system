@@ -3,7 +3,7 @@
 > **Project:** TalentSys (Student Talent Management System / STRMS)  
 > **Faculty/Institution:** Faculty of Computer Science & Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia (UTHM)  
 > **Repository:** `AzmeerHalim/jemir` (Local: `student-talent-system`)  
-> **Core Stack:** Laravel 12 (PHP 8.2+), MySQL/MariaDB, Blade Templates, TailwindCSS, Alpine.js, Lucide Icons, Vite  
+> **Core Stack:** Laravel 12 (PHP 8.4), MySQL/MariaDB, Blade Templates, TailwindCSS, Alpine.js, Lucide Icons, Vite\
 > **Primary Rule for AI Agents:** Read and adhere strictly to this document before and after making any modifications. Update this document whenever schema, roles, or core workflows change.
 > Before changing the interface, read [DESIGN.md](DESIGN.md) and follow its layout, visual, and responsive conventions.
 
@@ -23,7 +23,7 @@ TalentSys is a full-lifecycle student talent and achievement tracking platform b
 
 | Component | Technology / Library | Version / Details |
 |---|---|---|
-| **Framework** | Laravel Framework | `^12.0` (PHP `^8.2`) |
+| **Framework** | Laravel Framework | `^12.0` (PHP `~8.4.0`, also used by GitHub Actions) |
 | **Authentication** | Laravel Breeze | Session-based auth with custom role-based redirects |
 | **Database** | MySQL / MariaDB | Relational schema with migrations in `database/migrations` |
 | **Asset Bundler** | Vite | `^7.0.7` via `laravel-vite-plugin` |
@@ -34,7 +34,7 @@ TalentSys is a full-lifecycle student talent and achievement tracking platform b
 | **PDF Generation** | `barryvdh/laravel-dompdf` | `^3.1` |
 | **Spreadsheet Exports**| `maatwebsite/excel` | `^3.1` (Export classes in `app/Exports/`) |
 | **Testing** | Pest PHP + Mockery | `pestphp/pest` `^3.8` |
-| **Code Style** | Laravel Pint | `^1.24` |
+| **Code Style** | Laravel Pint | `^1.32.2` |
 
 ---
 
@@ -188,6 +188,8 @@ erDiagram
 The Student Dashboard previews the next four open activities with an upcoming date and an active registration deadline in a sticky right sidebar on wide screens. The full list shares these filters and orders activities by date, then ID. The My Participations menu opens the student's registrations, proof uploads, and review statuses.
 
 Both student proof forms require one PDF certificate up to 2 MB and one to five JPG or PNG photos at 500 KB each. The browser resizes and compresses oversized photos before upload. The server validates file count, type, and size. On edit, an existing PDF and photo set can be kept. Selecting photos replaces the saved set and selecting a new PDF replaces the certificate independently. Legacy evidence remains viewable and retains its review status. Resubmission requires any missing evidence, including a PDF to replace a legacy image certificate. Participation approval copies the evidence paths to the generated achievement and shares the files. Apply the incremental photo-list migration before deploying the forms and allow at least a 2 MB file and 5 MB request body in the web server and PHP upload settings.
+
+Student evidence uses the private local disk. Authenticated evidence routes check the record owner, active assigned lecturer, or Coordinator and prevent shared caching. An automatically generated achievement shares its participation's files, and the lecturer accesses those files from the participation. Run `php artisan evidence:privatize` during deployment to move legacy files without changing record paths. See [the pre-hosting runbook](docs/pre-hosting.md) for verification and hosted release checks.
 
 ITC manages upcoming events and near-term deadlines from its dashboard. The Activities list filters by name or organiser, date, category, level, and effective registration status. Creation and editing return to Activity Details. Duplication prefills a new form with fresh dates, and auto-invite is opt-in. The ITC-only registration action closes or reopens registration without changing the roster. Reopening checks the activity date, deadline, and capacity. Roster search and stage filters use the existing two-stage review rules. Talent Search filters active students by profile skill, interest, or both. ITC reviews selected students and the message before sending a notification.
 

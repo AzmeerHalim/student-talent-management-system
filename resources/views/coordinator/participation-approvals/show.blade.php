@@ -36,11 +36,11 @@
 
         <div class="mt-4 flex flex-wrap gap-3">
             @if($participation->certificate_path)
-                <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
+                <a href="{{ $participation->evidenceUrl('certificate') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('Certificate') }}
                 </a>
             @endif
-            <x-event-photo-links :paths="$participation->eventPhotos()" />
+            <x-event-photo-links :submission="$participation" />
         </div>
     </div>
 

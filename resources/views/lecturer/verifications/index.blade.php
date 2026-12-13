@@ -23,10 +23,10 @@
             this.allSelected = true;
         }
     },
-    openPreview(title, url) {
+    openPreview(title, url, isPdf = false) {
         this.previewTitle = title;
         this.previewUrl = url;
-        this.isPdf = url.toLowerCase().endsWith('.pdf');
+        this.isPdf = isPdf;
         this.previewOpen = true;
     }
 }">
@@ -172,14 +172,14 @@
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         @if($p->certificate_path)
                             <button type="button" 
-                                    @click="openPreview('Certificate — {{ addslashes($p->student->user->name) }}', '{{ asset('storage/'.$p->certificate_path) }}')"
+                                    @click="openPreview(@js(__('Certificate').' — '.$p->student->user->name), @js($p->evidenceUrl('certificate')), @js(\App\Services\StudentProof::hasPdf($p->certificate_path)))"
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-50 text-violet-700 hover:bg-violet-100 transition">
                                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                 {{ __('View Certificate') }}
                             </button>
                         @endif
 
-                        <x-event-photo-links :paths="$p->eventPhotos()" :preview="true" />
+                        <x-event-photo-links :submission="$p" :preview="true" />
 
                         @if(!$p->hasEvidence())
                             <span class="text-xs text-slate-400 italic">{{ __('No files attached') }}</span>

@@ -473,7 +473,7 @@ test('achievement create form exposes accompanying lecturer and multiple event p
 });
 
 test('student can store achievement with accompanying_id and both uploads', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $cert = UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 fake');
     $response = $this->actingAs($this->studentUser)->post(
@@ -497,7 +497,7 @@ test('student can store achievement with accompanying_id and both uploads', func
     expect((int) $achievement->accompanying_id)->toBe((int) $this->lecturerProfile->id);
     expect($achievement->certificate)->not->toBeNull();
     expect($achievement->eventPhotos())->toHaveCount(2);
-    Storage::disk('public')->assertExists([$achievement->certificate, ...$achievement->eventPhotos()]);
+    Storage::disk('local')->assertExists([$achievement->certificate, ...$achievement->eventPhotos()]);
 });
 
 test('lecturer sees only self-submitted achievements assigned to them', function () {
@@ -614,7 +614,7 @@ test('lecturer cannot verify achievement assigned to a different lecturer', func
 });
 
 test('an achievement requires proof and an active linked lecturer and a returned submission can be corrected', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $details = [
         'title' => 'Correctable Achievement',
@@ -657,7 +657,7 @@ test('an achievement requires proof and an active linked lecturer and a returned
 });
 
 test('deleting a pending self-submission removes both uploads and approved submissions keep their evidence', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $details = [
         'student_id' => $this->studentProfile->id,
@@ -678,14 +678,14 @@ test('deleting a pending self-submission removes both uploads and approved submi
         'certificate' => 'certificates/approved.pdf',
     ]);
 
-    Storage::disk('public')->put($pending->certificate, 'certificate');
-    Storage::disk('public')->put($pending->event_photo_path, 'photo');
-    Storage::disk('public')->put($approved->certificate, 'certificate');
+    Storage::disk('local')->put($pending->certificate, 'certificate');
+    Storage::disk('local')->put($pending->event_photo_path, 'photo');
+    Storage::disk('local')->put($approved->certificate, 'certificate');
 
     $this->actingAs($this->studentUser)->delete(route('achievements.destroy', $approved))->assertSessionHas('error');
     $this->delete(route('achievements.destroy', $pending))->assertSessionHas('success');
 
     expect($pending->fresh())->toBeNull()->and($approved->fresh())->not->toBeNull();
-    Storage::disk('public')->assertMissing([$pending->certificate, $pending->event_photo_path]);
-    Storage::disk('public')->assertExists($approved->certificate);
+    Storage::disk('local')->assertMissing([$pending->certificate, $pending->event_photo_path]);
+    Storage::disk('local')->assertExists($approved->certificate);
 });

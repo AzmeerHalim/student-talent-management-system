@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    Storage::fake('public');
+    Storage::fake('local');
     $this->student = User::factory()->student()->create();
     $profile = StudentProfile::factory()->for($this->student)->create();
     $this->lecturer = User::factory()->lecturer()->create();
@@ -48,26 +48,28 @@ test('participation proof can be reviewed and credited with the certificate and 
 
     $paths = $participation->fresh()->eventPhotos();
     expect($paths)->toHaveCount(2);
-    Storage::disk('public')->assertExists($paths);
+    Storage::disk('local')->assertExists($paths);
 
     $this->actingAs($this->lecturer);
     foreach (['lecturer.verifications.index', 'lecturer.verifications.show'] as $route) {
         $this->get(route($route, $route === 'lecturer.verifications.show' ? $participation : []))
-            ->assertOk()->assertSee($paths[0])->assertSee($paths[1]);
+            ->assertOk()->assertSee($participation->evidenceUrl(1))->assertSee($participation->evidenceUrl(2));
     }
     $this->get(route('lecturer.activities.participants', $participation->activity))->assertOk()->assertViewHas('submitted', 1);
     $this->post(route('lecturer.verifications.verify', $participation))->assertSessionHasNoErrors()->assertRedirect();
 
     $this->actingAs($this->coordinator);
-    $this->get(route('coordinator.participation-approvals.show', $participation))->assertOk()->assertSee($paths[0])->assertSee($paths[1]);
+    $this->get(route('coordinator.participation-approvals.show', $participation))->assertOk()
+        ->assertSee($participation->evidenceUrl(1))->assertSee($participation->evidenceUrl(2));
     $this->post(route('coordinator.participation-approvals.approve', $participation))->assertSessionHasNoErrors()->assertRedirect();
 
     $achievement = Achievement::where('participation_id', $participation->id)->firstOrFail();
     expect($achievement->eventPhotos())->toBe($paths)
         ->and($achievement->certificate)->toBe($participation->fresh()->certificate_path)
         ->and($achievement->status)->toBe('approved');
-    expect(Storage::disk('public')->allFiles('event_photos'))->toHaveCount(2);
-    $this->actingAs($this->student)->get(route('achievements.show', $achievement))->assertOk()->assertSee($paths[0])->assertSee($paths[1]);
+    expect(Storage::disk('local')->allFiles('event_photos'))->toHaveCount(2);
+    $this->actingAs($this->student)->get(route('achievements.show', $achievement))->assertOk()
+        ->assertSee($achievement->evidenceUrl(1))->assertSee($achievement->evidenceUrl(2));
 });
 
 test('a self-submission with both kinds of proof enters the selected review route', function (bool $accompanied) {
@@ -87,7 +89,7 @@ test('a self-submission with both kinds of proof enters the selected review rout
         ->and($achievement->programme_contact_phone)->toBe($accompanied ? null : $fields['programme_contact_phone']);
     $reviewer = $accompanied ? $this->lecturer : $this->coordinator;
     $queue = $accompanied ? 'lecturer.achievement-verifications.index' : 'coordinator.approvals';
-    $this->actingAs($reviewer)->get(route($queue))->assertOk()->assertSee($achievement->eventPhotos()[1]);
+    $this->actingAs($reviewer)->get(route($queue))->assertOk()->assertSee($achievement->evidenceUrl(2));
     if (! $accompanied) {
         $this->actingAs($this->student)->put(route('achievements.update', $achievement), [
             ...$fields,
@@ -122,14 +124,14 @@ test('both student proof forms enforce photo and certificate rules', function (s
     $send(['event_photos' => [UploadedFile::fake()->createWithContent('invalid.png', 'invalid image')]])->assertSessionHasErrors('event_photos.0');
     $send(['certificate' => studentProofPhoto()])->assertSessionHasErrors('certificate');
     $send(['certificate' => $pdf()->size(2049), 'event_photos' => [studentProofPhoto()]])->assertSessionHasErrors('certificate');
-    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
 
     $send([
         'certificate' => $pdf()->size(2048),
         'event_photos' => [],
         'event_photo' => studentProofPhoto()->size(500),
     ])->assertSessionHasNoErrors();
-    expect(Storage::disk('public')->allFiles('event_photos'))->toHaveCount(1);
+    expect(Storage::disk('local')->allFiles('event_photos'))->toHaveCount(1);
 })->with(['achievement', 'participation']);
 
 test('legacy proof remains viewable and edits require a PDF in place of an image certificate', function () {
@@ -141,10 +143,10 @@ test('legacy proof remains viewable and edits require a PDF in place of an image
     ]);
     $previous = [$participation->event_photo_path, $participation->certificate_path];
     foreach ($previous as $path) {
-        Storage::disk('public')->put($path, 'old evidence');
+        Storage::disk('local')->put($path, 'old evidence');
     }
     $this->actingAs($this->student)->get(route('student.participations.edit', $participation))
-        ->assertOk()->assertSee($previous[0])->assertSee($previous[1]);
+        ->assertOk()->assertSee($participation->evidenceUrl(1))->assertSee($participation->evidenceUrl('certificate'));
 
     $update = route('student.participations.update', $participation);
     $this->put($update, ['event_photos' => [studentProofPhoto()]])->assertSessionHasErrors('certificate');
@@ -155,8 +157,8 @@ test('legacy proof remains viewable and edits require a PDF in place of an image
     Event::listen('eloquent.saving: '.Participation::class, fn () => throw new RuntimeException('Simulated save failure'));
     $this->put($update, $replacement)->assertServerError();
     Event::forget('eloquent.saving: '.Participation::class);
-    Storage::disk('public')->assertExists($previous);
-    expect(Storage::disk('public')->allFiles())->toHaveCount(2);
+    Storage::disk('local')->assertExists($previous);
+    expect(Storage::disk('local')->allFiles())->toHaveCount(2);
     expect($participation->fresh()->eventPhotos())->toBe([$previous[0]]);
 
     $this->put($update, $replacement)->assertSessionHasNoErrors();
@@ -164,8 +166,8 @@ test('legacy proof remains viewable and edits require a PDF in place of an image
     expect($participation->eventPhotos())->toHaveCount(2)
         ->and($participation->event_photo_path)->toBeNull()
         ->and($participation->lecturer_status)->toBe('pending');
-    Storage::disk('public')->assertMissing($previous);
-    Storage::disk('public')->assertExists([$participation->certificate_path, ...$participation->eventPhotos()]);
+    Storage::disk('local')->assertMissing($previous);
+    Storage::disk('local')->assertExists([$participation->certificate_path, ...$participation->eventPhotos()]);
 
     $itc = User::factory()->itcAdmin()->create();
     $this->actingAs($itc)->get(route('itc.activities.show', [
@@ -184,5 +186,5 @@ test('deleting a pending self-submission clears all its photos', function () {
     $achievement = Achievement::where('title', $this->achievementFields['title'])->firstOrFail();
 
     $this->delete(route('achievements.destroy', $achievement))->assertRedirect();
-    Storage::disk('public')->assertMissing([$achievement->certificate, ...$achievement->eventPhotos()]);
+    Storage::disk('local')->assertMissing([$achievement->certificate, ...$achievement->eventPhotos()]);
 });

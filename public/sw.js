@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talentsys-cache-v6';
+const CACHE_NAME = 'talentsys-cache-v7';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -51,7 +51,8 @@ self.addEventListener('fetch', (event) => {
     }
 
     const pathname = new URL(request.url).pathname;
-    if (pathname.startsWith('/profile/photo/') || pathname.includes('/programme-reports/') || pathname.endsWith('/approved-paperwork') || /^\/activities\/[^/]+\/poster$/.test(pathname)) {
+    if (pathname.startsWith('/evidence/') || /^\/storage\/(certificates|event_photos)(\/|$)/.test(pathname)
+        || pathname.startsWith('/profile/photo/') || pathname.includes('/programme-reports/') || pathname.endsWith('/approved-paperwork') || /^\/activities\/[^/]+\/poster$/.test(pathname)) {
         return;
     }
 
