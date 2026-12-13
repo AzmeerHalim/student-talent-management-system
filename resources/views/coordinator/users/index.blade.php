@@ -53,7 +53,7 @@
                 'md:grid-cols-[minmax(0,1fr)_auto]' => ! $isStudentTab,
             ])>
                 <div class="flex min-w-0 items-start gap-3">
-                    <x-profile-avatar :name="$account->name" class="h-9 w-9 rounded-full text-xs" />
+                    <x-profile-avatar :name="$account->name" :student="$student" :lazy="true" class="h-9 w-9 rounded-full text-xs" />
                     <div class="min-w-0">
                         <p class="break-words text-sm font-semibold text-slate-800">{{ $account->name }}</p>
                         <p class="mt-0.5 break-words text-xs text-slate-600">{{ $account->email }}</p>

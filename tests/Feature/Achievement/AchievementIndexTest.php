@@ -427,6 +427,7 @@ test('editing a pending self-submitted achievement resets both stages', function
         'category_id' => $this->category->id,
         'accompanying_id' => $this->lecturerProfile->id,
         'certificate' => 'certificates/resettable.pdf',
+        'event_photo_path' => 'event_photos/resettable.jpg',
         'status' => 'pending',
         'score' => 0,
         'lecturer_status' => 'pending',
@@ -459,14 +460,14 @@ test('editing a pending self-submitted achievement resets both stages', function
         ->and($achievement->status)->toBe('pending');
 });
 
-test('achievement create form exposes accompanying_id and event_photo fields', function () {
+test('achievement create form exposes accompanying lecturer and multiple event photo fields', function () {
     $response = $this->actingAs($this->studentUser)->get(route('achievements.create'));
 
     $response->assertStatus(200);
     $response->assertSee('name="accompanying_id"', false);
     $response->assertSee('name="outcome"', false);
     $response->assertSeeText('None – no accompanying FSKTM lecturer');
-    $response->assertSee('name="event_photo"', false);
+    $response->assertSee('name="event_photos[]"', false);
     $response->assertSee('name="certificate"', false);
     $response->assertSee('Accompanying Lecturer');
 });
@@ -475,8 +476,6 @@ test('student can store achievement with accompanying_id and both uploads', func
     Storage::fake('public');
 
     $cert = UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 fake');
-    $photo = UploadedFile::fake()->createWithContent('event.jpg', 'fake-jpeg-bytes');
-
     $response = $this->actingAs($this->studentUser)->post(
         route('achievements.store'),
         [
@@ -487,7 +486,7 @@ test('student can store achievement with accompanying_id and both uploads', func
             'accompanying_id' => $this->lecturerProfile->id,
             'description' => 'with attachments',
             'certificate' => $cert,
-            'event_photo' => $photo,
+            'event_photos' => [studentProofPhoto('event.png'), studentProofPhoto('awards.png')],
         ]
     );
 
@@ -497,7 +496,8 @@ test('student can store achievement with accompanying_id and both uploads', func
     expect($achievement)->not->toBeNull();
     expect((int) $achievement->accompanying_id)->toBe((int) $this->lecturerProfile->id);
     expect($achievement->certificate)->not->toBeNull();
-    expect($achievement->event_photo_path)->not->toBeNull();
+    expect($achievement->eventPhotos())->toHaveCount(2);
+    Storage::disk('public')->assertExists([$achievement->certificate, ...$achievement->eventPhotos()]);
 });
 
 test('lecturer sees only self-submitted achievements assigned to them', function () {
@@ -636,6 +636,7 @@ test('an achievement requires proof and an active linked lecturer and a returned
     $this->lecturerProfile->update(['is_active' => true]);
     $this->post(route('achievements.store'), $details + [
         'certificate' => UploadedFile::fake()->createWithContent('cert.pdf', '%PDF-1.4 original'),
+        'event_photos' => [studentProofPhoto()],
     ])->assertRedirect(route('achievements.index'));
 
     $achievement = Achievement::where('title', $details['title'])->firstOrFail();

@@ -43,7 +43,12 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach($participations as $participation)
                             <tr>
-                                <th scope="row" class="px-4 py-3 font-medium text-slate-800">{{ $participation->student->user?->name ?? $participation->student->student_name ?? __('Student') }}</th>
+                                <th scope="row" class="px-4 py-3 font-medium text-slate-800">
+                                    <div class="flex items-center gap-2">
+                                        <x-profile-avatar :student="$participation->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                                        <span class="min-w-0 break-words">{{ $participation->student->user?->name ?? $participation->student->student_name ?? __('Student') }}</span>
+                                    </div>
+                                </th>
                                 <td class="px-4 py-3 text-slate-600">{{ $participation->student->matric_no }}</td>
                                 <td class="px-4 py-3">@include('lecturer.activities._proof-status', ['hasProof' => $participation->hasEvidence()])</td>
                                 <td class="px-4 py-3"><x-review-stage :stage="$participation->reviewStage()" /></td>
@@ -55,9 +60,12 @@
             <ul class="divide-y divide-slate-100 md:hidden">
                 @foreach($participations as $participation)
                     <li class="space-y-2 p-4">
-                        <div>
-                            <p class="break-words text-sm font-semibold text-slate-800">{{ $participation->student->user?->name ?? $participation->student->student_name ?? __('Student') }}</p>
-                            <p class="mt-0.5 text-xs text-slate-500">{{ $participation->student->matric_no }}</p>
+                        <div class="flex items-center gap-2">
+                            <x-profile-avatar :student="$participation->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                            <div class="min-w-0">
+                                <p class="break-words text-sm font-semibold text-slate-800">{{ $participation->student->user?->name ?? $participation->student->student_name ?? __('Student') }}</p>
+                                <p class="mt-0.5 text-xs text-slate-500">{{ $participation->student->matric_no }}</p>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             @include('lecturer.activities._proof-status', ['hasProof' => $participation->hasEvidence()])

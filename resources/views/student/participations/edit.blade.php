@@ -17,7 +17,7 @@
 
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-5 text-sm text-amber-800">
             <i data-lucide="alert-triangle" class="w-4 h-4 inline mr-1"></i>
-            {{ __('Upload a certificate or event photo after attending the activity.') }}
+            {{ __('You can upload proof after the programme ends.') }}
             @if($participation->lecturer_status === 'verified' || $participation->participation_status === 'rejected')
                 {{ __('Changes to the result or evidence send this participation back to the lecturer.') }}
             @endif
@@ -33,33 +33,7 @@
             <x-achievement-result-fields :level="$participation->achievementLevel()"
                 :outcome="$participation->outcome ?? \App\Enums\AchievementOutcome::Participation" :select-level="false" />
 
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Certificate') }}</label>
-                @if($participation->certificate_path)
-                    <div class="mb-2 flex items-center gap-2 text-xs text-emerald-600">
-                        <i data-lucide="file-check" class="w-3 h-3"></i>
-                        <span>{{ __('Already uploaded. Select a new file to replace.') }}</span>
-                    </div>
-                @endif
-                <input type="file" name="certificate" accept=".pdf,.jpg,.jpeg,.png"
-                    class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
-                <p class="text-xs text-slate-400 mt-1">{{ __('PDF, JPG, PNG (max 5MB)') }}</p>
-                @error('certificate') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Event Photo') }}</label>
-                @if($participation->event_photo_path)
-                    <div class="mb-2 flex items-center gap-2 text-xs text-emerald-600">
-                        <i data-lucide="file-check" class="w-3 h-3"></i>
-                        <span>{{ __('Already uploaded. Select a new file to replace.') }}</span>
-                    </div>
-                @endif
-                <input type="file" name="event_photo" accept=".jpg,.jpeg,.png"
-                    class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
-                <p class="text-xs text-slate-400 mt-1">{{ __('JPG, PNG (max 5MB)') }}</p>
-                @error('event_photo') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-            </div>
+            <x-student-proof-fields :certificate="$participation->certificate_path" :photos="$participation->eventPhotos()" />
 
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{{ route('student.participations.show', $participation) }}"

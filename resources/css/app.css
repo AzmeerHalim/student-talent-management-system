@@ -38,6 +38,13 @@
     border-color: rgb(254 215 170 / 0.36);
 }
 
+.leaderboard-podium-card[data-empty] {
+    --podium-accent: #ddd6fe;
+    border: 1px dashed rgb(221 214 254 / 0.36);
+    background: rgb(22 13 42 / 0.3);
+    box-shadow: none;
+}
+
 .leaderboard-medal {
     color: var(--podium-accent);
     background-color: rgb(22 13 42 / 0.4);

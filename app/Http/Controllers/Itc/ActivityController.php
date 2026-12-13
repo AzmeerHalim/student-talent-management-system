@@ -19,6 +19,10 @@ use Throwable;
 
 class ActivityController extends Controller
 {
+    private const POSTER_RULES = ['bail', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'];
+
+    private const INVITATION_PAGE_SIZE = 20;
+
     public function __construct(private NotificationService $notifications) {}
 
     public function dashboard()
@@ -90,6 +94,7 @@ class ActivityController extends Controller
             'roster_q' => ['nullable', 'string', 'max:255'],
             'stage' => ['nullable', Rule::in(Participation::REVIEW_STAGES)],
         ]);
+        $inviteSearch = $request->validate(['invite_q' => ['nullable', 'string', 'max:255']])['invite_q'] ?? '';
         $activity->load('category', 'accompanyingLecturer')->loadCount('participations');
         $participations = $activity->participations()
             ->with('student.user')
@@ -108,7 +113,7 @@ class ActivityController extends Controller
             ->fragment('roster-title');
 
         $stageCounts = $activity->participations()
-            ->select('participation_status', 'lecturer_status', 'coordinator_status', 'certificate_path', 'event_photo_path')
+            ->select('participation_status', 'lecturer_status', 'coordinator_status', 'certificate_path', 'event_photo_path', 'event_photo_paths')
             ->cursor()
             ->countBy(fn ($participation) => $participation->reviewStage())
             ->collect();
@@ -121,12 +126,32 @@ class ActivityController extends Controller
             ->withQueryString()
             ->fragment('invitations');
 
+        $manualRecipients = null;
+        if ($registrationClosedReason === null && $invitationRecipients->total() === 0) {
+            $manualRecipients = $activity->eligibleInvitationRecipients()
+                ->with('user')
+                ->when($inviteSearch !== '', function (Builder $recipients) use ($inviteSearch) {
+                    $term = '%'.$inviteSearch.'%';
+
+                    $recipients->where(fn (Builder $students) => $students
+                        ->where('matric_no', 'like', $term)
+                        ->orWhere('student_name', 'like', $term)
+                        ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $term)));
+                })
+                ->orderBy('student_profiles.id')
+                ->paginate(self::INVITATION_PAGE_SIZE, ['*'], 'manual_invitees_page')
+                ->withQueryString()
+                ->fragment('invitations');
+        }
+
         return view('itc.activities.show', [
             'activity' => $activity,
             'participations' => $participations,
             'stageCounts' => $stageCounts,
             'registrationClosedReason' => $registrationClosedReason,
             'invitationRecipients' => $invitationRecipients,
+            'manualRecipients' => $manualRecipients,
+            'inviteSearch' => $inviteSearch,
             'invitedStudentsCount' => $activity->invitations()->count(),
             'registeredInviteesCount' => $activity->registeredInviteesCount(),
             'rosterFilters' => $rosterFilters,
@@ -156,6 +181,8 @@ class ActivityController extends Controller
             'category_id' => ['nullable', 'integer', Category::selectionRule()],
             'gritt_outcome' => ['nullable', Rule::in(array_keys(Activity::GRITT_OUTCOMES))],
             'paperwork' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'poster' => self::POSTER_RULES,
+            'group_invite_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
             'activity_level' => ['required', 'in:faculty,university,state,national,international'],
             'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
             'description' => ['nullable', 'string'],
@@ -176,7 +203,7 @@ class ActivityController extends Controller
             $result = $this->sendInvitationsForActivity($activity);
 
             $message = match (true) {
-                $result['closedReason'] !== null => __('Activity created.').' '.__($result['closedReason']),
+                $result['error'] !== null => __('Activity created.').' '.__($result['error']),
                 $result['sent'] > 0 => __('Activity created and invited :count matched students.', ['count' => $result['sent']]),
                 default => 'Activity created. No eligible matching students were found.',
             };
@@ -215,6 +242,9 @@ class ActivityController extends Controller
             'category_id' => ['nullable', 'integer', Category::selectionRule($activity->category_id)],
             'gritt_outcome' => ['nullable', Rule::in(array_keys(Activity::GRITT_OUTCOMES))],
             'paperwork' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'poster' => self::POSTER_RULES,
+            'group_invite_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+            'remove_poster' => ['sometimes', 'boolean'],
             'activity_level' => ['required', 'in:faculty,university,state,national,international'],
             'accompanying_id' => $keepsCurrentLecturer
                 ? ['nullable', 'integer', 'exists:accompanying_lecturers,id']
@@ -275,7 +305,7 @@ class ActivityController extends Controller
 
             $lockedActivity->delete();
 
-            return $lockedActivity->paperwork_path;
+            return array_filter([$lockedActivity->paperwork_path, $lockedActivity->poster_path]);
         });
 
         if ($result === false) {
@@ -294,22 +324,31 @@ class ActivityController extends Controller
 
     private function saveActivity(Activity $activity, array $data): Activity
     {
-        $upload = $data['paperwork'] ?? null;
-        unset($data['paperwork']);
-        $path = $upload?->store('programme-paperwork', 'local');
-
-        if ($path === false) {
-            throw ValidationException::withMessages(['paperwork' => __('The paperwork could not be saved.')]);
-        }
+        $uploads = [
+            'paperwork' => ['paperwork_path', 'programme-paperwork', __('The paperwork could not be saved.')],
+            'poster' => ['poster_path', 'activity-posters', __('The poster could not be saved. Please try again.')],
+        ];
+        $newPaths = [];
+        $removePoster = $data['remove_poster'] ?? false;
+        unset($data['remove_poster']);
 
         try {
-            [$saved, $oldPath] = DB::transaction(function () use ($activity, $data, $path) {
-                $saved = $activity->exists ? Activity::lockForUpdate()->findOrFail($activity->id) : $activity;
-                $oldPath = $saved->paperwork_path;
-                $saved->fill($data);
-                if ($path) {
-                    $saved->paperwork_path = $path;
+            foreach ($uploads as $field => [$column, $directory, $error]) {
+                if ($file = $data[$field] ?? null) {
+                    $path = $file->store($directory, 'local');
+                    if ($path === false) {
+                        throw ValidationException::withMessages([$field => $error]);
+                    }
+                    $newPaths[$column] = $path;
                 }
+                unset($data[$field]);
+            }
+            $changes = $removePoster ? $newPaths + ['poster_path' => null] : $newPaths;
+
+            [$saved, $oldPaths] = DB::transaction(function () use ($activity, $data, $changes) {
+                $saved = $activity->exists ? Activity::lockForUpdate()->findOrFail($activity->id) : $activity;
+                $oldPaths = array_filter($saved->only(array_keys($changes)));
+                $saved->fill($data)->fill($changes);
 
                 $saved->unsetRelation('category');
                 if ($saved->is_open && ! $saved->readyForRegistration()) {
@@ -333,18 +372,14 @@ class ActivityController extends Controller
 
                 $saved->save();
 
-                return [$saved, $oldPath];
+                return [$saved, $oldPaths];
             });
         } catch (Throwable $exception) {
-            if ($path) {
-                Storage::disk('local')->delete($path);
-            }
+            Storage::disk('local')->delete($newPaths);
             throw $exception;
         }
 
-        if ($path && $oldPath) {
-            Storage::disk('local')->delete($oldPath);
-        }
+        Storage::disk('local')->delete($oldPaths);
 
         return $saved;
     }
@@ -357,8 +392,8 @@ class ActivityController extends Controller
 
         $result = $this->sendInvitationsForActivity($activity);
         $redirect = redirect()->to(route('itc.activities.show', $activity).'#invitations');
-        if ($result['closedReason'] !== null) {
-            return $redirect->with('error', $result['closedReason']);
+        if ($result['error'] !== null) {
+            return $redirect->with('error', $result['error']);
         }
 
         if ($result['sent'] === 0) {
@@ -368,24 +403,50 @@ class ActivityController extends Controller
         return $redirect->with('success', __('Invited :count students to ":activity".', ['count' => $result['sent'], 'activity' => $activity->activity_name]));
     }
 
-    /** @return array{sent: int, closedReason: ?string} */
-    private function sendInvitationsForActivity(Activity $activity): array
+    public function inviteSelectedStudents(Request $request, Activity $activity)
     {
-        return DB::transaction(function () use ($activity) {
+        $data = $request->validate([
+            'student_ids' => ['required', 'array', 'list', 'min:1', 'max:'.self::INVITATION_PAGE_SIZE],
+            'student_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        $result = $this->sendInvitationsForActivity($activity, $data['student_ids']);
+        $redirect = redirect()->to(route('itc.activities.show', $activity).'#invitations');
+        if ($result['error'] !== null) {
+            return $redirect->with('error', $result['error']);
+        }
+
+        if ($result['sent'] === 0) {
+            return $redirect->with('error', 'None of the selected students are eligible to receive this activity invitation.');
+        }
+
+        return $redirect->with('success', __('Invited :count students to ":activity".', ['count' => $result['sent'], 'activity' => $activity->activity_name]));
+    }
+
+    /** @return array{sent: int, error: ?string} */
+    private function sendInvitationsForActivity(Activity $activity, ?array $studentIds = null): array
+    {
+        return DB::transaction(function () use ($activity, $studentIds) {
             $lockedActivity = Activity::whereKey($activity->getKey())->lockForUpdate()->firstOrFail();
             $reason = $lockedActivity->registrationClosedReason();
             if ($reason !== null) {
-                return ['sent' => 0, 'closedReason' => $reason];
+                return ['sent' => 0, 'error' => $reason];
             }
 
+            $matches = $lockedActivity->invitationRecipients();
+            if ($studentIds !== null && $matches->exists()) {
+                return ['sent' => 0, 'error' => 'Matching students are now available. Review the updated recipient list.'];
+            }
+            $recipients = $studentIds === null ? $matches : $lockedActivity->eligibleInvitationRecipients()->whereKey($studentIds);
+
             $sent = 0;
-            foreach ($lockedActivity->invitationRecipients()->with('user')->lazyById() as $student) {
-                if ($student->user && $this->notifications->activityInvitation($student->user, $lockedActivity)) {
+            foreach ($recipients->with('user')->lazyById() as $student) {
+                if ($student->user && $this->notifications->activityInvitation($student->user, $lockedActivity, matched: $studentIds === null)) {
                     $sent++;
                 }
             }
 
-            return ['sent' => $sent, 'closedReason' => null];
+            return ['sent' => $sent, 'error' => null];
         }, 3);
     }
 

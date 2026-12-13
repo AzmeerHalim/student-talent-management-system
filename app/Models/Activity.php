@@ -42,8 +42,12 @@ class Activity extends Model
         'required_talents',
         'gritt_outcome',
         'paperwork_path',
+        'poster_path',
+        'group_invite_url',
         'paperwork_required',
     ];
+
+    protected $hidden = ['group_invite_url'];
 
     protected function casts(): array
     {
@@ -215,7 +219,12 @@ class Activity extends Model
 
     public function invitationRecipients(): Builder
     {
-        return $this->matchingStudents()
+        return $this->eligibleInvitationRecipients()->matchingProfileTags($this->getTalentsArray());
+    }
+
+    public function eligibleInvitationRecipients(): Builder
+    {
+        return StudentProfile::activeStudent()
             ->whereDoesntHave('participations', fn (Builder $participations) => $participations->where('activity_id', $this->id))
             ->whereNotIn('user_id', $this->invitations()->select('user_id'));
     }

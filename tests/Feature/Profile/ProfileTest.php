@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
+use App\Models\Activity;
 use App\Models\Category;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -143,10 +145,49 @@ test('leaderboards show student pictures in the podium and ranking rows', functi
     expect(substr_count($response->getContent(), $avatar))->toBe(2);
 
     $this->get(route('student.dashboard'))->assertOk()->assertSee($avatar, false);
+    $sharedCategoryUrl = route('leaderboard', ['category_id' => $category->id]);
     $this->actingAs(User::factory()->coordinator()->create())
         ->get(route('coordinator.category.leaderboard', $category))
+        ->assertRedirect($sharedCategoryUrl);
+    $this->get($sharedCategoryUrl)
         ->assertOk()
         ->assertSee($avatar, false);
+});
+
+test('staff can see the saved student photo on user, review and activity screens', function () {
+    Storage::fake('local');
+    $photo = 'student-profile-photos/staff-preview.png';
+    Storage::disk('local')->put($photo, studentProofPhoto()->getContent());
+    $this->studentProfile->profile_photo_path = $photo;
+    $this->studentProfile->save();
+    $avatarUrl = $this->studentProfile->leaderboardPhotoUrl();
+    $src = 'src="'.$avatarUrl.'"';
+    $coordinator = User::factory()->coordinator()->create();
+    $itc = User::factory()->itcAdmin()->create();
+    $lecturer = AccompanyingLecturer::factory()->for(User::factory()->lecturer())->create();
+    $activity = Activity::factory()->create(['accompanying_id' => $lecturer->id]);
+    $participation = $activity->participations()->create([
+        'student_id' => $this->studentProfile->id,
+        'accompanying_id' => $lecturer->id,
+        'certificate_path' => 'certificates/staff-preview.pdf',
+    ]);
+
+    $this->actingAs($coordinator);
+    $this->get(route('coordinator.users.index'))->assertOk()->assertSee($src, false);
+    $this->get(route('coordinator.users.edit', $this->studentUser))->assertOk()->assertSee($src, false)
+        ->assertDontSee('name="profile_photo"', false);
+    $this->get(route('coordinator.participation-approvals.show', $participation))->assertOk()->assertSee($src, false);
+    $this->get($avatarUrl)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+    $this->actingAs($lecturer->user);
+    $this->get(route('lecturer.verifications.show', $participation))->assertOk()->assertSee($src, false);
+    $this->get(route('lecturer.activities.participants', $activity))->assertOk()->assertSee($src, false);
+    $this->get($avatarUrl)->assertOk();
+
+    $this->actingAs($itc);
+    $this->get(route('itc.talent-search'))->assertOk()->assertSee($src, false);
+    $this->get(route('itc.activities.show', $activity))->assertOk()->assertSee($src, false);
+    $this->get($avatarUrl)->assertOk();
 });
 
 test('a non-image upload does not change the current picture', function () {

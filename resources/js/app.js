@@ -2,6 +2,7 @@ import './bootstrap';
 
 import Alpine from 'alpinejs';
 import './language-switch';
+import './student-proof';
 import { syncThemeControls } from './theme';
 
 window.Alpine = Alpine;

@@ -154,7 +154,7 @@
                     
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
                         <span class="flex items-center gap-1 font-medium text-slate-700">
-                            <i data-lucide="user" class="w-3.5 h-3.5 text-violet-500"></i>
+                            <x-profile-avatar :student="$p->student" :lazy="true" class="h-7 w-7 rounded-full text-xs" />
                             {{ $p->student->user->name }}
                             <span class="text-slate-400 font-normal">({{ $p->student->matric_no }})</span>
                         </span>
@@ -179,16 +179,9 @@
                             </button>
                         @endif
 
-                        @if($p->event_photo_path)
-                            <button type="button" 
-                                    @click="openPreview('Event Photo — {{ addslashes($p->student->user->name) }}', '{{ asset('storage/'.$p->event_photo_path) }}')"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
-                                <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                                {{ __('View Event Photo') }}
-                            </button>
-                        @endif
+                        <x-event-photo-links :paths="$p->eventPhotos()" :preview="true" />
 
-                        @if(!$p->certificate_path && !$p->event_photo_path)
+                        @if(!$p->hasEvidence())
                             <span class="text-xs text-slate-400 italic">{{ __('No files attached') }}</span>
                         @endif
                     </div>

@@ -3,11 +3,7 @@
     <div class="mx-auto w-full max-w-lg">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <span class="gradient-card flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-lg ring-1 ring-inset ring-white/20 lg:h-12 lg:w-12">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M22 10v3M2.4 10.8a1 1 0 0 1 0-1.6l8.7-4a2 2 0 0 1 1.8 0l8.7 4a1 1 0 0 1 0 1.6l-8.7 4a2 2 0 0 1-1.8 0zM6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
-                    </svg>
-                </span>
+                <x-application-logo alt="" class="h-11 w-11 shrink-0 rounded-xl shadow-lg lg:h-12 lg:w-12" />
                 <div>
                     <p class="text-base font-bold leading-tight tracking-tight lg:text-lg">TalentSys</p>
                     <p class="mt-0.5 text-xs font-medium text-violet-200">FSKTM · UTHM</p>

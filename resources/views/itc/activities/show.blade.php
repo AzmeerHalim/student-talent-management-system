@@ -176,10 +176,15 @@
                         @foreach($participations as $participation)
                             <tr>
                                 <td class="break-words px-4 py-3 font-medium text-slate-800">
-                                    {{ $participation->student?->user?->name ?? $participation->student?->student_name ?? __('Student record unavailable') }}
-                                    @if($participation->outcome)
-                                        <p class="text-xs text-slate-600">{{ __('Result') }} · {{ $participation->outcome->label() }}</p>
-                                    @endif
+                                    <div class="flex items-center gap-2">
+                                        <x-profile-avatar :student="$participation->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                                        <div class="min-w-0">
+                                            {{ $participation->student?->user?->name ?? $participation->student?->student_name ?? __('Student record unavailable') }}
+                                            @if($participation->outcome)
+                                                <p class="text-xs text-slate-600">{{ __('Result') }} · {{ $participation->outcome->label() }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="break-words px-4 py-3 text-slate-600">{{ $participation->student?->matric_no ?? '—' }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $participation->created_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '—' }}</td>
@@ -194,7 +199,10 @@
                 @foreach($participations as $participation)
                     <li class="space-y-2 rounded-lg border border-slate-200 p-4">
                         <div class="flex flex-wrap items-start justify-between gap-2">
-                            <p class="min-w-0 break-words text-sm font-semibold text-slate-800">{{ $participation->student?->user?->name ?? $participation->student?->student_name ?? __('Student record unavailable') }}</p>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <x-profile-avatar :student="$participation->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                                <p class="min-w-0 break-words text-sm font-semibold text-slate-800">{{ $participation->student?->user?->name ?? $participation->student?->student_name ?? __('Student record unavailable') }}</p>
+                            </div>
                             <x-review-stage :stage="$participation->reviewStage()" />
                         </div>
                         <p class="text-xs text-slate-600">{{ $participation->student?->matric_no ?? '—' }}</p>
@@ -228,7 +236,7 @@
                     onsubmit="return confirm(@js(__('Send invitations to all eligible matching students?')))">
                     @csrf
                     <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">
-                        <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> {{ __('Send Invitations') }}
+                        <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> {{ __('Invite Matching Students') }}
                     </button>
                 </form>
             @endif
@@ -259,6 +267,56 @@
                 @endforeach
             </ul>
             {{ $invitationRecipients->links() }}
+        @endif
+
+        @if($manualRecipients !== null)
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h4 class="text-sm font-semibold text-slate-800">{{ __('Choose Students to Invite') }}</h4>
+                <form method="GET" action="{{ route('itc.activities.show', $activity) }}#invitations" class="space-y-1">
+                    @foreach ($rosterFilters as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <label for="invite-q" class="block text-sm font-medium text-slate-700">{{ __('Student name or matric number') }}</label>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="search" id="invite-q" name="invite_q" value="{{ $inviteSearch }}" maxlength="255"
+                            class="min-h-11 w-full flex-1 rounded-lg border-slate-300 bg-white text-sm focus:border-violet-500 focus:ring-violet-500 sm:w-auto">
+                        <button type="submit" class="min-h-11 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100">{{ __('Search students') }}</button>
+                    </div>
+                </form>
+
+                @error('student_ids')
+                    <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
+                @enderror
+                @error('student_ids.*')
+                    <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
+                @enderror
+
+                @if ($manualRecipients->isEmpty())
+                    <p class="text-sm text-slate-500">{{ $inviteSearch !== '' ? __('No students found matching your criteria.') : __('No eligible students to invite.') }}</p>
+                @else
+                    <form method="POST" action="{{ route('itc.activities.invite.selected', $activity) }}" class="space-y-3"
+                        onsubmit="return confirm(@js(__('Send invitations to the selected students?')))">
+                        @csrf
+                        <div class="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+                            @foreach ($manualRecipients as $recipient)
+                                <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-slate-50">
+                                    <input type="checkbox" name="student_ids[]" value="{{ $recipient->id }}"
+                                        @checked(in_array($recipient->id, (array) old('student_ids', [])))
+                                        class="shrink-0 rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                                    <span class="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
+                                        <span class="break-words font-medium text-slate-800">{{ $recipient->user?->name ?? $recipient->student_name }}</span>
+                                        <span class="text-slate-600">{{ $recipient->matric_no }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">
+                            <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i> {{ __('Send Selected Invitations') }}
+                        </button>
+                    </form>
+                @endif
+                {{ $manualRecipients->links() }}
+            </div>
         @endif
     </section>
 </div>

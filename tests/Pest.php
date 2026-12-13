@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,13 @@ function something()
     // ..
 }
 
+function studentProofPhoto(string $name = 'event.png'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jMuoAAAAASUVORK5CYII='
+    ));
+}
+
 function programmePublicationFields(string $start): array
 {
     Storage::fake('local');
@@ -58,7 +66,7 @@ function programmePublicationFields(string $start): array
     return [
         'activity_end_date' => $start,
         'registration_deadline' => $start,
-        'category_id' => \App\Models\Category::where('official_code', 7)->value('id'),
+        'category_id' => Category::where('official_code', 7)->value('id'),
         'location' => 'FSKTM',
         'max_participants' => 40,
         'gritt_outcome' => 'Global',

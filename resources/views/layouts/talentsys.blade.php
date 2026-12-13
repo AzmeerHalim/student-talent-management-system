@@ -16,9 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="TalentSys">
     <meta name="format-detection" content="telephone=no">
 
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <x-brand-icons />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -149,10 +147,8 @@
         <!-- BRAND HEADER -->
         <div class="flex shrink-0 items-center justify-between border-b border-slate-100 p-5 {{ $isStudent ? 'gap-2 lg:px-4 group-data-[collapsed=true]/sidebar:flex-col' : '' }}">
             <div class="flex min-w-0 items-center gap-3">
-                <div class="w-10 h-10 shrink-0 rounded-xl gradient-primary flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-                    <i data-lucide="graduation-cap" class="w-5 h-5" aria-hidden="true"></i>
-                </div>
-                <div class="min-w-0 group-data-[collapsed=true]/sidebar:hidden">
+                <x-application-logo alt="" class="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-indigo-500/20" />
+                <div class="min-w-0 group-data-[collapsed=true]/sidebar:sr-only">
                     <h1 class="text-base font-bold text-slate-900 tracking-tight">TalentSys</h1>
                     <p class="text-[11px] text-slate-500 font-medium">
                         {{ $currentRole?->portal() ?? __('Portal') }}
@@ -183,14 +179,7 @@
         <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4"
             @if ($isStudent) id="student-sidebar-navigation" aria-label="{{ __('Student navigation') }}" @endif>
             @if($currentRole === \App\Enums\UserRole::Coordinator)
-                <x-nav-link-talentsys href="{{ route('coordinator.dashboard') }}" active="{{ request()->routeIs('coordinator.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.approvals') }}" active="{{ $coordinatorApprovalsActive }}" icon="check-circle" label="{{ __('Approvals') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.users.index') }}" active="{{ request()->routeIs('coordinator.users*') }}" icon="user-cog" label="{{ __('Users') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.categories') }}" active="{{ request()->routeIs('coordinator.categories') }}" icon="folder-tree" label="{{ __('Categories') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.awards.index') }}" active="{{ request()->routeIs('coordinator.awards*') }}" icon="award" label="{{ __('Awards') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.reports') }}" active="{{ request()->routeIs('coordinator.reports') }}" icon="bar-chart-3" label="{{ __('Reports') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.announcements.index') }}" active="{{ request()->routeIs('coordinator.announcements*') }}" icon="megaphone" label="{{ __('Announcements') }}" />
-                <x-nav-link-talentsys href="{{ route('coordinator.settings') }}" active="{{ request()->routeIs('coordinator.settings') }}" icon="settings" label="{{ __('Account Settings') }}" />
+                <x-coordinator-navigation :achievement-pending="$coordinatorAchPending" :participation-pending="$coordinatorPartPending" />
             @elseif($currentRole === \App\Enums\UserRole::Lecturer)
                 <x-nav-link-talentsys href="{{ route('lecturer.dashboard') }}" active="{{ request()->routeIs('lecturer.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
                 @if($lecturerProfile?->is_active)
@@ -248,10 +237,8 @@
 
                 <!-- Brand on Mobile -->
                 <div class="flex items-center gap-2 lg:hidden">
-                    <div class="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center text-white shadow-sm">
-                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    </div>
-                    <span class="text-sm font-bold text-slate-900 max-[399px]:hidden">TalentSys</span>
+                    <x-application-logo alt="" class="h-8 w-8 shrink-0 rounded-lg shadow-sm" />
+                    <span class="text-sm font-bold text-slate-900 max-[399px]:sr-only">TalentSys</span>
                 </div>
 
                 <!-- Desktop Page Title -->
@@ -541,11 +528,7 @@
             <!-- Sheet Menu Options List -->
             <div class="p-4 space-y-1 overflow-y-auto max-h-[60vh]">
                 @if($currentRole === \App\Enums\UserRole::Coordinator)
-                    <x-mobile-sheet-link href="{{ route('coordinator.categories') }}" icon="folder-tree" label="{{ __('Categories') }}" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.reports') }}" icon="bar-chart-3" label="{{ __('Reports & Exports') }}" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.announcements.index') }}" icon="megaphone" label="{{ __('Announcements') }}" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.participation-approvals.index') }}" icon="clipboard-check" label="{{ __('Participation Approvals') }}" :badge="$coordinatorPartPending" badgeColor="bg-amber-100 text-amber-700" />
-                    <x-mobile-sheet-link href="{{ route('coordinator.settings') }}" icon="settings" label="{{ __('Account Settings') }}" />
+                    <x-coordinator-navigation :mobile="true" :achievement-pending="$coordinatorAchPending" :participation-pending="$coordinatorPartPending" />
                 @elseif($currentRole === \App\Enums\UserRole::Student)
                     <x-mobile-sheet-link href="{{ route('profile') }}" icon="user" label="{{ __('My Profile') }}" />
                     <x-mobile-sheet-link href="{{ route('history') }}" icon="history" label="{{ __('Activity History') }}" />

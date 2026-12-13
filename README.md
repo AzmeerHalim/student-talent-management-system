@@ -1,59 +1,85 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TalentSys
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+TalentSys is a Laravel application for tracking student activities, achievements, and merit at the Faculty of Computer Science and Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia (UTHM). ITC Admin publishes activities and exports registration rosters. Students join activities or submit independent achievements with evidence. Accompanying Lecturers verify assigned submissions, and Coordinators make final decisions. Approved achievements contribute to merit and leaderboard rankings.
 
-## About Laravel
+## Local demo setup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Install PHP 8.2 or later with Composer, Node.js 20.19+ or 22.12+ with npm, and local MySQL or MariaDB. Enable the PHP PDO driver for your database. The test suite uses PDO SQLite.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Install dependencies and create the local environment file. On Windows, run `Copy-Item .env.example .env` in place of `cp`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+   ```sh
+   composer install
+   npm ci
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## Learning Laravel
+2. Create a separate empty database named `talentsys_demo`. Set the connection values and your local database credentials in `.env`. The log mailer keeps demo messages on the machine.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+   ```dotenv
+   APP_NAME=TalentSys
+   APP_ENV=local
+   APP_URL=http://127.0.0.1:8000
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=talentsys_demo
+   DB_USERNAME=your_local_mysql_user
+   DB_PASSWORD=
+   MAIL_MAILER=log
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+3. Migrate the database, seed the demo, and start TalentSys. The first command creates the legacy clusters table before the MySQL migration that references it.
 
-## Laravel Sponsors
+   ```sh
+   php artisan migrate --path=database/migrations/2026_06_10_000003_create_clusters_table.php
+   php artisan migrate
+   php artisan db:seed --class=DemoSeeder
+   php artisan storage:link
+   npm run build -- --configLoader runner
+   php artisan serve
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+4. Open `http://127.0.0.1:8000`. Select the account role shown in the table. All four demo roles use the password `password`.
 
-### Premium Partners
+   | Role | Email | What to show |
+   | --- | --- | --- |
+   | Student | `DI240013@student.talentsys` | Activity registration, evidence upload, and leaderboard |
+   | Student | `DI240018@student.talentsys` | Correction of a rejected self-submission |
+   | Accompanying Lecturer | `zubaile@talentsys.fsktm` | Activity rosters and verification queues |
+   | Talent Unit Coordinator | `coordinator@strms.test` | Final approval, review history, awards, and reports |
+   | ITC Admin | `itcadmin@strms.test` | Activity publishing, talent search, and roster export |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+The seeder requires a clean migrated database in a local or test environment. To stage another demo, create a new empty database, update `.env`, and repeat step 3. The initial dataset includes 96 FSKTM students across its five programmes, 24 activities, 192 registrations, 208 achievements, and eight awards. The sample PDFs and event images are labelled demo evidence.
 
-## Contributing
+## Walkthrough
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Activity publication and merit
 
-## Code of Conduct
+1. As ITC Admin, open **Activities**. Use **Demo: Campus Cybersecurity Challenge** to download its approved sample paperwork. Create an open activity with that PDF, a future activity date and deadline, capacity, venue, an official category, a GRITT outcome, and the lecturer `zubaile@talentsys.fsktm`.
+2. As `DI240013@student.talentsys`, open the new activity and join. For the proof portion of a same-day presentation, open **Demo: Campus Cybersecurity Challenge** from **My Participations**. The seed includes a registration awaiting proof for this completed activity. Upload a sample certificate and event image and choose Gold. You can save copies of both files from one of the student's existing achievements first.
+3. As the lecturer, open **My Activities** and select the challenge. Open the student's submission in the verification queue, check the evidence, and verify it.
+4. As Coordinator, open **Approvals → Participations** and approve that submission. Return to the student's achievement list and leaderboard to show the record and the 20-point increase for Gold at faculty level.
+5. As ITC Admin, open the challenge and download the registration roster as PDF. Open the file and check that `DI240013` appears in the roster.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Correct a rejected self-submission
 
-## Security Vulnerabilities
+1. As `DI240018@student.talentsys`, open **My Achievements** and find the rejected **Demo: Campus Talent Showcase**. Read the rejection reason, edit the existing submission, attach a replacement PDF, and submit it again.
+2. As `zubaile@talentsys.fsktm`, find the corrected self-submission in the verification queue and verify it. As Coordinator, approve it in the achievement approvals queue.
+3. Return to the student account and check that the original submission shows the approval and awarded merit.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Verification
 
-## License
+```sh
+php artisan test --filter=DemoSeederTest
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The demo tests exercise both scenarios on a freshly migrated test database. The activity test advances the test clock past the programme date so one activity can go from publication to proof review and approval in a single run.
+
+## FYP scope statement
+
+TalentSys supports the activity and achievement workflow for FSKTM, UTHM. Public student registration and demo student profiles use the same five FSKTM programmes.
+
+See [AGENTS.md](AGENTS.md) for the architecture and [DESIGN.md](DESIGN.md) for interface conventions.

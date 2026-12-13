@@ -18,7 +18,6 @@
         </a>
     </div>
 
-    @include('admin.approvals-tabs')
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <form method="GET" class="flex flex-wrap items-center gap-3">

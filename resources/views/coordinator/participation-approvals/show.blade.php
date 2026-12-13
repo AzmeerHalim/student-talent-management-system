@@ -12,7 +12,7 @@
         <div class="flex flex-wrap justify-between items-start gap-2 mb-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-800">{{ $participation->activity->activity_name }}</h2>
-                @include('programme-reports.paperwork-link', ['programmeActivity' => $participation->activity])
+                <x-approved-paperwork-link :programme-activity="$participation->activity" />
                 <p class="text-sm text-slate-500">{{ $participation->activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $participation->activity->location }}</p>
             </div>
             <span @class(['px-2.5 py-0.5 rounded-full text-xs font-medium', 'bg-emerald-100 text-emerald-700' => $participation->coordinator_status === 'approved', 'bg-red-100 text-red-700' => $participation->lecturer_status === 'rejected' || $participation->coordinator_status === 'rejected', 'bg-amber-100 text-amber-700' => $participation->lecturer_status !== 'rejected' && $participation->coordinator_status === 'pending'])>
@@ -21,24 +21,26 @@
         </div>
 
         <div class="grid grid-cols-2 gap-4 text-sm">
-            <div><p class="text-slate-500">{{ __('Student') }}</p><p class="font-medium text-slate-800">{{ $participation->student->user->name }} ({{ $participation->student->matric_no }})</p></div>
+            <div class="col-span-2 flex min-w-0 items-center gap-3">
+                <x-profile-avatar :student="$participation->student" class="h-10 w-10 rounded-full text-sm" />
+                <div class="min-w-0">
+                    <p class="text-slate-500">{{ __('Student') }}</p>
+                    <p class="break-words font-medium text-slate-800">{{ $participation->student->user->name }} ({{ $participation->student->matric_no }})</p>
+                </div>
+            </div>
             <div><p class="text-slate-500">{{ __('Programme') }}</p><p class="font-medium text-slate-800">{{ $participation->student->programme }} {{ __('· Year') }} {{ $participation->student->year }}</p></div>
             <div><p class="text-slate-500">{{ __('Participation Role') }}</p><p class="font-medium text-slate-800">{{ $participation->participation_role ?? '—' }}</p></div>
             <div><p class="text-slate-500">{{ __('Result') }}</p><p class="font-medium text-slate-800">{{ $participation->outcome?->label() ?? __('Participation') }}</p></div>
             <div><p class="text-slate-500">{{ __('Accompanying Lecturer') }}</p><p class="font-medium text-slate-800">{{ $participation->accompanyingLecturer?->lecturer_name ?? '—' }}</p></div>
         </div>
 
-        <div class="mt-4 flex gap-3">
+        <div class="mt-4 flex flex-wrap gap-3">
             @if($participation->certificate_path)
                 <a href="{{ asset('storage/'.$participation->certificate_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('Certificate') }}
                 </a>
             @endif
-            @if($participation->event_photo_path)
-                <a href="{{ asset('storage/'.$participation->event_photo_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
-                    <i data-lucide="image" class="w-4 h-4"></i> {{ __('Event Photo') }}
-                </a>
-            @endif
+            <x-event-photo-links :paths="$participation->eventPhotos()" />
         </div>
     </div>
 

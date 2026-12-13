@@ -19,9 +19,6 @@
             {{ __('Reports') }}
         </h2>
         <p class="text-sm text-slate-500">{{ __('Overview of achievement data and statistics') }}</p>
-        <a href="{{ route('coordinator.programme-reports.index') }}" class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-700">
-            <i data-lucide="files" class="h-4 w-4" aria-hidden="true"></i>{{ __('Programme Reports') }}
-        </a>
     </div>
 
     <form method="GET" action="{{ route('coordinator.reports') }}" class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">

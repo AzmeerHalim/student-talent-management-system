@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Enums\UserRole;
-use Database\Seeders\AccompanyingLecturerSeeder;
 use Database\Seeders\BalancedDemoUsersSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +85,6 @@ class ResetDemoUsers extends Command
 
         $this->info('Truncated. Reseeding...');
         $this->callSilent('db:seed', ['--class' => BalancedDemoUsersSeeder::class]);
-        $this->callSilent('db:seed', ['--class' => AccompanyingLecturerSeeder::class]);
 
         $this->newLine();
         $this->info('Done. Final counts:');

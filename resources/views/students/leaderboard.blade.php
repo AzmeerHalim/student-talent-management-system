@@ -23,7 +23,7 @@
             </span>
             <div>
                 <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">{{ __('Leaderboard') }}</h2>
-                <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">{{ __('See how you rank among your peers') }}</p>
+                <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">{{ $currentStudentId ? __('See how you rank among your peers') : __('Faculty rankings by approved merit') }}</p>
             </div>
         </div>
         <form method="GET" action="{{ route('leaderboard') }}" class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-md">
@@ -54,12 +54,15 @@
     </div>
 
     <!-- TOP 3 PODIUM -->
-    @if($allStudents->count() >= 3)
+    @if($allStudents->isNotEmpty())
         <div class="leaderboard-stage overflow-hidden rounded-2xl px-2.5 py-4 shadow-sm sm:px-6 sm:py-8">
             <ol role="list" class="mx-auto grid max-w-4xl grid-cols-3 items-end gap-2 sm:gap-4 lg:gap-5">
                 @foreach($places as $rank => [$label, $icon, $order])
-                    @php($student = $allStudents[$rank - 1])
-                    <li data-rank="{{ $rank }}" @class([
+                    @php
+                        $student = $allStudents->get($rank - 1);
+                        $ranked = $student && $student->total_score > 0;
+                    @endphp
+                    <li data-rank="{{ $rank }}" @if(! $ranked) data-empty @endif @class([
                         $order,
                         'leaderboard-podium-card flex min-w-0 flex-col items-center rounded-xl border px-1.5 pb-3 text-center text-white sm:px-4 sm:pb-5',
                         'pt-5 sm:pt-7' => $rank === 1,
@@ -69,17 +72,19 @@
                             <i data-lucide="{{ $icon }}" class="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true"></i>
                             {{ __($label) }}
                         </span>
-                        <x-profile-avatar :name="$student->user->name" :photo-url="$student->leaderboardPhotoUrl()" @class([
+                        <x-profile-avatar :name="$ranked ? $student->user->name : '—'" :photo-url="$ranked ? $student->leaderboardPhotoUrl() : null" @class([
                             'leaderboard-podium-avatar mt-2 rounded-full sm:mt-4',
                             'h-16 w-16 text-lg sm:h-24 sm:w-24 sm:text-3xl' => $rank === 1,
                             'h-14 w-14 text-base sm:h-20 sm:w-20 sm:text-2xl' => $rank !== 1,
+                            'opacity-60' => ! $ranked,
                         ]) />
                         <p class="mt-2 line-clamp-2 min-h-8 w-full break-words text-xs font-semibold leading-4 sm:mt-3 sm:min-h-10 sm:text-base sm:leading-5"
-                            title="{{ $student->user->name }}">{{ $student->user->name }}</p>
-                        <p class="hidden w-full truncate text-xs text-violet-200 sm:block" title="{{ $student->programme }}">{{ $student->programme ?? '—' }}</p>
-                        <p class="leaderboard-podium-score mt-2 max-w-full break-words font-bold tabular-nums sm:mt-3">
-                            <span @class(['text-lg sm:text-3xl' => $rank === 1, 'text-base sm:text-2xl' => $rank !== 1])>{{ $student->total_score }}</span>
-                            <span class="text-[10px] font-medium sm:text-xs">{{ __('pts') }}</span>
+                            @if($ranked) title="{{ $student->user->name }}" @endif>{{ $ranked ? $student->user->name : __('No ranked student') }}</p>
+                        <p @class(['hidden w-full truncate text-xs text-violet-200 sm:block', 'invisible' => ! $ranked])
+                            title="{{ $ranked ? $student->programme : '' }}">{{ $ranked ? ($student->programme ?? '—') : '—' }}</p>
+                        <p @class(['leaderboard-podium-score mt-2 max-w-full break-words font-bold tabular-nums sm:mt-3', 'invisible' => ! $ranked])>
+                            <span @class(['text-lg sm:text-3xl' => $rank === 1, 'text-base sm:text-2xl' => $rank !== 1])>{{ $ranked ? $student->total_score : '—' }}</span>
+                            @if($ranked) <span class="text-[10px] font-medium sm:text-xs">{{ __('pts') }}</span> @endif
                         </p>
                     </li>
                 @endforeach
@@ -105,15 +110,16 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($allStudents as $index => $s)
+                    @php($hasRank = $s->total_score > 0)
                     <tr class="{{ $s->id === $currentStudentId ? 'bg-violet-50' : 'hover:bg-slate-50' }}">
                         <td class="py-2.5 text-center sm:py-3">
                             <span @class([
                                 'inline-flex max-w-full items-center rounded-md px-1 py-0.5 text-xs font-semibold tabular-nums sm:px-2',
-                                'bg-amber-100 text-amber-800' => $index === 0,
-                                'bg-slate-200 text-slate-700' => $index === 1,
-                                'bg-orange-100 text-orange-800' => $index === 2,
-                                'text-slate-600' => $index > 2,
-                            ])>#{{ $index + 1 }}</span>
+                                'bg-amber-100 text-amber-800' => $hasRank && $index === 0,
+                                'bg-slate-200 text-slate-700' => $hasRank && $index === 1,
+                                'bg-orange-100 text-orange-800' => $hasRank && $index === 2,
+                                'text-slate-600' => ! $hasRank || $index > 2,
+                            ])>{{ $hasRank ? '#'.($index + 1) : '—' }}</span>
                         </td>
                         <td class="py-2.5 sm:py-3">
                             <div class="flex items-center gap-2">

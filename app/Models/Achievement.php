@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AchievementOutcome;
+use App\Models\Concerns\HasEventPhotos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Achievement extends Model
 {
-    use HasFactory;
+    use HasEventPhotos, HasFactory;
 
     protected $fillable = [
         'student_id',
@@ -21,6 +22,7 @@ class Achievement extends Model
         'participation_id',
         'accompanying_id',
         'requires_lecturer_review',
+        'programme_contact_phone',
         'date_achieved',
         'event_name',
         'organizer',
@@ -28,6 +30,7 @@ class Achievement extends Model
         'description',
         'certificate',
         'event_photo_path',
+        'event_photo_paths',
         'status',
         'score',
         'rejection_reason',
@@ -43,12 +46,15 @@ class Achievement extends Model
         'coordinator_reviewed_at',
     ];
 
+    protected $hidden = ['programme_contact_phone'];
+
     protected function casts(): array
     {
         return [
             'date_achieved' => 'date',
             'outcome' => AchievementOutcome::class,
             'requires_lecturer_review' => 'boolean',
+            'event_photo_paths' => 'array',
             'reviewed_at' => 'datetime',
             'lecturer_reviewed_at' => 'datetime',
             'coordinator_reviewed_at' => 'datetime',
@@ -96,7 +102,7 @@ class Achievement extends Model
 
     public function student()
     {
-        return $this->belongsTo(Student::class, 'student_id');
+        return $this->belongsTo(StudentProfile::class, 'student_id');
     }
 
     public function category()
@@ -143,14 +149,15 @@ class Achievement extends Model
 
     public function hasEvidence(): bool
     {
-        return filled($this->certificate) || filled($this->event_photo_path);
+        return filled($this->certificate) || $this->eventPhotos() !== [];
     }
 
     public function scopeWithEvidence(Builder $query): Builder
     {
         return $query->where(fn (Builder $evidence) => $evidence
-            ->where('certificate', '<>', '')
-            ->orWhere('event_photo_path', '<>', ''));
+            ->whereRaw("coalesce(trim(certificate), '') <> ''")
+            ->orWhereRaw("coalesce(trim(event_photo_path), '') <> ''")
+            ->orWhereJsonLength('event_photo_paths', '>', 0));
     }
 
     public function reviewStage(): string

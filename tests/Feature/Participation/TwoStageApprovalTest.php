@@ -354,6 +354,7 @@ test('replacing verified participation proof sends it back to the lecturer', fun
         'activity_id' => $this->activity->id,
         'accompanying_id' => $this->lecturer1Profile->id,
         'certificate_path' => 'certificates/original.pdf',
+        'event_photo_path' => 'event_photos/original.jpg',
         'participation_status' => 'pending',
         'lecturer_status' => 'verified',
         'coordinator_status' => 'pending',
@@ -387,7 +388,10 @@ test('participation proof opens at midnight after the programme end date', funct
     $form = route('student.participations.edit', $participation);
     $list = route('student.participations.index');
     $upload = route('student.participations.update', $participation);
-    $payload = ['certificate' => UploadedFile::fake()->createWithContent('certificate.pdf', '%PDF-1.4 proof')];
+    $payload = [
+        'certificate' => UploadedFile::fake()->createWithContent('certificate.pdf', '%PDF-1.4 proof'),
+        'event_photos' => [studentProofPhoto()],
+    ];
     $notice = 'Proof opens on 06 Dec 2026.';
     $error = 'Proof can only be submitted after the programme ends.';
 

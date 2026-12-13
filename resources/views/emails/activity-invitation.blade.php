@@ -142,7 +142,7 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <span class="badge-invite">✨ Talent Match Invitation</span>
+            <span class="badge-invite">{{ $matched ? '✨ Talent Match Invitation' : 'Activity Invitation' }}</span>
             <h1>TalentSys FSKTM</h1>
             <p>Faculty of Computer Science & Information Technology, UTHM</p>
         </div>
@@ -151,7 +151,7 @@
         <div class="body">
             <p class="greeting">Hello {{ $user->name }},</p>
             <p class="intro">
-                Your profile skills or interests match this activity.
+                {{ $matched ? 'Your profile skills or interests match this activity.' : 'You have been invited to join this activity.' }}
             </p>
 
             <!-- Event Card -->

@@ -155,6 +155,7 @@ class ParticipationApprovalController extends Controller
             'description' => "Auto-credited from verified participation. Lecturer: {$lecturerName}. Coordinator: {$coordinatorName}.",
             'certificate' => $participation->certificate_path,
             'event_photo_path' => $participation->event_photo_path,
+            'event_photo_paths' => $participation->event_photo_paths,
             'status' => 'approved',
             'score' => $participation->approvalScore(),
             'lecturer_status' => $participation->lecturer_status,

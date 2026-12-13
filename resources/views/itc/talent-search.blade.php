@@ -104,8 +104,13 @@
                                     aria-label="Select {{ $student->user?->name ?? $student->matric_no }}" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
                             </td>
                             <td class="px-4 py-3">
-                                <p class="font-semibold text-slate-800">{{ $student->user?->name ?? $student->student_name }}</p>
-                                <p class="text-xs text-slate-600">{{ $student->matric_no }}</p>
+                                <div class="flex items-center gap-2">
+                                    <x-profile-avatar :student="$student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                                    <div class="min-w-0 break-words">
+                                        <p class="font-semibold text-slate-800">{{ $student->user?->name ?? $student->student_name }}</p>
+                                        <p class="text-xs text-slate-600">{{ $student->matric_no }}</p>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-slate-700">{{ $student->programme }} {{ __('· Year') }} {{ $student->year }}</td>
                             <td class="px-4 py-3">@include('itc._profile-tags', ['tags' => $student->skills])</td>
@@ -122,6 +127,7 @@
                 <li class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <label class="flex min-h-11 items-start gap-3 text-sm font-semibold text-slate-800">
                         <input type="checkbox" value="{{ $student->id }}" x-model.number="selected" @change="reviewing = false" class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                        <x-profile-avatar :student="$student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
                         <span class="min-w-0 break-words">
                             {{ $student->user?->name ?? $student->student_name }}
                             <span class="block text-xs font-normal text-slate-600">{{ $student->matric_no }}</span>

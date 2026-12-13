@@ -49,6 +49,7 @@ test('an activity moves from ITC publication to student merit through both revie
     $this->put(route('student.participations.update', $participation), [
         'outcome' => 'silver',
         'certificate' => UploadedFile::fake()->createWithContent('certificate.pdf', '%PDF-1.4 proof'),
+        'event_photos' => [studentProofPhoto()],
     ])->assertSessionHasNoErrors();
 
     $this->actingAs($otherLecturer)->post(route('lecturer.verifications.verify', $participation))->assertForbidden();

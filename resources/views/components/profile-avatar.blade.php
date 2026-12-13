@@ -1,4 +1,9 @@
-@props(['name', 'photoUrl' => null, 'lazy' => false])
+@props(['name' => null, 'photoUrl' => null, 'lazy' => false, 'student' => null])
+
+@php
+    $name ??= $student?->user?->name ?? $student?->student_name;
+    $photoUrl ??= $student?->leaderboardPhotoUrl();
+@endphp
 
 <span {{ $attributes->class('relative inline-flex shrink-0 items-center justify-center overflow-hidden gradient-primary font-semibold text-white') }} aria-hidden="true">
     {{ mb_strtoupper(mb_substr($name ?: 'U', 0, 1)) }}

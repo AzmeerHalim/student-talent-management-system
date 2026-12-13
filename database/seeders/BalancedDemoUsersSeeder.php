@@ -16,7 +16,6 @@ class BalancedDemoUsersSeeder extends Seeder
 
         $staffAccounts = [
             ['name' => 'Talent Coordinator',     'username' => 'coordinator', 'email' => 'coordinator@strms.test', 'role' => UserRole::Coordinator],
-            ['name' => 'Accompanying Lecturer',  'username' => 'lecturer',    'email' => 'lecturer@strms.test',    'role' => UserRole::Lecturer],
             ['name' => 'ITC Admin',              'username' => 'itcadmin',    'email' => 'itcadmin@strms.test',    'role' => UserRole::ItcAdmin],
         ];
 
@@ -71,6 +70,8 @@ class BalancedDemoUsersSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(AccompanyingLecturerSeeder::class);
 
         $this->command->info('Seeded '.User::count().' users:');
         $rows = User::query()

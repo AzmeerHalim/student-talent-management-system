@@ -9,17 +9,17 @@ use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 
 class ProgrammeRosterExport extends StringValueBinder implements FromArray, WithCustomValueBinder, WithHeadings
 {
-    public function __construct(private array $rows, private bool $hepa = false) {}
+    public function __construct(private array $rows) {}
 
     public function headings(): array
     {
-        return $this->hepa ? ['No Matrik', 'Nama'] : ['No.', 'Student Name', 'Matric Number'];
+        return ['No.', 'Student Name', 'Matric Number'];
     }
 
     public function array(): array
     {
         return array_map(
-            fn ($row, $index) => $this->hepa ? [$row['matric'], $row['name']] : [$index + 1, $row['name'], $row['matric']],
+            fn ($row, $index) => [$index + 1, $row['name'], $row['matric']],
             $this->rows,
             array_keys($this->rows)
         );

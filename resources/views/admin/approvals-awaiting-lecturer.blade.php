@@ -9,7 +9,6 @@
         <p class="mt-1 text-sm text-slate-500">{{ __('Submissions with evidence that still need lecturer verification.') }}</p>
     </div>
 
-    @include('admin.approvals-tabs')
 
     <form method="GET" class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div class="min-w-0 flex-1 basis-56">
@@ -38,7 +37,10 @@
             <article class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <div class="min-w-0">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $type === 'achievements' ? $submission->title : $submission->activity?->activity_name }}</h3>
-                    <p class="text-sm text-slate-600">{{ $submission->student?->user?->name }} · {{ $submission->student?->matric_no }}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                        <x-profile-avatar :student="$submission->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                        <p class="min-w-0 break-words text-sm text-slate-600">{{ $submission->student?->user?->name }} · {{ $submission->student?->matric_no }}</p>
+                    </div>
                 </div>
                 <div class="min-w-0">
                     @if($assigned)

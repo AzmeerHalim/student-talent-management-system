@@ -9,13 +9,12 @@ use App\Models\Category;
 use App\Models\Participation;
 use App\Models\StudentProfile;
 use App\Services\NotificationService;
+use App\Services\StudentProof;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use RuntimeException;
-use Throwable;
 
 class AchievementController extends Controller
 {
@@ -165,86 +164,68 @@ class AchievementController extends Controller
 
     private function saveStudentSubmission(Request $request, int $studentId, ?int $id = null): Achievement
     {
-        $newPaths = [];
-        $oldPaths = [];
-        try {
-            $saved = DB::transaction(function () use ($request, $studentId, $id, &$newPaths, &$oldPaths) {
-                $achievement = $id === null
-                    ? new Achievement(['student_id' => $studentId])
-                    : Achievement::lockForUpdate()->findOrFail($id);
+        return StudentProof::transaction(function (StudentProof $proof) use ($request, $studentId, $id) {
+            $achievement = $id === null
+                ? new Achievement(['student_id' => $studentId])
+                : Achievement::lockForUpdate()->findOrFail($id);
 
-                abort_unless($achievement->student_id == $studentId && $achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
+            abort_unless($achievement->student_id == $studentId && $achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
 
-                $direct = $request->input('accompanying_id') === 'none';
-                $data = $request->validate([
-                    'title' => 'required|string',
-                    'level' => ['required', 'string', Rule::in(array_keys(config('achievements.scores')))],
-                    'category_id' => ['required', 'integer', Category::selectionRule()],
-                    'outcome' => ['required', Rule::enum(AchievementOutcome::class)],
-                    'accompanying_id' => $direct
-                        ? ['required', Rule::in(['none'])]
-                        : ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
-                    'certificate' => [
-                        'nullable', $achievement->hasEvidence() ? 'sometimes' : 'required_without:event_photo',
-                        'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120',
-                    ],
-                    'event_photo' => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
-                    'description' => 'nullable|string|max:500',
-                    'event_name' => 'nullable|string',
-                    'organizer' => 'nullable|string',
-                    'location' => 'nullable|string',
-                    'date_achieved' => 'nullable|date',
-                ], [
-                    'certificate.required_without' => __('Upload a certificate or event photo to submit this achievement.'),
-                ]);
+            $direct = $request->input('accompanying_id') === 'none';
+            $data = $request->validate([
+                'title' => 'required|string',
+                'level' => ['required', 'string', Rule::in(array_keys(config('achievements.scores')))],
+                'category_id' => ['required', 'integer', Category::selectionRule()],
+                'outcome' => ['required', Rule::enum(AchievementOutcome::class)],
+                'accompanying_id' => $direct
+                    ? ['required', Rule::in(['none'])]
+                    : ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
+                'programme_contact_phone' => $direct
+                    ? ['bail', 'required', 'string', 'max:30', 'regex:/\A(?=(?:\D*\d){7,15}\D*\z)\+?[0-9 ().-]+\z/']
+                    : ['exclude'],
+                ...StudentProof::rules($achievement->certificate, $achievement->eventPhotos() !== []),
+                'description' => 'nullable|string|max:500',
+                'event_name' => 'nullable|string',
+                'organizer' => 'nullable|string',
+                'location' => 'nullable|string',
+                'date_achieved' => 'nullable|date',
+            ], [
+                ...StudentProof::messages(),
+                'programme_contact_phone.required' => __('Enter the programme contact number.'),
+                'programme_contact_phone.regex' => __('Enter a valid phone number with 7 to 15 digits.'),
+            ]);
+            $proof->replace($achievement, $data);
 
-                foreach (['certificate' => 'certificates', 'event_photo' => 'event_photos'] as $field => $directory) {
-                    if ($file = $request->file($field)) {
-                        $column = $field === 'certificate' ? 'certificate' : 'event_photo_path';
-                        $path = $file->store($directory, 'public');
-                        throw_if($path === false, RuntimeException::class, 'Could not store achievement proof.');
-                        $newPaths[] = $path;
-                        $oldPaths[] = $achievement->$column;
-                        $achievement->$column = $path;
-                    }
-                }
+            $achievement->fill([
+                'title' => $request->title,
+                'level' => $request->level,
+                'category_id' => $request->category_id,
+                'outcome' => $data['outcome'],
+                'accompanying_id' => $direct ? null : $data['accompanying_id'],
+                'requires_lecturer_review' => ! $direct,
+                'programme_contact_phone' => $data['programme_contact_phone'] ?? null,
+                'description' => $request->description,
+                'event_name' => $request->event_name,
+                'organizer' => $request->organizer,
+                'location' => $request->location,
+                'date_achieved' => $request->date_achieved,
+                'status' => 'pending',
+                'score' => 0,
+                'rejection_reason' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+                'lecturer_status' => 'pending',
+                'lecturer_notes' => null,
+                'lecturer_reviewed_by' => null,
+                'lecturer_reviewed_at' => null,
+                'coordinator_status' => 'pending',
+                'coordinator_notes' => null,
+                'coordinator_reviewed_by' => null,
+                'coordinator_reviewed_at' => null,
+            ])->save();
 
-                $achievement->fill([
-                    'title' => $request->title,
-                    'level' => $request->level,
-                    'category_id' => $request->category_id,
-                    'outcome' => $data['outcome'],
-                    'accompanying_id' => $direct ? null : $data['accompanying_id'],
-                    'requires_lecturer_review' => ! $direct,
-                    'description' => $request->description,
-                    'event_name' => $request->event_name,
-                    'organizer' => $request->organizer,
-                    'location' => $request->location,
-                    'date_achieved' => $request->date_achieved,
-                    'status' => 'pending',
-                    'score' => 0,
-                    'rejection_reason' => null,
-                    'reviewed_by' => null,
-                    'reviewed_at' => null,
-                    'lecturer_status' => 'pending',
-                    'lecturer_notes' => null,
-                    'lecturer_reviewed_by' => null,
-                    'lecturer_reviewed_at' => null,
-                    'coordinator_status' => 'pending',
-                    'coordinator_notes' => null,
-                    'coordinator_reviewed_by' => null,
-                    'coordinator_reviewed_at' => null,
-                ])->save();
-
-                return $achievement;
-            });
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($newPaths);
-            throw $exception;
-        }
-        Storage::disk('public')->delete(array_filter($oldPaths));
-
-        return $saved;
+            return $achievement;
+        });
     }
 
     public function history(Request $request)
@@ -280,7 +261,7 @@ class AchievementController extends Controller
                 return null;
             }
 
-            $paths = array_filter([$achievement->certificate, $achievement->event_photo_path]);
+            $paths = array_filter([$achievement->certificate, ...$achievement->eventPhotos()]);
             $achievement->delete();
 
             return $paths;

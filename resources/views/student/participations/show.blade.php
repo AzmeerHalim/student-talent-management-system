@@ -12,6 +12,8 @@
         <h2 class="text-lg font-bold text-slate-800 mb-2">{{ $participation->activity->activity_name }}</h2>
         <p class="text-sm text-slate-500 mb-4">{{ $participation->activity->activity_date->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $participation->activity->location }}</p>
 
+        <x-activity-group-invite :url="$participation->activity->group_invite_url" class="mb-4" />
+
         <div class="grid grid-cols-2 gap-4 text-sm">
             <div><p class="text-slate-500">{{ __('Role') }}</p><p class="font-medium text-slate-800">{{ $participation->participation_role ?? '—' }}</p></div>
             @if($participation->outcome)
@@ -27,7 +29,7 @@
         @if($participation->hasEditableProofStatus() && ! $participation->activity->hasEnded())
             <p class="mt-4 text-sm text-slate-600">{{ __('Proof opens on :date.', ['date' => $participation->activity->endDate()->addDay()->locale(app()->getLocale())->translatedFormat('d M Y')]) }}</p>
         @elseif($participation->reviewStage() === 'Awaiting Proof')
-            <p class="mt-4 text-sm text-slate-600">{{ __('Upload a certificate or event photo after attending to send this participation for lecturer review.') }}</p>
+            <p class="mt-4 text-sm text-slate-600">{{ __('Upload a PDF certificate and at least one event photo after the programme ends to send this participation for lecturer review.') }}</p>
         @endif
 
         @if($participation->verification_notes)
@@ -55,11 +57,7 @@
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('View Certificate') }}
                 </a>
             @endif
-            @if($participation->event_photo_path)
-                <a href="{{ asset('storage/'.$participation->event_photo_path) }}" target="_blank" class="text-sm text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1">
-                    <i data-lucide="image" class="w-4 h-4"></i> {{ __('View Event Photo') }}
-                </a>
-            @endif
+            <x-event-photo-links :paths="$participation->eventPhotos()" />
         </div>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">

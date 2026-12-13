@@ -26,6 +26,8 @@ class UserManagementController extends Controller
         $term = "%{$search}%";
         $users = User::where('role', $selectedRole->value)
             ->when($isStudentTab, fn ($query) => $query->with('studentProfile'))
+            ->when($selectedRole === UserRole::Lecturer, fn ($query) => $query
+                ->whereDoesntHave('accompanyingLecturer', fn ($profiles) => $profiles->where('is_active', false)))
             ->when($search !== '', fn ($query) => $query->where(function ($accounts) use ($term, $isStudentTab) {
                 $accounts->where('name', 'like', $term)
                     ->orWhere('email', 'like', $term)

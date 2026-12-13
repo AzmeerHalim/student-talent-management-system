@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRole;
+use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\StudentProfile;
@@ -35,7 +36,6 @@ class DatabaseSeeder extends Seeder
         $demoAccounts = [
             ['name' => 'Student Demo', 'username' => 'student', 'email' => 'student@strms.test', 'role' => UserRole::Student],
             ['name' => 'Talent Coordinator', 'username' => 'coordinator', 'email' => 'coordinator@strms.test', 'role' => UserRole::Coordinator],
-            ['name' => 'Accompanying Lecturer', 'username' => 'lecturer', 'email' => 'lecturer@strms.test', 'role' => UserRole::Lecturer],
             ['name' => 'ITC Admin', 'username' => 'itcadmin', 'email' => 'itcadmin@strms.test', 'role' => UserRole::ItcAdmin],
         ];
 
@@ -83,7 +83,10 @@ class DatabaseSeeder extends Seeder
         if (Activity::count() === 0) {
             $itcAdmin = User::where('email', 'itcadmin@strms.test')->first();
 
-            $lecturer = User::where('email', 'lecturer@strms.test')->first()?->accompanyingLecturer;
+            $lecturer = AccompanyingLecturer::assignable()
+                ->where('lecturer_email', 'like', '%@talentsys.fsktm')
+                ->orderBy('lecturer_name')
+                ->first();
 
             Activity::factory()
                 ->count(10)

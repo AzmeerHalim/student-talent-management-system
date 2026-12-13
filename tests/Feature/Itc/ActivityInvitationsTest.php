@@ -46,6 +46,7 @@ test('ITC previews eligible matches, sends only once, and counts registration af
 
     $this->post(route('itc.activities.invite', $activity))->assertRedirect($details.'#invitations');
     $this->post(route('itc.activities.invite', $activity))->assertRedirect($details.'#invitations');
+    $this->get($details)->assertSeeText('Choose Students to Invite');
     Mail::assertSent(ActivityInvitationMail::class, 1);
     Mail::assertSent(ActivityInvitationMail::class, fn ($mail) => $mail->hasTo($recipient->user->email));
     expect($activity->invitations()->count())->toBe(3);
@@ -65,6 +66,85 @@ test('ITC cannot send invitations while registration is closed', function () {
         ->post(route('itc.activities.invite', $activity))
         ->assertSessionHas('error', 'Registration for this activity is closed.');
 
+    expect($activity->invitations()->count())->toBe(0);
+    Mail::assertNothingSent();
+});
+
+test('ITC searches and invites selected eligible students when there are no matches', function (?array $tags) {
+    Mail::fake();
+    $activity = Activity::factory()->create(['required_talents' => $tags]);
+    $recipient = StudentProfile::factory()->create(['student_name' => 'Aina Selected', 'skills' => [], 'interests' => []]);
+    $other = StudentProfile::factory()->create(['student_name' => 'Aina Unselected', 'skills' => [], 'interests' => []]);
+    $registered = StudentProfile::factory()->create(['student_name' => 'Aina Registered']);
+    $invited = StudentProfile::factory()->create(['student_name' => 'Aina Invited']);
+    $archived = StudentProfile::factory()->create(['student_name' => 'Aina Archived', 'student_status' => 'archived']);
+
+    $activity->participations()->create(['student_id' => $registered->id]);
+    $activity->invitations()->create([
+        'user_id' => $invited->user_id,
+        'type' => 'activity_invitation',
+        'notification_date' => now(),
+        'notification_message' => 'Activity invitation',
+    ]);
+
+    $details = route('itc.activities.show', $activity);
+    $send = route('itc.activities.invite.selected', $activity);
+    $this->actingAs(User::factory()->itcAdmin()->create());
+    $this->get($details.'?invite_q=Aina')
+        ->assertOk()->assertSeeText('Choose Students to Invite')
+        ->assertDontSeeText('Invite Matching Students')
+        ->assertViewHas('manualRecipients', fn ($students) => $students->getCollection()->modelKeys() === [$recipient->id, $other->id]);
+    $this->get($details.'?invite_q='.$recipient->matric_no)
+        ->assertOk()->assertViewHas('manualRecipients', fn ($students) => $students->getCollection()->modelKeys() === [$recipient->id]);
+
+    $this->from($details)->post($send, [])->assertSessionHasErrors('student_ids');
+    $this->post($send, ['student_ids' => [$recipient->id, $registered->id, $invited->id, $archived->id]])
+        ->assertRedirect($details.'#invitations')->assertSessionHas('success');
+    $this->post($send, ['student_ids' => [$recipient->id]])
+        ->assertSessionHas('error', 'None of the selected students are eligible to receive this activity invitation.');
+    Mail::assertSent(ActivityInvitationMail::class, 1);
+    Mail::assertSent(ActivityInvitationMail::class, fn ($mail) => ! $mail->matched && $mail->hasTo($recipient->user->email));
+    expect($activity->invitations()->where('user_id', $recipient->user_id)->sole()->notification_message)->toStartWith("You're invited");
+    expect($activity->invitations()->count())->toBe(2);
+    expect($activity->participations()->count())->toBe(1);
+
+    $activity->participations()->create(['student_id' => $recipient->id]);
+    $this->get($details)->assertViewHas('registeredInviteesCount', 1);
+})->with(['unmatched tags' => [['Robotics']], 'no tags' => [null]]);
+
+test('new profile matches take priority over a previously loaded manual picker', function () {
+    Mail::fake();
+    $activity = Activity::factory()->create(['required_talents' => ['Robotics']]);
+    $recipient = StudentProfile::factory()->create(['skills' => [], 'interests' => []]);
+    $this->actingAs(User::factory()->itcAdmin()->create())
+        ->get(route('itc.activities.show', $activity))->assertSeeText('Choose Students to Invite');
+
+    $recipient->update(['interests' => ['Robotics']]);
+    $this->post(route('itc.activities.invite.selected', $activity), ['student_ids' => [$recipient->id]])
+        ->assertSessionHas('error', 'Matching students are now available. Review the updated recipient list.');
+    Mail::assertNothingSent();
+
+    $this->get(route('itc.activities.show', $activity))->assertSeeText('Invite Matching Students')
+        ->assertDontSeeText('Choose Students to Invite');
+    $this->post(route('itc.activities.invite', $activity))->assertSessionHas('success');
+    Mail::assertSent(ActivityInvitationMail::class, fn ($mail) => $mail->matched && $mail->hasTo($recipient->user->email));
+});
+
+test('manual invitations require open registration with remaining places', function () {
+    Mail::fake();
+    $activity = Activity::factory()->create(['is_open' => false, 'max_participants' => 1]);
+    $student = StudentProfile::factory()->create();
+    $send = route('itc.activities.invite.selected', $activity);
+    $payload = ['student_ids' => [$student->id]];
+
+    $this->actingAs($student->user)->post($send, $payload)->assertForbidden();
+    $this->actingAs(User::factory()->itcAdmin()->create())->post($send, $payload)
+        ->assertSessionHas('error', 'Registration for this activity is closed.');
+
+    $activity->update(['is_open' => true]);
+    $activity->participations()->create(['student_id' => StudentProfile::factory()->create()->id]);
+    $this->post($send, $payload)->assertSessionHas('error', 'This activity is already full. No spots remaining.');
+    $this->get(route('itc.activities.show', $activity))->assertDontSeeText('Choose Students to Invite');
     expect($activity->invitations()->count())->toBe(0);
     Mail::assertNothingSent();
 });

@@ -9,8 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="TalentSys">
-    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    <x-brand-icons />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
     <script>
@@ -81,23 +80,39 @@
 
                             <x-auth-password-input name="password" label="{{ __('Password') }}" autocomplete="current-password" placeholder="{{ __('Enter your password') }}" />
 
-                            <div>
-                                <label for="role" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Account role') }}</label>
-                                <div class="group relative">
-                                    <i data-lucide="users" class="auth-field-icon" aria-hidden="true"></i>
-                                    <select id="role" name="role" required
-                                        @error('role') aria-invalid="true" aria-describedby="role-error" @enderror
-                                        class="auth-field pr-10 invalid:text-slate-500 @error('role') border-red-500 @else border-slate-300 @enderror">
-                                        <option value="">{{ __('Select your role') }}</option>
-                                        @foreach (\App\Enums\UserRole::cases() as $role)
-                                            <option value="{{ $role->value }}" @selected(old('role') === $role->value)>{{ $role->label() }}</option>
-                                        @endforeach
-                                    </select>
+                            <fieldset @error('role') aria-describedby="role-error" @enderror>
+                                <legend class="mb-1.5 text-sm font-semibold text-slate-700">{{ __('Account role') }}</legend>
+                                <div class="grid gap-2 min-[400px]:grid-cols-2">
+                                    @foreach (\App\Enums\UserRole::cases() as $role)
+                                        @php
+                                            $icon = match ($role) {
+                                                \App\Enums\UserRole::Student => 'graduation-cap',
+                                                \App\Enums\UserRole::Coordinator => 'clipboard-check',
+                                                \App\Enums\UserRole::Lecturer => 'book-open',
+                                                \App\Enums\UserRole::ItcAdmin => 'calendar-days',
+                                            };
+                                        @endphp
+                                        <label class="relative cursor-pointer">
+                                            <input type="radio" name="role" value="{{ $role->value }}" required
+                                                @checked(old('role') === $role->value)
+                                                @error('role') aria-invalid="true" @enderror
+                                                class="peer sr-only">
+                                            <span class="flex h-full min-h-14 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-2.5 pr-7 text-sm font-semibold leading-tight text-slate-700 hover:border-violet-300 peer-checked:border-violet-600 peer-checked:bg-violet-50 peer-checked:text-violet-700 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-600">
+                                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100" aria-hidden="true">
+                                                    <i data-lucide="{{ $icon }}" class="h-4 w-4"></i>
+                                                </span>
+                                                {{ $role->label() }}
+                                            </span>
+                                            <span aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 text-violet-700 peer-checked:block">
+                                                <i data-lucide="check" class="h-3.5 w-3.5"></i>
+                                            </span>
+                                        </label>
+                                    @endforeach
                                 </div>
                                 @error('role')
                                     <p id="role-error" class="mt-1.5 text-sm text-red-700" role="alert">{{ $message }}</p>
                                 @enderror
-                            </div>
+                            </fieldset>
 
                             <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                                 <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-slate-700">

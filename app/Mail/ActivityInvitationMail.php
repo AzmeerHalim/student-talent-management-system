@@ -19,6 +19,7 @@ class ActivityInvitationMail extends Mailable
         public Activity $activity,
         public string $activityUrl,
         public ?string $customMessage = null,
+        public bool $matched = true,
     ) {}
 
     public function envelope(): Envelope

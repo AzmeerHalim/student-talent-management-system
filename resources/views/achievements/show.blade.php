@@ -81,7 +81,7 @@
                 <p class="mt-1 whitespace-pre-line">{{ $achievement->rejection_reason }}</p>
             </div>
         @elseif($achievement->reviewStage() === 'Awaiting Proof')
-            <p class="mt-4 text-sm text-slate-600">{{ __('Upload a certificate or event photo to submit this achievement.') }}</p>
+            <p class="mt-4 text-sm text-slate-600">{{ __('A PDF certificate and at least one event photo are required.') }}</p>
         @elseif($achievement->reviewStage() === 'Awaiting Lecturer' && ! $achievement->accompanying_id)
             <p class="mt-4 text-sm text-slate-600">{{ __('Select a lecturer to send this achievement for review.') }}</p>
         @endif
@@ -92,11 +92,7 @@
                     <i data-lucide="file-text" class="w-4 h-4"></i> {{ __('View Certificate') }}
                 </a>
             @endif
-            @if($achievement->event_photo_path)
-                <a href="{{ asset('storage/'.$achievement->event_photo_path) }}" target="_blank" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
-                    <i data-lucide="image" class="w-4 h-4"></i> {{ __('View Event Photo') }}
-                </a>
-            @endif
+            <x-event-photo-links :paths="$achievement->eventPhotos()" />
             @if($achievement->participation_id)
                 <a href="{{ route('student.participations.show', $achievement->participation_id) }}" class="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 font-medium">
                     <i data-lucide="external-link" class="w-4 h-4"></i> {{ __('View Linked Participation') }}

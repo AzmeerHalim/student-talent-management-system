@@ -17,15 +17,17 @@ test('both public entry URLs render the sign-in form with the four active roles'
         ->assertViewIs('auth.login')
         ->assertSeeText('Your achievements, recognised.')
         ->assertSeeInOrder(['Evidence submitted', 'Lecturer verified', 'Coordinator approved'])
+        ->assertSeeInOrder(['name="email"', 'name="password"', 'type="radio" name="role"'], false)
         ->assertSee('action="'.route('login').'"', false)
         ->assertSee(route('password.request'))
         ->assertSee(route('register'));
 
     foreach (UserRole::cases() as $role) {
-        $response->assertSee('value="'.$role->value.'"', false);
+        $response->assertSee('type="radio" name="role" value="'.$role->value.'"', false);
     }
 
-    $response->assertDontSee('value="committee"', false)
+    $response->assertDontSee('<select', false)
+        ->assertDontSee('value="committee"', false)
         ->assertDontSee('value="student_affairs"', false);
 })->with(['/', '/login']);
 

@@ -25,32 +25,16 @@ class ProgrammeExportController extends Controller
             return $this->spreadsheet(new ProgrammeRosterExport($rows), $name);
         }
 
-        return $this->document($this->documents->roster($activity->activity_name, $rows), $name, $format, locale: 'en');
+        return $this->document($this->documents->roster($activity->activity_name, $rows), $name, $format);
     }
 
-    public function faculty(Activity $activity, string $format): Response
-    {
-        $snapshot = $activity->programmeReport?->snapshot;
-        abort_unless($snapshot, 404);
-
-        return $this->document($this->documents->finalReport($snapshot), 'laporan-aktiviti-'.$activity->id, $format);
-    }
-
-    public function hepa(Activity $activity): Response
-    {
-        $snapshot = $activity->programmeReport?->snapshot;
-        abort_unless($snapshot, 404);
-
-        return $this->spreadsheet(new ProgrammeRosterExport($snapshot['hepa_roster'], hepa: true), 'gritt-peserta-'.$activity->id);
-    }
-
-    private function document(array $sections, string $name, string $format, string $locale = 'ms'): Response
+    private function document(array $sections, string $name, string $format): Response
     {
         if ($format === 'docx') {
             return $this->word->download($sections, $name.'.docx');
         }
 
-        $response = Pdf::loadView('reports.pdf.programme', ['title' => $name, 'sections' => $sections, 'locale' => $locale])
+        $response = Pdf::loadView('reports.pdf.programme', ['title' => $name, 'sections' => $sections, 'locale' => 'en'])
             ->setPaper('a4')->download($name.'.pdf');
         $response->headers->set('Cache-Control', 'private, no-store');
 

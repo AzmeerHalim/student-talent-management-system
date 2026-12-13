@@ -102,7 +102,7 @@ test('every portal renders its Malay dashboard with the shared language switch',
 });
 
 test('student can access student portal pages', function () {
-    $this->actingAs($this->studentUser)->get(route('student.dashboard'))->assertOk();
+    $this->actingAs($this->studentUser)->get(route('student.dashboard'))->assertOk()->assertDontSee('data-coordinator-menu', false);
     $this->actingAs($this->studentUser)->get(route('student.activities.index'))->assertOk();
     $this->actingAs($this->studentUser)->get(route('student.participations.index'))->assertOk();
     $this->actingAs($this->studentUser)->get(route('achievements.index'))->assertOk();
@@ -113,17 +113,28 @@ test('student can access student portal pages', function () {
 });
 
 test('coordinator can access coordinator portal pages', function () {
-    $this->actingAs($this->coordinatorUser)->get(route('coordinator.dashboard'))->assertOk();
+    $this->actingAs($this->coordinatorUser)->get(route('coordinator.dashboard'))->assertOk()
+        ->assertSee('data-coordinator-menu="approvals"', false)
+        ->assertSee('data-coordinator-menu="management"', false)
+        ->assertSee('data-coordinator-menu="reports"', false);
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.approvals'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.students'))
         ->assertRedirect(route('coordinator.users.index', ['role' => UserRole::Student->value]));
-    $this->actingAs($this->coordinatorUser)->get(route('coordinator.users.index'))->assertOk();
+    $users = $this->actingAs($this->coordinatorUser)->get(route('coordinator.users.index'))->assertOk();
+    $this->assertMatchesRegularExpression('/data-coordinator-menu="management"\s+open\b/', $users->getContent());
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.categories'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.awards.index'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.reports'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.announcements.index'))->assertOk();
     $this->actingAs($this->coordinatorUser)->get(route('coordinator.settings'))->assertOk();
-    $this->actingAs($this->coordinatorUser)->get(route('coordinator.participation-approvals.index'))->assertOk();
+    $participations = $this->actingAs($this->coordinatorUser)->get(route('coordinator.participation-approvals.index'))->assertOk();
+    $this->assertMatchesRegularExpression('/data-coordinator-menu="approvals"\s+open\b/', $participations->getContent());
+    $participations->assertDontSee('aria-label="Coordinator approvals"', false);
+    $this->get(route('coordinator.achievements.history'))->assertOk()
+        ->assertSeeText('Self-Submission History')
+        ->assertDontSee('aria-label="Coordinator approvals"', false);
+    $this->withCookie(SetLocale::COOKIE, 'ms')->get(route('coordinator.achievements.history'))->assertOk()
+        ->assertSeeText('Sejarah Penghantaran Sendiri');
 });
 
 test('lecturer can access lecturer portal pages', function () {

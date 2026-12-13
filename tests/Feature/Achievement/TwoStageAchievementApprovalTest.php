@@ -98,15 +98,24 @@ test('explicit None routes evidenced self-submissions directly to the coordinato
     $this->postJson(route('achievements.store'), $fields + ['requires_lecturer_review' => false])
         ->assertUnprocessable()->assertJsonValidationErrors('accompanying_id');
     $this->postJson(route('achievements.store'), $fields + ['accompanying_id' => 'none'])
-        ->assertUnprocessable()->assertJsonValidationErrors('certificate');
+        ->assertUnprocessable()->assertJsonValidationErrors(['certificate', 'programme_contact_phone']);
+    $this->postJson(route('achievements.store'), $fields + [
+        'accompanying_id' => 'none',
+        'programme_contact_phone' => '+60 abc',
+    ])->assertUnprocessable()->assertJsonValidationErrors('programme_contact_phone');
+    $contact = '+60 12-345 6789';
     $this->post(route('achievements.store'), $fields + [
         'accompanying_id' => 'none',
+        'programme_contact_phone' => $contact,
         'certificate' => UploadedFile::fake()->createWithContent('award.pdf', '%PDF-1.4 medal'),
+        'event_photos' => [studentProofPhoto()],
     ])->assertRedirect(route('achievements.index'));
 
     $achievement = Achievement::where('title', $fields['title'])->sole();
     expect($achievement->isDirectCoordinatorReview())->toBeTrue()
         ->and($achievement->accompanying_id)->toBeNull()
+        ->and($achievement->programme_contact_phone)->toBe($contact)
+        ->and($achievement->toArray())->not->toHaveKey('programme_contact_phone')
         ->and($achievement->reviewStage())->toBe('Awaiting Coordinator')
         ->and($this->studentProfile->getTotalScore())->toBe(0);
     $this->get(route('achievements.show', $achievement))->assertOk()
@@ -114,7 +123,8 @@ test('explicit None routes evidenced self-submissions directly to the coordinato
     $this->actingAs($this->lecturer)->post(route('lecturer.achievement-verifications.verify', $achievement))->assertForbidden();
 
     $this->actingAs($this->coordinator)->get(route('coordinator.approvals'))
-        ->assertSeeText('Direct Coordinator Review')->assertSeeText('35 points on approval');
+        ->assertSeeText('Direct Coordinator Review')->assertSeeText('35 points on approval')
+        ->assertSeeText('Programme contact number')->assertSeeText($contact);
     $this->get(route('coordinator.approvals.awaiting-lecturer'))->assertDontSeeText($achievement->title);
 
     if ($bulk) {
@@ -123,9 +133,13 @@ test('explicit None routes evidenced self-submissions directly to the coordinato
         $this->post(route('coordinator.achievements.reject', $achievement), ['rejection_reason' => 'Check the medal.'])->assertRedirect();
     }
     expect($achievement->fresh()->status)->toBe('rejected')->and($this->studentProfile->getTotalScore())->toBe(0);
-    $this->actingAs($this->studentUser)->put(route('achievements.update', $achievement), $fields + ['accompanying_id' => 'none'])
-        ->assertRedirect(route('achievements.index'));
-    expect($achievement->fresh()->coordinator_notes)->toBeNull();
+    $this->actingAs($this->studentUser)->get(route('achievements.edit', $achievement))->assertSee($contact);
+    $this->put(route('achievements.update', $achievement), $fields + [
+        'accompanying_id' => 'none',
+        'programme_contact_phone' => '03-4567 1234',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('achievements.index'));
+    expect($achievement->fresh()->coordinator_notes)->toBeNull()
+        ->and($achievement->fresh()->programme_contact_phone)->toBe('03-4567 1234');
 
     $this->actingAs($this->coordinator);
     if ($bulk) {

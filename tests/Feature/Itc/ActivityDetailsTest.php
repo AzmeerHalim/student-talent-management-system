@@ -34,7 +34,7 @@ test('ITC can open the activity roster and see stage counts for all registration
         ->assertSeeText('List of Students Who Joined the Programme')
         ->assertSee('5 registered')
         ->assertSee($profiles[3]->matric_no)
-        ->assertDontSee($outsideProfile->matric_no)
+        ->assertViewHas('participations', fn ($rows) => $rows->getCollection()->pluck('student_id')->sort()->values()->all() === $profiles->modelKeys())
         ->assertViewHas('stageCounts', fn ($counts) => $counts->sortKeys()->all() === [
             'Approved' => 1,
             'Awaiting Coordinator' => 1,

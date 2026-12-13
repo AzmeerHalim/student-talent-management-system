@@ -46,13 +46,6 @@
             @csrf
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Your Role / Position') }}</label>
-                <input type="text" name="participation_role" value="{{ old('participation_role') }}"
-                    placeholder="{{ __('e.g. Participant, Team Leader') }}"
-                    class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-violet-500 outline-none">
-            </div>
-
-            <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Accompanying Lecturer') }} <span class="text-red-500">*</span></label>
                 @if($assignedLecturer)
                     <p class="text-sm font-medium text-slate-800">{{ $assignedLecturer->lecturer_name }}</p>

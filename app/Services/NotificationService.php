@@ -83,14 +83,16 @@ class NotificationService
         );
     }
 
-    public function activityInvitation(User $user, Activity $activity): bool
+    public function activityInvitation(User $user, Activity $activity, bool $matched = true): bool
     {
         $activityUrl = route('student.activities.show', $activity);
         $title = Str::limit($activity->activity_name, 180);
         $notification = $activity->invitations()->firstOrCreate([
             'user_id' => $user->id,
         ], [
-            'notification_message' => "Your skills or interests match \"{$title}\". View the activity to register.",
+            'notification_message' => $matched
+                ? "Your skills or interests match \"{$title}\". View the activity to register."
+                : "You're invited to \"{$title}\". View the activity to register.",
             'type' => 'activity_invitation',
             'link' => $activityUrl,
             'notification_date' => now(),
@@ -100,7 +102,8 @@ class NotificationService
             DB::afterCommit(fn () => $this->safeSendMail($user->email, new ActivityInvitationMail(
                 $user,
                 $activity,
-                $activityUrl
+                $activityUrl,
+                matched: $matched,
             )));
         }
 

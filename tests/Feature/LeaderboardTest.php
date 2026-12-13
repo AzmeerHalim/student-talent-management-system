@@ -36,7 +36,8 @@ test('the leaderboard combines course and category filters for ranks and points'
         ->assertSeeText('Complete Rankings')
         ->assertSee('class="bg-violet-50"', false)
         ->assertSeeText('You')
-        ->assertDontSee('leaderboard-stage', false)
+        ->assertSee('leaderboard-stage', false)
+        ->assertSeeText('No ranked student')
         ->assertDontSeeText('Your Position')
         ->assertDontSeeText($otherStudent->user->name);
 
@@ -45,11 +46,24 @@ test('the leaderboard combines course and category filters for ranks and points'
 
     $this->get(route('leaderboard', ['programme' => 'BIT']))
         ->assertViewHas('students', fn ($students) => $students->modelKeys() === [$otherStudent->id])
-        ->assertDontSee('leaderboard-stage', false);
+        ->assertSee('leaderboard-stage', false)
+        ->assertSeeText('No ranked student');
+
+    $this->get(route('leaderboard', ['programme' => 'BIT', 'category_id' => $otherCategory->id]))
+        ->assertSee('leaderboard-stage', false)
+        ->assertDontSeeText('#1')
+        ->assertViewHas('students', fn ($students) => $students->first()->total_score == 0);
 
     $this->get(route('leaderboard'))
         ->assertSee('leaderboard-stage', false)
-        ->assertSeeTextInOrder(['1st Place', '2nd Place', '3rd Place']);
+        ->assertSeeTextInOrder(['1st Place', '2nd Place', '3rd Place'])
+        ->assertDontSeeText('No ranked student');
+
+    $this->actingAs(User::factory()->coordinator()->create())->get(route('coordinator.dashboard'))
+        ->assertOk()->assertSee('href="'.route('leaderboard').'"', false);
+    $this->get($url)->assertOk()->assertViewIs('students.leaderboard')
+        ->assertViewHas('students', fn ($students) => $students->modelKeys() === [$classmate->id, $viewer->id])
+        ->assertSee('leaderboard-stage', false)->assertSeeText('No ranked student');
 
     $this->withCookie(SetLocale::COOKIE, 'ms')->get($url)
         ->assertOk()

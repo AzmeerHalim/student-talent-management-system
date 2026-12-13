@@ -4,6 +4,7 @@
     $source = $activity ?? $copySource ?? null;
     $heading = $isEdit ? 'Edit Activity' : ($isCopy ? 'Duplicate Activity' : 'New Activity');
     $fieldClass = 'mt-1 block min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-violet-500 focus:ring-violet-500';
+    $groupInvite = old('group_invite_url', $activity?->group_invite_url);
 @endphp
 
 <div class="mx-auto max-w-5xl space-y-5">
@@ -96,6 +97,34 @@
                     <label for="description" class="text-sm font-medium text-slate-700">{{ __('Description') }}</label>
                     <textarea id="description" name="description" rows="3" class="{{ $fieldClass }}">{{ old('description', $source?->description) }}</textarea>
                     @error('description') <p class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
+                </div>
+                <div class="min-w-0 sm:col-span-2">
+                    <label for="group_invite_url" class="text-sm font-medium text-slate-700">{{ __('Group invite link (optional)') }}</label>
+                    <input id="group_invite_url" name="group_invite_url" type="url" maxlength="2048" placeholder="https://"
+                        value="{{ is_string($groupInvite) ? $groupInvite : '' }}"
+                        class="{{ $fieldClass }} @error('group_invite_url') border-red-500 @enderror"
+                        aria-describedby="group-invite-help @error('group_invite_url') group-invite-error @enderror"
+                        @error('group_invite_url') aria-invalid="true" @enderror>
+                    <p id="group-invite-help" class="mt-1 text-xs text-slate-600">{{ __('Paste a group invite link from WhatsApp, Telegram or another app. Students will see it after they register.') }}</p>
+                    @error('group_invite_url') <p id="group-invite-error" class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
+                </div>
+                <div class="min-w-0 sm:col-span-2">
+                    <label for="poster" class="text-sm font-medium text-slate-700">{{ __('Activity poster (optional)') }}</label>
+                    <input id="poster" name="poster" type="file" accept=".jpg,.jpeg,.png,.webp"
+                        class="{{ $fieldClass }} file:mr-3 file:border-0 file:bg-violet-50 file:p-3 file:text-violet-700 @error('poster') border-red-500 @enderror"
+                        aria-describedby="poster-help @error('poster') poster-error @enderror" @error('poster') aria-invalid="true" @enderror>
+                    <p id="poster-help" class="mt-1 text-xs text-slate-600">{{ __('JPG, PNG or WebP up to 2 MB. Students can see it on Activity Details.') }}</p>
+                    @error('poster') <p id="poster-error" class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
+
+                    @if ($activity?->poster_path)
+                        <div class="mt-3 flex flex-wrap items-center gap-4">
+                            <img src="{{ route('activities.poster', $activity) }}" alt="{{ __('Current activity poster') }}" class="max-h-32 max-w-full rounded-lg border border-slate-200 object-contain">
+                            <label class="inline-flex min-h-11 items-center gap-2 text-sm text-slate-700">
+                                <input type="checkbox" name="remove_poster" value="1" @checked(old('remove_poster')) class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                                {{ __('Remove current poster') }}
+                            </label>
+                        </div>
+                    @endif
                 </div>
             </div>
         </fieldset>

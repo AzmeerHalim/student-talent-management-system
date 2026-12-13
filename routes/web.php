@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AchievementController;
+use App\Http\Controllers\ActivityPosterController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -18,7 +19,6 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Management\SearchController as ManagementSearchController;
 use App\Http\Controllers\Reports\ApprovedPaperworkController;
 use App\Http\Controllers\Reports\ProgrammeExportController;
-use App\Http\Controllers\Reports\ProgrammeReportController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Student\ActivityController as StudentActivityController;
 use App\Http\Controllers\Student\AnnouncementController as StudentAnnouncementController;
@@ -50,6 +50,7 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('student')->name('leaderboard.photo.show');
     Route::get('/history', [StudentController::class, 'history'])->name('history');
     Route::get('/activities/{activity}/approved-paperwork', ApprovedPaperworkController::class)->name('activities.paperwork');
+    Route::get('/activities/{activity}/poster', ActivityPosterController::class)->name('activities.poster');
 });
 
 Route::middleware(['auth', 'student'])->group(function () {
@@ -147,19 +148,6 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     // Reports
     Route::get('/reports', [ReportsController::class, 'index'])->name('reports');
     Route::get('/reports/export', [ReportsController::class, 'export'])->name('reports.export');
-    Route::prefix('programme-reports')->name('programme-reports.')->group(function () {
-        Route::get('', [ProgrammeReportController::class, 'index'])->name('index');
-        Route::get('{activity}', [ProgrammeReportController::class, 'show'])->name('show');
-        Route::get('{activity}/photos/{slot}', [ProgrammeReportController::class, 'photo'])->whereNumber('slot')->name('photo');
-        Route::put('{activity}', [ProgrammeReportController::class, 'save'])->name('save');
-        Route::put('{activity}/attendance', [ProgrammeReportController::class, 'attendance'])->name('attendance');
-        Route::post('{activity}/committee', [ProgrammeReportController::class, 'addCommittee'])->name('committee.add');
-        Route::delete('{activity}/committee/{student}', [ProgrammeReportController::class, 'removeCommittee'])->name('committee.remove');
-        Route::post('{activity}/finalise', [ProgrammeReportController::class, 'finalise'])->name('finalise');
-        Route::post('{activity}/submission', [ProgrammeReportController::class, 'recordSubmission'])->name('submission');
-        Route::get('{activity}/faculty/{format}', [ProgrammeExportController::class, 'faculty'])->whereIn('format', ['pdf', 'docx'])->name('faculty');
-        Route::get('{activity}/hepa', [ProgrammeExportController::class, 'hepa'])->name('hepa');
-    });
 
     // Settings
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
@@ -206,6 +194,7 @@ Route::middleware(['auth', 'itc'])->prefix('itc')->name('itc.')->group(function 
 
     Route::resource('activities', ItcActivityController::class);
     Route::post('activities/{activity}/invite', [ItcActivityController::class, 'inviteMatchedStudents'])->name('activities.invite');
+    Route::post('activities/{activity}/invite/selected', [ItcActivityController::class, 'inviteSelectedStudents'])->name('activities.invite.selected');
     Route::patch('activities/{activity}/registration', [ItcActivityController::class, 'updateRegistration'])->name('activities.registration.update');
     Route::get('activities/{activity}/registrations/{format}', [ProgrammeExportController::class, 'registrations'])->whereIn('format', ['pdf', 'docx', 'xlsx'])->name('activities.registrations');
 

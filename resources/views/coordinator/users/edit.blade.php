@@ -5,7 +5,10 @@
 @section('content')
 <div class="max-w-2xl mx-auto">
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">{{ __('Edit User —') }} {{ $user->name }}</h2>
+        <div class="mb-4 flex items-center gap-3">
+            <x-profile-avatar :name="$user->name" :student="$user->isStudent() ? $profile : null" class="h-12 w-12 rounded-full text-lg" />
+            <h2 class="min-w-0 break-words text-lg font-bold text-slate-800">{{ __('Edit User —') }} {{ $user->name }}</h2>
+        </div>
         <form method="POST" action="{{ route('coordinator.users.update', $user) }}" class="space-y-4" x-data="{ role: @js(old('role', $selectedRole->value)) }">
             @csrf @method('PUT')
             @if($errors->any())

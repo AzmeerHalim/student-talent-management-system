@@ -1,20 +1,23 @@
-const CACHE_NAME = 'talentsys-cache-v4';
+const CACHE_NAME = 'talentsys-cache-v6';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
     '/offline.html',
     '/manifest.json',
-    '/icons/icon.svg',
-    '/icons/icon-192.png',
-    '/icons/icon-512.png',
-    '/icons/apple-touch-icon.png'
+    '/favicon.ico?v=2',
+    '/icons/icon.svg?v=2',
+    '/icons/icon-192.png?v=2',
+    '/icons/icon-512.png?v=2',
+    '/icons/icon-maskable-192.png?v=2',
+    '/icons/icon-maskable-512.png?v=2',
+    '/icons/apple-touch-icon.png?v=2'
 ];
 
 // Install: pre-cache critical offline shell
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(PRECACHE_ASSETS).catch((err) => {
+            return cache.addAll(PRECACHE_ASSETS.map((asset) => new Request(asset, { cache: 'reload' }))).catch((err) => {
                 console.warn('[TalentSys SW] Pre-cache non-fatal error:', err);
             });
         }).then(() => self.skipWaiting())
@@ -48,7 +51,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     const pathname = new URL(request.url).pathname;
-    if (pathname.startsWith('/profile/photo/') || pathname.includes('/programme-reports/') || pathname.endsWith('/approved-paperwork')) {
+    if (pathname.startsWith('/profile/photo/') || pathname.includes('/programme-reports/') || pathname.endsWith('/approved-paperwork') || /^\/activities\/[^/]+\/poster$/.test(pathname)) {
         return;
     }
 

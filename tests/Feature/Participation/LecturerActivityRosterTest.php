@@ -62,6 +62,7 @@ test('the activity lecturer sees all registrations and proof statuses as submiss
 
     $this->actingAs($student->user)->put(route('student.participations.update', $registration), [
         'certificate' => UploadedFile::fake()->createWithContent('certificate.pdf', '%PDF-1.4 proof'),
+        'event_photos' => [studentProofPhoto()],
     ])->assertRedirect(route('student.participations.show', $registration));
 
     $this->actingAs($lead->user)->withCookie(SetLocale::COOKIE, 'ms')->get($roster)

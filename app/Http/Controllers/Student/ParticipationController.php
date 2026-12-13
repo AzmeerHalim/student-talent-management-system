@@ -7,14 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Participation;
+use App\Services\StudentProof;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
-use Throwable;
 
 class ParticipationController extends Controller
 {
@@ -67,20 +65,22 @@ class ParticipationController extends Controller
             }
 
             $data = $request->validate([
-                'participation_role' => ['nullable', 'string', 'max:255'],
                 'accompanying_id' => ['bail', 'required', 'integer', AccompanyingLecturer::assignmentRule()],
             ]);
 
-            Participation::create([
+            $participation = Participation::create([
                 'student_id' => $student->id,
                 'activity_id' => $activity->id,
-                'participation_role' => $data['participation_role'] ?? null,
+                'participation_role' => 'Participant',
                 'accompanying_id' => $data['accompanying_id'],
                 'participation_status' => 'pending',
             ]);
 
-            return redirect()->route('student.participations.index')
-                ->with('success', 'You have joined the activity. You can upload proof after the programme ends.');
+            $response = $activity->group_invite_url
+                ? redirect()->route('student.participations.show', $participation)
+                : redirect()->route('student.participations.index');
+
+            return $response->with('success', 'You have joined the activity. You can upload proof after the programme ends.');
         });
     }
 
@@ -124,80 +124,57 @@ class ParticipationController extends Controller
             return back()->with('error', 'You can only upload proof for pending or rejected participations.');
         }
 
-        $newPaths = [];
-        $oldPaths = [];
-        try {
-            $restarted = DB::transaction(function () use ($request, $participation, &$newPaths, &$oldPaths) {
-                $activity = Activity::lockForUpdate()->findOrFail($participation->activity_id);
-                if (! $activity->hasEnded()) {
-                    return null;
-                }
+        $restarted = StudentProof::transaction(function (StudentProof $proof) use ($request, $participation) {
+            $activity = Activity::lockForUpdate()->findOrFail($participation->activity_id);
+            if (! $activity->hasEnded()) {
+                return null;
+            }
 
-                $participation = Participation::lockForUpdate()->findOrFail($participation->id);
-                abort_unless($participation->hasEditableProofStatus(), 403);
+            $participation = Participation::lockForUpdate()->findOrFail($participation->id);
+            abort_unless($participation->hasEditableProofStatus(), 403);
 
-                $data = $request->validate([
-                    'outcome' => ['sometimes', 'required', Rule::enum(AchievementOutcome::class)],
-                    'certificate' => [
-                        'nullable', $participation->hasEvidence() ? 'sometimes' : 'required_without:event_photo',
-                        'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120',
-                    ],
-                    'event_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
-                ], [
-                    'certificate.required_without' => __('Upload a certificate or event photo to submit proof.'),
+            $data = $request->validate([
+                'outcome' => ['sometimes', 'required', Rule::enum(AchievementOutcome::class)],
+                ...StudentProof::rules($participation->certificate_path, $participation->eventPhotos() !== []),
+            ], StudentProof::messages());
+
+            $participation->outcome = $data['outcome'] ?? $participation->outcome ?? AchievementOutcome::Participation;
+
+            $proof->replace($participation, $data);
+
+            if (! $participation->isDirty(['outcome', 'certificate_path', 'event_photo_paths'])
+                && $participation->participation_status !== 'rejected') {
+                throw ValidationException::withMessages(['outcome' => __('Select a different result or upload new evidence.')]);
+            }
+
+            $restarted = $participation->participation_status === 'rejected'
+                || $participation->lecturer_status === 'verified';
+            if ($restarted) {
+                $participation->fill([
+                    'participation_status' => 'pending',
+                    'lecturer_status' => 'pending',
+                    'rejection_reason' => null,
+                    'lecturer_notes' => null,
+                    'lecturer_reviewed_by' => null,
+                    'lecturer_reviewed_at' => null,
+                    'verification_notes' => null,
+                    'verified_by' => null,
+                    'verified_at' => null,
+                    'coordinator_status' => 'pending',
+                    'coordinator_notes' => null,
+                    'coordinator_reviewed_by' => null,
+                    'coordinator_reviewed_at' => null,
                 ]);
+            }
 
-                $participation->outcome = $data['outcome'] ?? $participation->outcome ?? AchievementOutcome::Participation;
+            $participation->save();
 
-                foreach (['certificate' => ['certificate_path', 'certificates'], 'event_photo' => ['event_photo_path', 'event_photos']] as $field => [$column, $directory]) {
-                    if ($file = $request->file($field)) {
-                        $path = $file->store($directory, 'public');
-                        throw_if($path === false, RuntimeException::class, 'Could not store participation proof.');
-                        $newPaths[] = $path;
-                        $oldPaths[] = $participation->$column;
-                        $participation->$column = $path;
-                    }
-                }
-
-                if (! $participation->isDirty(['outcome', 'certificate_path', 'event_photo_path'])
-                    && $participation->participation_status !== 'rejected') {
-                    throw ValidationException::withMessages(['outcome' => __('Select a different result or upload new evidence.')]);
-                }
-
-                $restarted = $participation->participation_status === 'rejected'
-                    || $participation->lecturer_status === 'verified';
-                if ($restarted) {
-                    $participation->fill([
-                        'participation_status' => 'pending',
-                        'lecturer_status' => 'pending',
-                        'rejection_reason' => null,
-                        'lecturer_notes' => null,
-                        'lecturer_reviewed_by' => null,
-                        'lecturer_reviewed_at' => null,
-                        'verification_notes' => null,
-                        'verified_by' => null,
-                        'verified_at' => null,
-                        'coordinator_status' => 'pending',
-                        'coordinator_notes' => null,
-                        'coordinator_reviewed_by' => null,
-                        'coordinator_reviewed_at' => null,
-                    ]);
-                }
-
-                $participation->save();
-
-                return $restarted;
-            });
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($newPaths);
-            throw $exception;
-        }
+            return $restarted;
+        });
 
         if ($restarted === null) {
             return $this->proofNotOpen($participation);
         }
-
-        Storage::disk('public')->delete(array_filter($oldPaths));
 
         $message = $restarted
             ? 'Participation updated and sent back to the lecturer for re-verification.'

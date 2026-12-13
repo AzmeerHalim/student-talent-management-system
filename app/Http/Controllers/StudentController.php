@@ -99,34 +99,12 @@ class StudentController extends Controller
     public function categoryLeaderboard(Request $request, $id)
     {
         $category = Category::findOrFail($id);
+        $programme = $request->query('programme');
 
-        $programme = $request->programme;
-
-        $students = StudentProfile::with('user')
-            ->when($programme, function ($query) use ($programme) {
-                $query->where('programme', $programme);
-            })
-            ->get()
-            ->map(function ($s) use ($id) {
-
-                $s->score = $s->achievements()
-                    ->where('status', 'approved')
-                    ->where('category_id', $id)
-                    ->sum('score');
-
-                return $s;
-            })
-            ->sortByDesc('score')
-            ->values();
-
-        $programmes = StudentProfile::select('programme')->distinct()->pluck('programme');
-
-        return view('admin.category-leaderboard', compact(
-            'students',
-            'category',
-            'programmes',
-            'programme'
-        ));
+        return redirect()->route('leaderboard', [
+            'category_id' => $category->id,
+            'programme' => is_string($programme) && $programme !== '' ? $programme : null,
+        ]);
     }
 
     public function history()

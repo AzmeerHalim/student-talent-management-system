@@ -9,7 +9,6 @@
         <p class="mt-1 text-sm text-slate-500">{{ __('Lecturer-verified and direct self-submissions ready for your decision.') }}</p>
     </div>
 
-    @include('admin.approvals-tabs')
 
     <!-- Filters -->
     @include('admin.approvals-filters')
@@ -76,7 +75,10 @@
                 </label>
                 <div class="min-w-0">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $achievement->title }}</h3>
-                    <p class="text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                        <x-profile-avatar :student="$achievement->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                        <p class="min-w-0 break-words text-sm text-slate-600">{{ $achievement->student?->user?->name }} · {{ $achievement->student?->matric_no }}</p>
+                    </div>
                     <p class="text-xs text-slate-500">{{ $achievement->student?->programme }}</p>
                     <p class="mt-2 text-xs text-slate-600">{{ $achievement->category?->displayName() ?? __('Uncategorised') }} · {{ __(ucfirst($achievement->level)) }} · {{ $achievement->outcome?->label() ?? __('Participation') }} · {{ $achievement->approvalScore() }} {{ __('points on approval') }}</p>
                     @if($achievement->isDirectCoordinatorReview() && ($achievement->event_name || $achievement->organizer || $achievement->date_achieved))
@@ -89,6 +91,12 @@
                 <div>
                     @if($achievement->isDirectCoordinatorReview())
                         <p class="text-sm font-semibold text-violet-700">{{ __('Direct Coordinator Review') }}</p>
+                        @if($achievement->programme_contact_phone)
+                            <p class="mt-1 text-xs text-slate-600">
+                                {{ __('Programme contact number') }}
+                                <span class="block font-medium text-slate-800" dir="ltr">{{ $achievement->programme_contact_phone }}</span>
+                            </p>
+                        @endif
                     @else
                         <p class="text-sm font-semibold text-emerald-700">{{ __('Lecturer verified') }}</p>
                         <p class="text-xs text-slate-600">{{ $achievement->lecturerReviewer?->name ?? __('Lecturer') }} · {{ $achievement->lecturer_reviewed_at?->locale(app()->getLocale())->translatedFormat('d M Y') ?? __('Date unavailable') }}</p>
@@ -101,10 +109,8 @@
                         @if($achievement->certificate)
                             <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open certificate') }}</a>
                         @endif
-                        @if($achievement->event_photo_path)
-                            <a href="{{ asset('storage/'.$achievement->event_photo_path) }}" target="_blank" rel="noopener" class="hover:underline">{{ __('Open event photo') }}</a>
-                        @endif
-                        @if(!$achievement->certificate && !$achievement->event_photo_path)
+                        <x-event-photo-links :paths="$achievement->eventPhotos()" />
+                        @if(!$achievement->hasEvidence())
                             <span class="font-normal text-slate-500">{{ __('No evidence attached') }}</span>
                         @endif
                     </div>

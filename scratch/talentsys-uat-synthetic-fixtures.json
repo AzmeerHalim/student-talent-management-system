@@ -1,0 +1,76 @@
+{
+  "project": "FSKTM Student Talent Management System",
+  "record_type": "Synthetic QA fixtures",
+  "purpose": "Check response handling and reporting with fictional inputs. These rows contain no participant feedback.",
+  "question_columns": {
+    "Q1": "Consent to participate",
+    "Q2": "Matric number",
+    "Q3": "Device",
+    "Q4": "Sign in",
+    "Q5": "Find and register for an activity",
+    "Q6": "Upload a certificate and event photo",
+    "Q7": "Check participation status",
+    "Q8": "Ease of finding features (1–5)",
+    "Q9": "Ease of understanding participation status (1–5)",
+    "Q10": "Problem encountered",
+    "Q11": "Suggested improvement"
+  },
+  "fixtures": [
+    {
+      "email": "uat01@example.test",
+      "Q1": "I voluntarily agree to participate and allow my responses to be used in the final-year project report.",
+      "Q2": "ZZ900001",
+      "Q3": "Laptop or desktop",
+      "Q4": "Completed independently",
+      "Q5": "Completed independently",
+      "Q6": "Completed independently",
+      "Q7": "Completed independently",
+      "Q8": 5,
+      "Q9": 5,
+      "Q10": "",
+      "Q11": "Show the registration deadline in the activity list."
+    },
+    {
+      "email": "uat02@example.test",
+      "Q1": "I voluntarily agree to participate and allow my responses to be used in the final-year project report.",
+      "Q2": "ZZ900002",
+      "Q3": "Phone",
+      "Q4": "Completed independently",
+      "Q5": "Completed independently",
+      "Q6": "Completed with help",
+      "Q7": "Completed independently",
+      "Q8": 4,
+      "Q9": 4,
+      "Q10": "I needed help finding where to upload the event photo.",
+      "Q11": "Place accepted formats and file limits beside the upload control."
+    },
+    {
+      "email": "uat03@example.test",
+      "Q1": "I voluntarily agree to participate and allow my responses to be used in the final-year project report.",
+      "Q2": "ZZ900003",
+      "Q3": "Tablet",
+      "Q4": "Completed independently",
+      "Q5": "Completed with help",
+      "Q6": "Did not try",
+      "Q7": "Completed with help",
+      "Q8": 3,
+      "Q9": 3,
+      "Q10": "I looked for my registration under Activities.",
+      "Q11": "Add a link to My Participations after registering."
+    },
+    {
+      "email": "uat04@example.test",
+      "Q1": "I voluntarily agree to participate and allow my responses to be used in the final-year project report.",
+      "Q2": "ZZ900004",
+      "Q3": "Phone",
+      "Q4": "Completed independently",
+      "Q5": "Completed independently",
+      "Q6": "Could not complete",
+      "Q7": "Completed independently",
+      "Q8": 3,
+      "Q9": 4,
+      "Q10": "I tried to upload files before the activity had ended.",
+      "Q11": "Display the first date that evidence can be uploaded."
+    }
+  ]
+}

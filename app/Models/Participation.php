@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AchievementOutcome;
+use App\Models\Concerns\HasEventPhotos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Participation extends Model
 {
-    use HasFactory;
+    use HasEventPhotos, HasFactory;
 
     public const REVIEW_STAGES = ['Awaiting Proof', 'Awaiting Lecturer', 'Awaiting Coordinator', 'Approved', 'Needs Correction'];
 
@@ -24,6 +25,7 @@ class Participation extends Model
         'accompanying_id',
         'certificate_path',
         'event_photo_path',
+        'event_photo_paths',
         'verification_notes',
         'rejection_reason',
         'verified_by',
@@ -43,6 +45,7 @@ class Participation extends Model
         return [
             'verified_at' => 'datetime',
             'outcome' => AchievementOutcome::class,
+            'event_photo_paths' => 'array',
             'lecturer_reviewed_at' => 'datetime',
             'coordinator_reviewed_at' => 'datetime',
         ];
@@ -120,14 +123,15 @@ class Participation extends Model
 
     public function hasEvidence(): bool
     {
-        return filled($this->certificate_path) || filled($this->event_photo_path);
+        return filled($this->certificate_path) || $this->eventPhotos() !== [];
     }
 
     public function scopeWithEvidence(Builder $query): Builder
     {
         return $query->where(fn (Builder $evidence) => $evidence
-            ->whereRaw("trim(certificate_path) <> ''")
-            ->orWhereRaw("trim(event_photo_path) <> ''"));
+            ->whereRaw("coalesce(trim(certificate_path), '') <> ''")
+            ->orWhereRaw("coalesce(trim(event_photo_path), '') <> ''")
+            ->orWhere(fn (Builder $photos) => $photos->whereNotNull('event_photo_paths')->whereJsonLength('event_photo_paths', '>', 0)));
     }
 
     public function reviewStage(): string
@@ -144,16 +148,21 @@ class Participation extends Model
     public function scopeForReviewStage(Builder $query, string $stage): Builder
     {
         // Keep this precedence aligned with reviewStage(), including historical approved records.
-        return $query->whereRaw(
+        $query->whereRaw(
             "case
                 when participation_status = 'verified' or coordinator_status = 'approved' then 'Approved'
                 when participation_status = 'rejected' then 'Needs Correction'
                 when lecturer_status = 'verified' then 'Awaiting Coordinator'
-                when coalesce(trim(certificate_path), '') = '' and coalesce(trim(event_photo_path), '') = '' then 'Awaiting Proof'
-                else 'Awaiting Lecturer'
+                else 'Awaiting Proof'
             end = ?",
-            [$stage],
+            [$stage === 'Awaiting Lecturer' ? 'Awaiting Proof' : $stage],
         );
+
+        return match ($stage) {
+            'Awaiting Lecturer' => $query->withEvidence(),
+            'Awaiting Proof' => $query->whereNot(fn (Builder $participation) => $participation->withEvidence()),
+            default => $query,
+        };
     }
 
     public function hasEditableProofStatus(): bool

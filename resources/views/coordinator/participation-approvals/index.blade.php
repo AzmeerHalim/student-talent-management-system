@@ -18,7 +18,6 @@
         </a>
     </div>
 
-    @include('admin.approvals-tabs')
 
     <p class="inline-flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
         <strong>{{ $pendingCount }}</strong> {{ __('awaiting your approval') }}
@@ -55,9 +54,7 @@
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600">
-                                    {{ strtoupper(substr($p->student->user->name, 0, 1)) }}
-                                </div>
+                                <x-profile-avatar :student="$p->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
                                 <div>
                                     <p class="font-medium text-slate-800">{{ $p->student->user->name }}</p>
                                     <p class="text-xs text-slate-400">{{ $p->student->matric_no }}</p>
@@ -99,7 +96,10 @@
             @forelse($participations as $participation)
                 <article class="space-y-2 p-4">
                     <h3 class="font-semibold text-slate-800 break-words">{{ $participation->activity->activity_name }}</h3>
-                    <p class="text-sm text-slate-600">{{ $participation->student->user->name }} · {{ $participation->student->matric_no }}</p>
+                    <div class="flex items-center gap-2">
+                        <x-profile-avatar :student="$participation->student" :lazy="true" class="h-8 w-8 rounded-full text-xs" />
+                        <p class="min-w-0 break-words text-sm text-slate-600">{{ $participation->student->user->name }} · {{ $participation->student->matric_no }}</p>
+                    </div>
                     <p class="text-xs text-slate-600">{{ $participation->outcome?->label() ?? __('Participation') }} · {{ $participation->approvalScore() }} {{ __('points on approval') }}</p>
                     <p class="text-xs text-emerald-700">{{ __('Verified by') }} {{ $participation->lecturerReviewer?->name ?? __('Lecturer') }}</p>
                     <a href="{{ route('coordinator.participation-approvals.show', $participation) }}" class="inline-flex min-h-10 items-center rounded-lg bg-violet-600 px-3 text-sm font-semibold text-white">{{ __('Review') }}</a>

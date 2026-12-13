@@ -141,35 +141,7 @@
                 <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-4">
                     <i data-lucide="file-check-2" class="w-4 h-4 text-violet-600"></i> {{ __('Evidence') }}
                 </h3>
-                <p class="text-xs text-slate-500 mb-4">{{ __('Keep existing proof or upload a certificate or event photo. At least one file is required for review.') }}</p>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Certificate') }}</label>
-                        @if($achievement->certificate)
-                            <div class="mb-2 text-xs text-slate-500">
-                                {{ __('Current file:') }}
-                                <a href="{{ asset('storage/'.$achievement->certificate) }}" target="_blank" class="text-violet-600 hover:text-violet-700 font-medium">{{ __('View existing certificate') }}</a>
-                            </div>
-                        @endif
-                        <input type="file" name="certificate" accept=".pdf,.jpg,.jpeg,.png"
-                            class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
-                        <p class="mt-1 text-xs text-slate-400">{{ __('PDF, JPG, PNG (max 5MB). Optional — leave empty to keep the existing file.') }}</p>
-                        @error('certificate') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Event Photo') }}</label>
-                        @if($achievement->event_photo_path)
-                            <div class="mb-2 text-xs text-slate-500">
-                                {{ __('Current file:') }}
-                                <a href="{{ asset('storage/'.$achievement->event_photo_path) }}" target="_blank" class="text-violet-600 hover:text-violet-700 font-medium">{{ __('View existing event photo') }}</a>
-                            </div>
-                        @endif
-                        <input type="file" name="event_photo" accept=".jpg,.jpeg,.png"
-                            class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
-                        <p class="mt-1 text-xs text-slate-400">{{ __('JPG, PNG (max 5MB). Optional.') }}</p>
-                        @error('event_photo') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                    </div>
-                </div>
+                <x-student-proof-fields :certificate="$achievement->certificate" :photos="$achievement->eventPhotos()" />
             </section>
 
             <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
