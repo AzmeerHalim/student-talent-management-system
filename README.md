@@ -47,7 +47,7 @@ Install the latest PHP 8.4 patch with Composer, Node.js 20.19+ or 22.12+ with np
    | Student | `DI240013@student.talentsys` | Activity registration, evidence upload, and leaderboard |
    | Student | `DI240018@student.talentsys` | Correction of a rejected self-submission |
    | Accompanying Lecturer | `zubaile@talentsys.fsktm` | Activity rosters and verification queues |
-   | Talent Unit Coordinator | `coordinator@admin.talentsys` | Final approval, review history, awards, and reports |
+   | Talent Unit Coordinator | `admin@coordinator.talentsys` | Final approval, review history, awards, and reports |
    | ITC Admin | `itcadmin@strms.test` | Activity publishing, talent search, and roster export |
 
 The seeder requires a clean migrated database in a local or test environment. To stage another demo, create a new empty database, update `.env`, and repeat step 3. The initial dataset includes 96 synthetic student accounts across the five FSKTM programmes, 24 activities, 192 registrations, 208 achievements, and eight awards. The seeded PDFs and AI-generated event image are illustrative.
