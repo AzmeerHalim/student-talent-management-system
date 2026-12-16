@@ -8,6 +8,27 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
+test('production upgrades the public login to HTTPS while allowing loopback and proxied HTTPS requests', function () {
+    $this->app->detectEnvironment(fn () => 'production');
+    config(['app.url' => 'https://talentsys.example']);
+
+    $this->get('http://talentsys.example/login?source=bookmark')
+        ->assertStatus(308)
+        ->assertHeader('Location', 'https://talentsys.example/login?source=bookmark');
+
+    $this->post('http://talentsys.example/login')
+        ->assertStatus(303)
+        ->assertHeader('Location', 'https://talentsys.example/login');
+
+    $this->get('http://localhost/login')->assertOk();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+        ->withHeaders(['X-Forwarded-Proto' => 'https'])
+        ->get('http://talentsys.example/login')
+        ->assertOk()
+        ->assertSee('action="https://talentsys.example/login"', false);
+});
+
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 

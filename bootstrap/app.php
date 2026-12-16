@@ -3,6 +3,7 @@
 use App\Http\Middleware\CoordinatorMiddleware;
 use App\Http\Middleware\ItcAdminMiddleware;
 use App\Http\Middleware\LecturerMiddleware;
+use App\Http\Middleware\RedirectPublicHttpToHttps;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\StudentMiddleware;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'lecturer' => LecturerMiddleware::class,
             'itc' => ItcAdminMiddleware::class,
         ]);
+
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        $middleware->append(RedirectPublicHttpToHttps::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

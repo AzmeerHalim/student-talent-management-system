@@ -20,8 +20,8 @@ class ActivityFactory extends Factory
         return [
             'activity_name' => fake()->sentence(3),
             'activity_type' => fake()->randomElement($types),
-            'activity_date' => fake()->dateTimeBetween('+1 week', '+6 months')->format('Y-m-d'),
-            'registration_deadline' => fake()->dateTimeBetween('now', '+1 week')->format('Y-m-d'),
+            'activity_date' => fake()->dateTimeBetween('+1 week', '+6 months', Activity::TIMEZONE)->format('Y-m-d'),
+            'registration_deadline' => fake()->dateTimeBetween('now', '+1 week', Activity::TIMEZONE)->format('Y-m-d'),
             'organizer' => fake()->company(),
             'activity_level' => fake()->randomElement($levels),
             'description' => fake()->paragraph(),

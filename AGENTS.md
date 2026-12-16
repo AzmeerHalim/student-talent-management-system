@@ -230,6 +230,7 @@ Apply the activity poster migration before serving the new activity forms. Poste
 ### Sign-In and Password Recovery (All Roles)
 - Public student registration prompts applicants to use their official UTHM student email. The username is checked case-insensitively across accounts and stored in lowercase. The unique database index on `users.username` enforces uniqueness for simultaneous registrations.
 - Guests see the same sign-in screen at `/` and `/login`. The form submits to `POST /login` and sends users to the dashboard for their role. Authenticated visitors to either sign-in URL are redirected through `/dashboard`. Signing out returns to `/`.
+- In production, HTTP requests for the HTTPS host configured in `APP_URL` redirect to HTTPS before starting a session. Stale HTTP form submissions redirect to a fresh HTTPS page. Localhost remains available for direct origin checks.
 - `/forgot-password` and `/reset-password/{token}` use Laravel's password broker and the shared `x-auth-recovery-layout` Blade component. Links expire according to `auth.passwords.users.expire` (60 minutes by default), are single-use, and identify the account by email without requiring a role selection.
 - Requests return the same confirmation for unknown accounts and broker-throttled requests. SMTP delivery failures show a retry message and remove the unsent token so another request can be made immediately.
 - `AppServiceProvider` registers IP-based `password-reset-link` (5/minute) and `password-reset` (10/minute) limiters for the POST routes in `routes/auth.php`; broker throttling also limits email sends per account to once every 60 seconds.
@@ -258,7 +259,7 @@ Apply the activity poster migration before serving the new activity forms. Poste
 ## 6. Directory Structure & Key Files
 
 ```
-c:\Users\halim\student-talent-system/
+student-talent-system/   (local: c:\Users\halim\OneDrive\Documents\Degree Azmeer\Sem 6\FYP2\student-talent-system)
 ├── app/
 │   ├── Console/Commands/        # ResetDemoUsers.php (`php artisan users:reset`)
 │   ├── Enums/UserRole.php       # Master role definitions
@@ -353,6 +354,8 @@ To keep the repository clean, reliable, and strictly aligned with UTHM FSKTM req
 ---
 
 ## 9. Operational Commands Reference
+
+Production uses the assets from `npm run build`. The Cloudflare Tunnel on Windows forwards to the loopback PHP server, so keep the PHP origin and database running while the domain is in use. Laravel trusts forwarded headers from loopback proxies. Set `APP_URL` to the public HTTPS URL.
 
 For a reproducible FYP demonstration, run migrations on a separate empty database and seed it with `DemoSeeder`. This seeder is limited to local and testing environments. It provisions all four roles, 96 synthetic students across the five FSKTM programmes, activity and self-submission review stages, and sample paperwork and evidence. Use the accounts and walkthrough in [README.md](README.md).
 
