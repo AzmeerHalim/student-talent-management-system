@@ -2,7 +2,7 @@
 
 > **Project:** TalentSys (Student Talent Management System / STRMS)  
 > **Faculty/Institution:** Faculty of Computer Science & Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia (UTHM)  
-> **Repository:** `AzmeerHalim/jemir` (Local: `student-talent-system`)  
+> **Repository:** `AzmeerHalim/student-talent-management-system` (Local: `student-talent-system`)  
 > **Core Stack:** Laravel 12 (PHP 8.4), MySQL/MariaDB, Blade Templates, TailwindCSS, Alpine.js, Lucide Icons, Vite\
 > **Primary Rule for AI Agents:** Read and adhere strictly to this document before and after making any modifications. Update this document whenever schema, roles, or core workflows change.
 > Before changing the interface, read [DESIGN.md](DESIGN.md) and follow its layout, visual, and responsive conventions.
