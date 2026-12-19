@@ -154,7 +154,11 @@ test('coordinator can provision student and lecturer accounts that open their po
             'email' => $user->email,
             'role' => $user->role->value,
         ])->assertRedirect(route($user->role->dashboardRoute()));
-        $this->get(route($user->role->dashboardRoute()))->assertOk();
+
+        // Lecturers replace the Coordinator-assigned password before using the portal.
+        $user->role === UserRole::Lecturer
+            ? $this->get(route($user->role->dashboardRoute()))->assertRedirect(route('account.password.edit'))
+            : $this->get(route($user->role->dashboardRoute()))->assertOk();
         $this->post(route('logout'));
     }
 });

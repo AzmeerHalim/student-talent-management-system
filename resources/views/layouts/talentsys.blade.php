@@ -188,6 +188,7 @@
                 <x-nav-link-talentsys href="{{ route('lecturer.verifications.index') }}" active="{{ request()->routeIs('lecturer.verifications.index') }}" icon="clipboard-check" label="{{ __('Participations') }}" />
                 <x-nav-link-talentsys href="{{ route('lecturer.achievement-verifications.index') }}" active="{{ request()->routeIs('lecturer.achievement-verifications*') }}" icon="trophy" label="{{ __('Achievements') }}" />
                 <x-nav-link-talentsys href="{{ route('lecturer.verifications.history') }}" active="{{ request()->routeIs('lecturer.verifications.history') || request()->routeIs('lecturer.achievement-verifications.history') }}" icon="history" label="{{ __('History') }}" />
+                <x-nav-link-talentsys href="{{ route('account.password.edit') }}" :active="request()->routeIs('account.password.*')" icon="key-round" label="{{ __('Change Password') }}" />
             @elseif($currentRole === \App\Enums\UserRole::ItcAdmin)
                 <x-nav-link-talentsys href="{{ route('itc.dashboard') }}" active="{{ request()->routeIs('itc.dashboard') }}" icon="layout-dashboard" label="{{ __('Dashboard') }}" />
                 <x-nav-link-talentsys href="{{ route('itc.activities.index') }}" active="{{ request()->routeIs('itc.activities*') }}" icon="calendar" label="{{ __('Activities') }}" />
@@ -538,6 +539,7 @@
                         <x-mobile-sheet-link href="{{ route('lecturer.activities.index') }}" :active="request()->routeIs('lecturer.activities.*')" icon="calendar" label="{{ __('My Activities') }}" />
                     @endif
                     <x-mobile-sheet-link href="{{ route('leaderboard') }}" icon="medal" label="{{ __('Global Leaderboard') }}" />
+                    <x-mobile-sheet-link href="{{ route('account.password.edit') }}" :active="request()->routeIs('account.password.*')" icon="key-round" label="{{ __('Change Password') }}" />
                 @endif
 
                 <!-- PWA Install Action -->

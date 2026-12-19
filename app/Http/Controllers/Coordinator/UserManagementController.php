@@ -60,6 +60,8 @@ class UserManagementController extends Controller
             $user = User::create([
                 ...Arr::except($data, self::STUDENT_PROFILE_FIELDS),
                 'email_verified_at' => now(),
+                // Lecturers replace the Coordinator-assigned password at first sign-in.
+                'must_change_password' => $data['role'] === UserRole::Lecturer->value,
             ]);
             $this->saveRoleProfile($user, $data);
         });
@@ -86,6 +88,9 @@ class UserManagementController extends Controller
 
             if (empty($account['password'])) {
                 unset($account['password']);
+            } elseif ($account['role'] === UserRole::Lecturer->value) {
+                // A password set by the Coordinator is temporary for lecturers.
+                $account['must_change_password'] = true;
             }
 
             $user->update($account);

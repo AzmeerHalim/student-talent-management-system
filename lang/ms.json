@@ -785,7 +785,6 @@
     "Send Invitations": "Hantar Jemputan",
     "Invite Matching Students": "Jemput Pelajar yang Sepadan",
     "Choose Students to Invite": "Pilih Pelajar untuk Dijemput",
-    "Search students": "Cari pelajar",
     "No eligible students to invite.": "Tiada pelajar yang layak untuk dijemput.",
     "Send Selected Invitations": "Hantar Jemputan kepada Pelajar Terpilih",
     "Send invitations to the selected students?": "Hantar jemputan kepada pelajar yang dipilih?",
@@ -1085,5 +1084,10 @@
     "Verify your email": "Sahkan e-mel anda",
     "We could not send the verification email. Check your connection and try again in a moment.": "Kami tidak dapat menghantar e-mel pengesahan. Semak sambungan anda dan cuba lagi sebentar nanti.",
     "Verification links expire after :minutes minutes.": "Pautan pengesahan tamat tempoh selepas :minutes minit.",
-    "If the email doesn’t arrive, check your spam folder and confirm the address above.": "Jika e-mel tidak sampai, semak folder spam anda dan pastikan alamat di atas betul."
+    "If the email doesn’t arrive, check your spam folder and confirm the address above.": "Jika e-mel tidak sampai, semak folder spam anda dan pastikan alamat di atas betul.",
+    "Please set a new password": "Sila tetapkan kata laluan baharu",
+    "Your account is using a temporary password. Choose a personal password to continue to the portal.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan peribadi untuk meneruskan ke portal.",
+    "Your password has been changed.": "Kata laluan anda telah ditukar.",
+    "Choose a password that is different from your current one.": "Pilih kata laluan yang berbeza daripada kata laluan semasa anda.",
+    "Change your password to continue.": "Tukar kata laluan anda untuk meneruskan."
 }

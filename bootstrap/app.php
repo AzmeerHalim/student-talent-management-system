@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CoordinatorMiddleware;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\ItcAdminMiddleware;
 use App\Http\Middleware\LecturerMiddleware;
 use App\Http\Middleware\RedirectPublicHttpToHttps;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SetLocale::class]);
+        $middleware->web(append: [SetLocale::class, EnsurePasswordChanged::class]);
 
         $middleware->alias([
             'admin' => CoordinatorMiddleware::class,

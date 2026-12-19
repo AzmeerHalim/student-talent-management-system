@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\ActivityInvitationMail;
 use App\Mail\GeneralNotificationMail;
+use App\Mail\PasswordChangedMail;
 use App\Models\Activity;
 use App\Models\Notification;
 use App\Models\User;
@@ -108,6 +109,17 @@ class NotificationService
         }
 
         return $notification->wasRecentlyCreated;
+    }
+
+    /**
+     * Security notice after a password change. A delivery failure is logged
+     * and never undoes the change.
+     */
+    public function passwordChanged(User $user, string $via = PasswordChangedMail::VIA_ACCOUNT): void
+    {
+        if (filled($user->email)) {
+            $this->safeSendMail($user->email, new PasswordChangedMail($user, now(), $via));
+        }
     }
 
     private function safeSendMail(string $recipientEmail, $mailable): void

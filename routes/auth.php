@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AccountPasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -57,6 +58,13 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::get('account/password', [AccountPasswordController::class, 'edit'])
+        ->name('account.password.edit');
+
+    Route::put('account/password', [AccountPasswordController::class, 'update'])
+        ->middleware('throttle:password-reset')
+        ->name('account.password.update');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
