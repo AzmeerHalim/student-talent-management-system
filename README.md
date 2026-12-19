@@ -1,4 +1,4 @@
-# FSKTM Student Talnet Management System (TalentSys)
+# FSKTM Student Talent Management System (TalentSys)
 
 TalentSys is a Laravel application for tracking student activities, achievements, and merit at the Faculty of Computer Science and Information Technology (FSKTM), Universiti Tun Hussein Onn Malaysia (UTHM). ITC Admin publishes activities and exports registration rosters. Students join activities or submit independent achievements with evidence. Accompanying Lecturers verify assigned submissions, and Coordinators make final decisions. Approved achievements contribute to merit and leaderboard rankings.
 
@@ -51,6 +51,25 @@ Install the latest PHP 8.4 patch with Composer, Node.js 20.19+ or 22.12+ with np
    | ITC Admin | `itcadmin@strms.test` | Activity publishing, talent search, and roster export |
 
 The seeder requires a clean migrated database in a local or test environment. To stage another demo, create a new empty database, update `.env`, and repeat step 3. The initial dataset includes 96 synthetic student accounts across the five FSKTM programmes, 24 activities, 192 registrations, 208 achievements, and eight awards. The seeded PDFs and AI-generated event image are illustrative.
+
+## Live evaluation site
+
+The evaluation copy runs at [talentsys.my](https://talentsys.my). Besides the demo accounts above, it has one staff account per role with a real, monitored email inbox, so the panel can see the email flows arrive:
+
+| Role | What it demonstrates |
+| --- | --- |
+| ITC Admin | Activity publishing and invitation emails to matched students |
+| Accompanying Lecturer | Forced change of the temporary password at first sign-in, the password-changed email, and verification queues |
+| Talent Unit Coordinator | Final approval and the password reset email |
+| Student | Registration with a UTHM student email (`@student.uthm.edu.my`) and the email verification link |
+
+Sign-in details for these accounts are given to the panel directly and are not published in this public repository. Students register their own accounts at `/register`.
+
+Email flows on the live site:
+
+- **Students** receive the verification link after registering, plus activity invitations and staff notifications.
+- **All roles** receive password reset links and a security notice whenever their password changes.
+- Lecturer accounts imported from the FSKTM directory use the synthetic `@talentsys.fsktm` domain, so they cannot receive email.
 
 ## Walkthrough
 
