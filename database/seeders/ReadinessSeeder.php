@@ -38,6 +38,7 @@ class ReadinessSeeder extends Seeder
                     'name' => "Readiness Student {$number}",
                     'username' => strtolower($matric),
                     'email' => "{$matric}@student.talentsys",
+                    'email_verified_at' => now(),
                     'password' => $hash,
                     'role' => UserRole::Student,
                 ])->studentProfile()->create([

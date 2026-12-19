@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
             // A local Vite server can leave public/hot behind even when the site uses the production build.
             Vite::useHotFile(storage_path('framework/vite-production.hot'));
         }
+
+        // Every new or changed password needs mixed-case letters, a number and a symbol.
+        Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers()->symbols());
 
         Achievement::observe(AchievementObserver::class);
 

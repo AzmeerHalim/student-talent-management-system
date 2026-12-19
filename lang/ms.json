@@ -1074,5 +1074,16 @@
     "The results changed. Review the latest preview before confirming.": "Keputusan telah berubah. Semak pratonton terkini sebelum mengesahkan.",
     "Category awards confirmed.": "Anugerah kategori disahkan.",
     "Awards for this category and session have already been confirmed.": "Anugerah bagi kategori dan sesi ini sudah disahkan.",
-    "You received a Category Excellence Award. Open My Awards for details.": "Anda menerima Anugerah Kecemerlangan Kategori. Buka Anugerah Saya untuk maklumat lanjut."
+    "You received a Category Excellence Award. Open My Awards for details.": "Anda menerima Anugerah Kecemerlangan Kategori. Buka Anugerah Saya untuk maklumat lanjut.",
+    "Use your official UTHM matric number: two letters followed by six digits.": "Gunakan nombor matrik rasmi UTHM anda: dua huruf diikuti enam digit.",
+    "e.g. AI260000": "cth. AI260000",
+    "Two letters followed by six digits, for example AI260000.": "Dua huruf diikuti enam digit, contohnya AI260000.",
+    "Enter your matric number as two letters followed by six digits, for example AI260000.": "Masukkan nombor matrik anda sebagai dua huruf diikuti enam digit, contohnya AI260000.",
+    "Use your UTHM student email ending in @student.uthm.edu.my.": "Gunakan e-mel pelajar UTHM anda yang berakhir dengan @student.uthm.edu.my.",
+    "It must end in @student.uthm.edu.my. We will send a verification link to it.": "Ia mesti berakhir dengan @student.uthm.edu.my. Kami akan menghantar pautan pengesahan kepadanya.",
+    "Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.": "Gunakan sekurang-kurangnya 8 aksara dengan huruf besar dan huruf kecil, satu nombor dan satu simbol.",
+    "Verify your email": "Sahkan e-mel anda",
+    "We could not send the verification email. Check your connection and try again in a moment.": "Kami tidak dapat menghantar e-mel pengesahan. Semak sambungan anda dan cuba lagi sebentar nanti.",
+    "Verification links expire after :minutes minutes.": "Pautan pengesahan tamat tempoh selepas :minutes minit.",
+    "If the email doesn’t arrive, check your spam folder and confirm the address above.": "Jika e-mel tidak sampai, semak folder spam anda dan pastikan alamat di atas betul."
 }

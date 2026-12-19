@@ -34,6 +34,12 @@ return [
     ],
     'numeric' => ':Attribute mesti nombor.',
     'regex' => 'Format :attribute tidak sah.',
+    'password' => [
+        'letters' => ':Attribute mesti mengandungi sekurang-kurangnya satu huruf.',
+        'mixed' => ':Attribute mesti mengandungi sekurang-kurangnya satu huruf besar dan satu huruf kecil.',
+        'numbers' => ':Attribute mesti mengandungi sekurang-kurangnya satu nombor.',
+        'symbols' => ':Attribute mesti mengandungi sekurang-kurangnya satu simbol.',
+    ],
     'required' => ':Attribute diperlukan.',
     'required_if' => ':Attribute diperlukan apabila :other ialah :value.',
     'required_without' => ':Attribute diperlukan apabila :values tidak disediakan.',

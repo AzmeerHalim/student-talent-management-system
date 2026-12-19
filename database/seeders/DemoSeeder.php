@@ -54,6 +54,7 @@ class DemoSeeder extends Seeder
                     'name' => 'Talent Coordinator',
                     'username' => 'coordinator',
                     'email' => 'coordinator@strms.test',
+                    'email_verified_at' => now(),
                     'password' => $password,
                     'role' => UserRole::Coordinator,
                 ]);
@@ -61,6 +62,7 @@ class DemoSeeder extends Seeder
                     'name' => 'ITC Admin',
                     'username' => 'itcadmin',
                     'email' => 'itcadmin@strms.test',
+                    'email_verified_at' => now(),
                     'password' => $password,
                     'role' => UserRole::ItcAdmin,
                 ]);
@@ -181,6 +183,7 @@ class DemoSeeder extends Seeder
             'name' => $name,
             'username' => strtolower($matric),
             'email' => $matric.'@student.talentsys',
+            'email_verified_at' => now(),
             'role' => UserRole::Student,
             'password' => $password,
         ]);

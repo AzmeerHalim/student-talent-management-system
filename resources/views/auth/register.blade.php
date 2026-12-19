@@ -57,13 +57,13 @@
                                         <label for="matric_no" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Matric number') }}</label>
                                         <div class="group relative">
                                             <i data-lucide="hash" class="auth-field-icon" aria-hidden="true"></i>
-                                            <input id="matric_no" name="matric_no" type="text" value="{{ old('matric_no') }}" autocapitalize="characters" spellcheck="false" required maxlength="50"
-                                                placeholder="{{ __('e.g. AI210000') }}"
+                                            <input id="matric_no" name="matric_no" type="text" value="{{ old('matric_no') }}" autocapitalize="characters" spellcheck="false" required maxlength="8" minlength="8" pattern="[A-Za-z]{2}[0-9]{6}" title="{{ __('Two letters followed by six digits, for example AI260000.') }}"
+                                                placeholder="{{ __('e.g. AI260000') }}"
                                                 aria-describedby="matric-no-help @error('matric_no') matric-no-error @enderror"
                                                 @error('matric_no') aria-invalid="true" @enderror
                                                 class="auth-field pr-3 @error('matric_no') border-red-500 @else border-slate-300 @enderror">
                                         </div>
-                                        <p id="matric-no-help" class="mt-1.5 text-xs text-slate-600">{{ __('Use your official UTHM matric number.') }}</p>
+                                        <p id="matric-no-help" class="mt-1.5 text-xs text-slate-600">{{ __('Use your official UTHM matric number: two letters followed by six digits.') }}</p>
                                         @error('matric_no')
                                             <p id="matric-no-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                                         @enderror
@@ -115,13 +115,13 @@
                                         <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Student email address') }}</label>
                                         <div class="group relative">
                                             <i data-lucide="mail" class="auth-field-icon" aria-hidden="true"></i>
-                                            <input id="email" name="email" type="email" value="{{ old('email', '@student.uthm.edu.my') }}" autocomplete="email" required maxlength="255"
+                                            <input id="email" name="email" type="email" value="{{ old('email', '@student.uthm.edu.my') }}" autocomplete="email" required maxlength="255" pattern="[A-Za-z0-9._%+\-]+@[Ss][Tt][Uu][Dd][Ee][Nn][Tt]\.[Uu][Tt][Hh][Mm]\.[Ee][Dd][Uu]\.[Mm][Yy]" title="{{ __('Use your UTHM student email ending in @student.uthm.edu.my.') }}"
                                                 placeholder="{{ __('Enter your email') }}"
                                                 aria-describedby="email-help @error('email') email-error @enderror"
                                                 @error('email') aria-invalid="true" @enderror
                                                 class="auth-field pr-3 @error('email') border-red-500 @else border-slate-300 @enderror">
                                         </div>
-                                        <p id="email-help" class="mt-1.5 text-xs text-slate-600">{{ __('Please use your official UTHM student email address.') }}</p>
+                                        <p id="email-help" class="mt-1.5 text-xs text-slate-600">{{ __('Please use your official UTHM student email address.') }} {{ __('It must end in @student.uthm.edu.my. We will send a verification link to it.') }}</p>
                                         @error('email')
                                             <p id="email-error" class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                                         @enderror
@@ -143,7 +143,7 @@
                                         @enderror
                                     </div>
 
-                                    <x-auth-password-input name="password" label="{{ __('Password') }}" minlength="8" placeholder="{{ __('Create a password') }}" hint="{{ __('Use at least 8 characters.') }}" />
+                                    <x-auth-password-input name="password" label="{{ __('Password') }}" minlength="8" placeholder="{{ __('Create a password') }}" hint="{{ __('Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.') }}" />
                                     <x-auth-password-input name="password_confirmation" label="{{ __('Password confirmation') }}" minlength="8" placeholder="{{ __('Re-enter your password') }}" />
                                 </div>
                             </fieldset>

@@ -59,7 +59,7 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('achievement')->where('file', 'certificate|[1-9][0-9]*')->name('evidence.achievements');
 });
 
-Route::middleware(['auth', 'student'])->group(function () {
+Route::middleware(['auth', 'student', 'verified'])->group(function () {
     Route::get('/student/dashboard', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     // Profile

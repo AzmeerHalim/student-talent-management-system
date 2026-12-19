@@ -154,7 +154,7 @@ test('expired links cannot reset passwords', function () {
         ->assertOk()->assertSee('Request a new reset link')->assertDontSee('name="password"', false);
     $this->post(route('password.store'), [
         'token' => $token, 'email' => $user->email,
-        'password' => 'Another-password!', 'password_confirmation' => 'Another-password!',
+        'password' => 'Another-Passw0rd!', 'password_confirmation' => 'Another-Passw0rd!',
     ])->assertSessionHasErrors('email');
     expect($user->fresh()->password)->toBe($originalHash);
 });
@@ -164,16 +164,16 @@ test('tokens are single use and belong only to their account', function () {
     $other = User::factory()->create();
     $otherHash = $other->password;
     $token = Password::createToken($user);
-    $payload = ['token' => $token, 'email' => $user->email, 'password' => 'Another-password!', 'password_confirmation' => 'Another-password!'];
+    $payload = ['token' => $token, 'email' => $user->email, 'password' => 'Another-Passw0rd!', 'password_confirmation' => 'Another-Passw0rd!'];
 
     $this->post(route('password.store'), array_replace($payload, ['email' => $other->email]))
         ->assertSessionHasErrors('email');
     expect($other->fresh()->password)->toBe($otherHash);
     $this->post(route('password.store'), $payload)->assertRedirect(route('login'));
     $this->post(route('password.store'), array_replace($payload, [
-        'password' => 'Reused-password!', 'password_confirmation' => 'Reused-password!',
+        'password' => 'Reused-Passw0rd!', 'password_confirmation' => 'Reused-Passw0rd!',
     ]))->assertSessionHasErrors('email');
-    expect(Hash::check('Another-password!', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('Another-Passw0rd!', $user->fresh()->password))->toBeTrue();
     $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
         ->assertSee('Request a new reset link');
 });
@@ -224,7 +224,7 @@ test('reset endpoints limit attempts and return helpful feedback', function ($ro
     for ($attempt = 0; $attempt < $limit; $attempt++) {
         $this->from(route('password.request'))->post(route($route), [
             'email' => 'missing@example.test', 'token' => 'invalid',
-            'password' => 'Another-password!', 'password_confirmation' => 'Another-password!',
+            'password' => 'Another-Passw0rd!', 'password_confirmation' => 'Another-Passw0rd!',
         ]);
     }
     $this->post(route($route), ['email' => 'missing@example.test'])

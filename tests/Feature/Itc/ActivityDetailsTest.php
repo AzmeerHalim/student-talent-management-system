@@ -4,6 +4,7 @@ use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\StudentProfile;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 
 test('ITC can open the activity roster and see stage counts for all registrations', function () {
     $activity = Activity::factory()->create();
@@ -149,7 +150,7 @@ test('ITC filters open registrations and sees near-term deadlines in order', fun
 });
 
 test('duplicate activities start with fresh dates and keep invitation sending opt-in', function () {
-    \Illuminate\Support\Facades\Mail::fake();
+    Mail::fake();
     $lecturer = AccompanyingLecturer::factory()->for(User::factory()->lecturer())->create();
     $source = Activity::factory()->create([
         'accompanying_id' => $lecturer->id,
@@ -178,5 +179,5 @@ test('duplicate activities start with fresh dates and keep invitation sending op
     $copy = Activity::where('activity_name', $payload['activity_name'])->sole();
     $response->assertRedirect(route('itc.activities.show', $copy));
     expect($copy->invitations()->count())->toBe(0);
-    \Illuminate\Support\Facades\Mail::assertNothingSent();
+    Mail::assertNothingSent();
 });
