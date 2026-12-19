@@ -25,7 +25,8 @@ class UserManagementController extends Controller
         $search = is_string($search) ? trim($search) : '';
         $term = "%{$search}%";
         $users = User::where('role', $selectedRole->value)
-            ->when($isStudentTab, fn ($query) => $query->with('studentProfile'))
+            ->when($isStudentTab, fn ($query) => $query->with(['studentProfile' => fn ($profiles) => $profiles
+                ->withCount(['achievements', 'participations', 'awards'])]))
             ->when($selectedRole === UserRole::Lecturer, fn ($query) => $query
                 ->whereDoesntHave('accompanyingLecturer', fn ($profiles) => $profiles->where('is_active', false)))
             ->when($search !== '', fn ($query) => $query->where(function ($accounts) use ($term, $isStudentTab) {
@@ -192,6 +193,12 @@ class UserManagementController extends Controller
             return back()->with('error', 'You cannot delete yourself.');
         }
 
+        // Deleting a student cascades to their achievements, participations,
+        // merit and awards, so students with records are archived instead.
+        if ($user->studentProfile && self::hasStudentRecords($user->studentProfile)) {
+            return back()->with('error', 'This student has activity records. Archive the student instead of deleting.');
+        }
+
         $user->delete();
 
         return redirect()->route('coordinator.users.index', ['role' => $user->role->value])
@@ -207,6 +214,25 @@ class UserManagementController extends Controller
         }
 
         return back()->with('success', 'Student archived.');
+    }
+
+    public function restoreStudent(StudentProfile $student)
+    {
+        $student->update(['student_status' => 'active']);
+
+        return back()->with('success', 'Student restored.');
+    }
+
+    /** Whether deleting this student would remove any activity history. */
+    public static function hasStudentRecords(StudentProfile $student): bool
+    {
+        if (isset($student->achievements_count, $student->participations_count, $student->awards_count)) {
+            return $student->achievements_count + $student->participations_count + $student->awards_count > 0;
+        }
+
+        return $student->achievements()->exists()
+            || $student->participations()->exists()
+            || $student->awards()->exists();
     }
 
     public function legacyStudents()

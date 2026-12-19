@@ -125,6 +125,7 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     Route::get('/students/{id}/edit', [UserManagementController::class, 'legacyStudentEdit'])->whereNumber('id')->name('students.edit');
     Route::post('/students/{id}/update', [UserManagementController::class, 'legacyStudentUpdate'])->whereNumber('id')->name('students.update');
     Route::post('/students/{student}/archive', [UserManagementController::class, 'archiveStudent'])->name('students.archive');
+    Route::post('/students/{student}/restore', [UserManagementController::class, 'restoreStudent'])->name('students.restore');
 
     // Category leaderboard
     Route::get('/category/{id}/leaderboard', [StudentController::class, 'categoryLeaderboard'])->name('category.leaderboard');

@@ -76,7 +76,21 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('coordinator.users.edit', $account) }}"
                         class="inline-flex min-h-9 items-center rounded-lg bg-violet-50 px-3 text-xs font-semibold text-violet-700 hover:bg-violet-100">{{ __('Edit') }}</a>
-                    @if($account->id !== auth()->id())
+                    @if($student)
+                        @if($student->student_status === 'archived')
+                            <span class="inline-flex min-h-7 items-center rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-600">{{ __('Archived') }}</span>
+                            <form method="POST" action="{{ route('coordinator.students.restore', $student) }}">
+                                @csrf
+                                <button class="min-h-9 rounded-lg px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">{{ __('Restore') }}</button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('coordinator.students.archive', $student) }}" onsubmit="return confirm(@js(__('Archive this student? Their achievements and merit are kept, and they no longer appear in ITC talent matching and invitations.')))">
+                                @csrf
+                                <button class="min-h-9 rounded-lg px-2 text-xs font-semibold text-amber-700 hover:bg-amber-50">{{ __('Archive') }}</button>
+                            </form>
+                        @endif
+                    @endif
+                    @if($account->id !== auth()->id() && ! ($student && \App\Http\Controllers\Coordinator\UserManagementController::hasStudentRecords($student)))
                         <form method="POST" action="{{ route('coordinator.users.destroy', $account) }}" onsubmit="return confirm(@js(__('Delete this user?')))">
                             @csrf @method('DELETE')
                             <button class="min-h-9 rounded-lg px-2 text-xs font-medium text-red-700 hover:bg-red-50">{{ __('Delete') }}</button>

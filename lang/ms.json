@@ -1089,5 +1089,11 @@
     "Your account is using a temporary password. Choose a personal password to continue to the portal.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan peribadi untuk meneruskan ke portal.",
     "Your password has been changed.": "Kata laluan anda telah ditukar.",
     "Choose a password that is different from your current one.": "Pilih kata laluan yang berbeza daripada kata laluan semasa anda.",
-    "Change your password to continue.": "Tukar kata laluan anda untuk meneruskan."
+    "Change your password to continue.": "Tukar kata laluan anda untuk meneruskan.",
+    "Your password was not changed. Check the fields below.": "Kata laluan anda tidak ditukar. Semak ruangan di bawah.",
+    "Archive": "Arkibkan",
+    "Restore": "Pulihkan",
+    "Archive this student? Their achievements and merit are kept, and they no longer appear in ITC talent matching and invitations.": "Arkibkan pelajar ini? Pencapaian dan merit mereka dikekalkan, dan mereka tidak lagi muncul dalam padanan bakat dan jemputan ITC.",
+    "Student restored.": "Rekod pelajar dipulihkan.",
+    "This student has activity records. Archive the student instead of deleting.": "Pelajar ini mempunyai rekod aktiviti. Arkibkan pelajar ini dan bukannya memadamnya."
 }
