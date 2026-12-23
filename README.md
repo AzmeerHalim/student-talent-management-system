@@ -40,7 +40,7 @@ Install the latest PHP 8.4 patch with Composer, Node.js 20.19+ or 22.12+ with np
    php artisan serve
    ```
 
-4. Open `http://127.0.0.1:8000`. Select the account role shown in the table. All four demo roles use the password `password`.
+4. Open `http://127.0.0.1:8000`. Sign in with an account from the table. The seeder sets a shared local-only password for them in `database/seeders/DemoSeeder.php`. Never use it on a public site.
 
    | Role | Email | What to show |
    | --- | --- | --- |
@@ -54,7 +54,7 @@ The seeder requires a clean migrated database in a local or test environment. To
 
 ## Live evaluation site
 
-The evaluation copy runs at [talentsys.my](https://talentsys.my). Besides the demo accounts above, it has one staff account per role with a real, monitored email inbox, so the panel can see the email flows arrive:
+The evaluation copy runs at [talentsys.my](https://talentsys.my). The local demo password does not work there. The site has one staff account per role with a real, monitored email inbox, so the panel can see the email flows arrive:
 
 | Role | What it demonstrates |
 | --- | --- |

@@ -35,7 +35,7 @@ cd "C:\Users\halim\OneDrive\Documents\Degree Azmeer\Sem 6\FYP2\student-talent-sy
 
 ## Smoke test: all four roles
 
-Passwords and accounts are in README.md.
+Demo accounts are in README.md. Live sign-in details are kept privately and are not in this repository.
 
 - [ ] Student: sign in, open the dashboard, open an activity, view My Participations and the leaderboard.
 - [ ] Lecturer: sign in, open the verification queue and My Activities.
