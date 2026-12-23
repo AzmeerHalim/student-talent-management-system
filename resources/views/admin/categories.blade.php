@@ -32,7 +32,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <p id="lampiran-h-hint" class="mt-1 text-xs text-slate-500">{{ __('Programme reports use the selected official core area.') }}</p>
+                    <p id="lampiran-h-hint" class="mt-1 text-xs text-slate-500">{{ __('Links this custom category to one of the 16 official Lampiran H core areas.') }}</p>
                     @error('lampiran_h_category_id')
                         <p id="lampiran-h-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                     @enderror

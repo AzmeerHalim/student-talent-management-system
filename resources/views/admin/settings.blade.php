@@ -40,6 +40,18 @@
                 @enderror
             </div>
 
+            <div>
+                <label for="settings-email-password" class="block text-sm font-medium text-slate-700 mb-1.5">{{ __('Current Password') }}</label>
+                <input id="settings-email-password" type="password" name="current_password" autocomplete="current-password"
+                    aria-describedby="settings-email-password-hint @error('current_password') settings-email-password-error @enderror"
+                    @error('current_password') aria-invalid="true" @enderror
+                    class="{{ $inputClass }} {{ $errors->has('current_password') ? 'border-red-400' : 'border-slate-300' }}">
+                <p id="settings-email-password-hint" class="mt-1.5 text-xs text-slate-500">{{ __('Required only when you change your email.') }}</p>
+                @error('current_password')
+                    <p id="settings-email-password-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="pt-2">
                 <button type="submit"
                     class="px-5 py-2.5 gradient-primary text-white text-sm font-medium rounded-lg hover:scale-[1.02] transition shadow-md">{{ __('Save Changes') }}</button>

@@ -642,7 +642,6 @@
     "Programme Report": "Laporan Program",
     "Programme report finalised.": "Laporan program dimuktamadkan.",
     "Programme Reports": "Laporan Program",
-    "Programme reports use the selected official core area.": "Laporan program menggunakan bidang teras rasmi yang dipilih.",
     "Programme start date": "Tarikh mula program",
     "Programme summary": "Ringkasan program",
     "Programme unavailable": "Program tidak tersedia",
@@ -1095,5 +1094,8 @@
     "Restore": "Pulihkan",
     "Archive this student? Their achievements and merit are kept, and they no longer appear in ITC talent matching and invitations.": "Arkibkan pelajar ini? Pencapaian dan merit mereka dikekalkan, dan mereka tidak lagi muncul dalam padanan bakat dan jemputan ITC.",
     "Student restored.": "Rekod pelajar dipulihkan.",
-    "This student has activity records. Archive the student instead of deleting.": "Pelajar ini mempunyai rekod aktiviti. Arkibkan pelajar ini dan bukannya memadamnya."
+    "This student has activity records. Archive the student instead of deleting.": "Pelajar ini mempunyai rekod aktiviti. Arkibkan pelajar ini dan bukannya memadamnya.",
+    "Links this custom category to one of the 16 official Lampiran H core areas.": "Memautkan kategori tersuai ini kepada salah satu daripada 16 bidang teras rasmi Lampiran H.",
+    "Enter your current password to change your email.": "Masukkan kata laluan semasa anda untuk menukar e-mel.",
+    "Required only when you change your email.": "Diperlukan hanya apabila anda menukar e-mel."
 }

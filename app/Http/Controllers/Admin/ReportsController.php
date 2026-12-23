@@ -25,7 +25,12 @@ class ReportsController extends Controller
             ->groupBy('student_profiles.programme')
             ->get()
             ->groupBy(fn ($row) => StudentProfile::PROGRAMMES[$row->programme] ?? $row->programme ?? 'Unspecified')
-            ->map(fn ($rows, $programme) => ['programme' => $programme, 'score' => $rows->sum('points')])
+            ->map(fn ($rows, $programme) => [
+                'programme' => $programme,
+                // Short axis label: the course code for official programmes, otherwise the stored name.
+                'label' => array_search($programme, StudentProfile::PROGRAMMES, true) ?: $programme,
+                'score' => $rows->sum('points'),
+            ])
             ->sortKeys()
             ->values();
 

@@ -115,3 +115,50 @@ test('staff accounts keep the delete action', function () {
     $this->actingAs($coordinator)->get(route('coordinator.users.index', ['role' => UserRole::ItcAdmin->value]))
         ->assertSee('action="'.route('coordinator.users.destroy', $itc).'"', false);
 });
+
+test('changing the coordinator email requires the current password', function () {
+    $coordinator = User::factory()->coordinator()->create(['email' => 'old-coordinator@example.test']);
+    $this->actingAs($coordinator)->from(route('coordinator.settings'));
+
+    $this->put(route('coordinator.settings.update'), [
+        'name' => $coordinator->name,
+        'email' => 'new-coordinator@example.test',
+    ])->assertSessionHasErrors(['current_password' => 'Enter your current password to change your email.']);
+
+    $this->put(route('coordinator.settings.update'), [
+        'name' => $coordinator->name,
+        'email' => 'new-coordinator@example.test',
+        'current_password' => 'wrong-password',
+    ])->assertSessionHasErrors('current_password');
+
+    expect($coordinator->fresh()->email)->toBe('old-coordinator@example.test');
+    $this->get(route('coordinator.settings'))->assertSee('Required only when you change your email.');
+
+    $this->put(route('coordinator.settings.update'), [
+        'name' => $coordinator->name,
+        'email' => 'new-coordinator@example.test',
+        'current_password' => 'password',
+    ])->assertSessionHasNoErrors();
+
+    expect($coordinator->fresh()->email)->toBe('new-coordinator@example.test');
+});
+
+test('changing only the coordinator name does not need the password', function () {
+    $coordinator = User::factory()->coordinator()->create(['email' => 'coordinator@example.test']);
+
+    $this->actingAs($coordinator)->put(route('coordinator.settings.update'), [
+        'name' => 'Updated Name',
+        'email' => 'COORDINATOR@example.test',
+    ])->assertSessionHasNoErrors();
+
+    expect($coordinator->fresh()->name)->toBe('Updated Name');
+});
+
+test('the categories page describes the core area link', function () {
+    $coordinator = User::factory()->coordinator()->create();
+
+    $this->actingAs($coordinator)->get(route('coordinator.categories'))
+        ->assertOk()
+        ->assertSee('Links this custom category to one of the 16 official Lampiran H core areas.')
+        ->assertDontSee('Programme reports use the selected official core area.');
+});

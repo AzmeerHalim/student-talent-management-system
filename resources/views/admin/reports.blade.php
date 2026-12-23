@@ -122,10 +122,11 @@
     const programmeCtx = document.getElementById('reportsProgrammeChart')?.getContext('2d');
     if (programmeCtx) {
         programmeCtx.canvas.parentElement.classList.remove('hidden');
+        const programmeNames = @js($programmeStats->pluck('programme')->all());
         new Chart(programmeCtx, {
             type: 'bar',
             data: {
-                labels: @json($programmeStats->pluck('programme')),
+                labels: @json($programmeStats->pluck('label')),
                 datasets: [{
                     label: @js(__('Points')),
                     data: @json($programmeStats->pluck('score')),
@@ -135,8 +136,17 @@
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { ...axis, beginAtZero: true }, x: { ...axis } }
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        displayColors: false,
+                        callbacks: { title: ([item]) => programmeNames[item.dataIndex].split(/ (?=\()/) },
+                    },
+                },
+                scales: {
+                    y: { ...axis, beginAtZero: true },
+                    x: { ...axis, ticks: { ...axis.ticks, maxRotation: 0, autoSkip: false } },
+                },
             }
         });
         document.getElementById('reportsProgrammeData').classList.add('sr-only');
