@@ -47,7 +47,9 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-availabl
       '</Directory>' \
       'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' \
       > /etc/apache2/conf-available/talentsys.conf \
-    && a2enconf talentsys
+    && a2enconf talentsys \
+    && rm -f /etc/apache2/mods-enabled/alias.conf
+# Debian's alias.conf maps /icons/ to Apache's own folder and hides public/icons (logo and PWA icons)
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
