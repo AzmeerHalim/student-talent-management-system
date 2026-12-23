@@ -1,0 +1,87 @@
+name: Build and Sign TalentSys Release
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/release.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build without publishing
+        run: docker build -t talentsys-check .
+      - name: Check application health with temporary storage
+        run: |
+          docker run -d --name check -p 127.0.0.1:8080:80 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e APP_ENV=production -e APP_DEBUG=false -e APP_URL=https://localhost \
+            -e SESSION_DRIVER=array -e CACHE_STORE=array talentsys-check
+          # Docker can accept a connection before Apache is listening.
+          for attempt in {1..20}; do
+            status=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/up || true)
+            if [ "$status" = 200 ]; then break; fi
+            sleep 2
+          done
+          echo "Health HTTP $status"
+          test "$status" = 200
+          login=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/login)
+          echo "Login HTTP $login"
+          test "$login" = 200
+      - name: Show container diagnostics
+        if: failure()
+        run: |
+          docker logs --tail 30 check
+          docker exec check sh -c 'grep -m 2 "production.ERROR" storage/logs/laravel.log | cut -c 1-250' || true
+
+  build-and-sign:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push linux/amd64 image
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/azmeerhalim/talentsys:${{ github.sha }}
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign immutable image digest (OIDC keyless)
+        env:
+          DIGEST_REF: ghcr.io/azmeerhalim/talentsys@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$DIGEST_REF"
+          echo "READY TO DEPLOY VIA SSH:"
+          echo "  sudo -n /usr/local/sbin/appctl-talentsys deploy ${DIGEST_REF}"
+          echo "Signed image: $DIGEST_REF" >> "$GITHUB_STEP_SUMMARY"

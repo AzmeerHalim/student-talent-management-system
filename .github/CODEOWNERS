@@ -1,0 +1,3 @@
+# Requires @ezamiruls-spec collaborator access (Write/Maintain) and branch protection ("Require review from Code Owners") on main.
+/Dockerfile @AzmeerHalim @ezamiruls-spec
+/.github/workflows/release.yml @AzmeerHalim @ezamiruls-spec
