@@ -40,6 +40,9 @@ jobs:
           login=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/login)
           echo "Login HTTP $login"
           test "$login" = 200
+          icon=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/icons/icon-192.png)
+          echo "Logo HTTP $icon"
+          test "$icon" = 200
       - name: Show container diagnostics
         if: failure()
         run: |
