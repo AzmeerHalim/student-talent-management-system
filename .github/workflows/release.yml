@@ -29,8 +29,22 @@ jobs:
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
             -e APP_ENV=production -e APP_DEBUG=false -e APP_URL=https://localhost \
             -e SESSION_DRIVER=array -e CACHE_STORE=array talentsys-check
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/up -o /dev/null
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/login)" = 200
+          # Docker can accept a connection before Apache is listening.
+          for attempt in {1..20}; do
+            status=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/up || true)
+            if [ "$status" = 200 ]; then break; fi
+            sleep 2
+          done
+          echo "Health HTTP $status"
+          test "$status" = 200
+          login=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: localhost' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/login)
+          echo "Login HTTP $login"
+          test "$login" = 200
+      - name: Show container diagnostics
+        if: failure()
+        run: |
+          docker logs --tail 30 check
+          docker exec check sh -c 'grep -m 2 "production.ERROR" storage/logs/laravel.log | cut -c 1-250' || true
 
   build-and-sign:
     if: github.ref == 'refs/heads/main'
