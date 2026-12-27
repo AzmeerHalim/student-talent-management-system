@@ -9,6 +9,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->itcAdmin = User::updateOrCreate(
@@ -129,6 +130,43 @@ test('creating activity with auto_invite dispatches email to matched students', 
         return $mail->hasTo('invited_student@example.com') &&
             $mail->activity->activity_name === 'Cyber Security CTF 2026';
     });
+});
+
+test('submitting the same create form again keeps one activity and one invitation', function () {
+    Mail::fake();
+    $lecturer = AccompanyingLecturer::factory()->for(User::factory()->lecturer())->create();
+    $payload = fn (string $key, array $changes = []) => $changes + [
+        'submission_key' => $key,
+        'activity_name' => 'Gardening Project',
+        'activity_type' => 'Workshop',
+        'activity_date' => now()->addDays(20)->toDateString(),
+        'registration_deadline' => now()->addDays(10)->toDateString(),
+        'organizer' => 'ITC FSKTM',
+        'activity_level' => 'university',
+        'accompanying_id' => $lecturer->id,
+        'required_talents' => 'Cyber Security',
+        'auto_invite' => '1',
+        'is_open' => '1',
+    ] + programmePublicationFields(now()->addDays(20)->toDateString());
+    $key = (string) Str::uuid();
+    $store = route('itc.activities.store');
+
+    $this->actingAs($this->itcAdmin)
+        ->get(route('itc.activities.create'))->assertOk()->assertSee('name="submission_key"', false);
+
+    // A rejected form keeps its key usable for the corrected submit.
+    $this->post($store, $payload($key, ['activity_name' => '']))->assertSessionHasErrors('activity_name');
+    $this->post($store, $payload($key))->assertSessionHasNoErrors();
+    $activity = Activity::where('activity_name', 'Gardening Project')->sole();
+
+    $this->post($store, $payload($key))
+        ->assertRedirect(route('itc.activities.show', $activity))
+        ->assertSessionHas('success', fn ($message) => str_contains($message, 'already created'));
+    expect(Activity::where('activity_name', 'Gardening Project')->count())->toBe(1);
+    Mail::assertSentCount(1);
+
+    $this->post($store, $payload((string) Str::uuid()))->assertSessionHasNoErrors();
+    expect(Activity::where('activity_name', 'Gardening Project')->count())->toBe(2);
 });
 
 test('staff notifySelected sends GeneralNotificationMail to selected students', function () {
