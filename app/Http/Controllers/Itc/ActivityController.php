@@ -11,6 +11,7 @@ use App\Models\StudentProfile;
 use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -197,7 +198,13 @@ class ActivityController extends Controller
         $data['is_open'] = $request->boolean('is_open', true);
         $data['required_talents'] = $this->parseTalents($data['required_talents'] ?? null);
 
-        $activity = $this->saveActivity(new Activity, $data);
+        $submissionKey = $request->validate(['submission_key' => ['nullable', 'uuid']])['submission_key'] ?? null;
+        [$activity, $alreadyCreated] = $this->createActivityOnce($data, $submissionKey);
+
+        if ($alreadyCreated) {
+            return redirect()->route('itc.activities.show', $activity)
+                ->with('success', __('This activity was already created, so no second copy was made. To make another one, use Duplicate Activity.'));
+        }
 
         if ($request->boolean('auto_invite') && ! empty($activity->required_talents)) {
             $result = $this->sendInvitationsForActivity($activity);
@@ -320,6 +327,33 @@ class ActivityController extends Controller
 
         return redirect()->route('itc.activities.index')
             ->with('success', 'Activity deleted.');
+    }
+
+    /**
+     * Each opened create form carries its own key, so pressing Create again while
+     * the first request is still sending invitations returns the same activity.
+     *
+     * @return array{Activity, bool} The activity and whether an earlier submit created it.
+     */
+    private function createActivityOnce(array $data, ?string $submissionKey): array
+    {
+        if ($submissionKey === null) {
+            return [$this->saveActivity(new Activity, $data), false];
+        }
+
+        $cacheKey = 'activity-submission:'.auth()->id().':'.$submissionKey;
+
+        return Cache::lock("{$cacheKey}:lock", 60)->block(30, function () use ($cacheKey, $data) {
+            $existing = Activity::find(Cache::get($cacheKey));
+            if ($existing !== null) {
+                return [$existing, true];
+            }
+
+            $activity = $this->saveActivity(new Activity, $data);
+            Cache::put($cacheKey, $activity->id, now()->addDay());
+
+            return [$activity, false];
+        });
     }
 
     private function saveActivity(Activity $activity, array $data): Activity

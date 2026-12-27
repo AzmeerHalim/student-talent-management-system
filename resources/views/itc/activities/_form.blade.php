@@ -22,8 +22,12 @@
         <p role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ __('Review the highlighted fields before saving.') }}</p>
     @endif
 
-    <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="space-y-4">
+    <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="space-y-4"
+        x-data="{ submitting: false }" @submit="submitting = true" @pageshow.window="submitting = false" :aria-busy="submitting">
         @csrf
+        @if (! $isEdit)
+            <input type="hidden" name="submission_key" value="{{ old('submission_key', (string) Str::uuid()) }}">
+        @endif
         @if ($method !== 'POST') @method($method) @endif
 
         <fieldset class="min-w-0 rounded-xl border border-slate-200 bg-white px-4 pb-4 shadow-sm sm:px-5 sm:pb-5">
@@ -193,7 +197,9 @@
 
         <div class="flex flex-wrap justify-end gap-2">
             <a href="{{ $isEdit ? route('itc.activities.show', $activity) : route('itc.activities.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Cancel') }}</a>
-            <button type="submit" class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white">{{ $isEdit ? __('Save Changes') : __('Create Activity') }}</button>
+            <button type="submit" :disabled="submitting" class="gradient-primary min-h-11 rounded-lg px-4 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">
+                <span x-text="submitting ? @js($isEdit ? __('Saving changes…') : __('Creating activity…')) : @js($isEdit ? __('Save Changes') : __('Create Activity'))">{{ $isEdit ? __('Save Changes') : __('Create Activity') }}</span>
+            </button>
         </div>
     </form>
 </div>
