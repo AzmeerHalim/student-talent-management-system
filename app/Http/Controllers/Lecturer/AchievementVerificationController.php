@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Achievement;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AchievementVerificationController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     public function index()
     {
         $profileId = $this->activeProfileId();
@@ -74,6 +77,7 @@ class AchievementVerificationController extends Controller
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerVerified(collect([$achievement]), $request->user());
         });
 
         return redirect()->route('lecturer.achievement-verifications.index')
@@ -98,6 +102,7 @@ class AchievementVerificationController extends Controller
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerRejected($achievement, $data['rejection_reason']);
         });
 
         return redirect()->route('lecturer.achievement-verifications.index')
@@ -117,15 +122,23 @@ class AchievementVerificationController extends Controller
             'verification_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $count = Achievement::whereIn('id', $data['ids'])
-            ->where('accompanying_id', $profileId)
-            ->awaitingLecturerReview()
-            ->update([
+        $count = DB::transaction(function () use ($data, $profileId, $request) {
+            $submissions = Achievement::with('student.user')
+                ->whereIn('id', $data['ids'])
+                ->where('accompanying_id', $profileId)
+                ->awaitingLecturerReview()
+                ->orderBy('id')->lockForUpdate()->get();
+
+            Achievement::whereKey($submissions->modelKeys())->update([
                 'lecturer_status' => 'verified',
                 'lecturer_notes' => $data['verification_notes'] ?? 'Batch verified by lecturer',
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerVerified($submissions, $request->user());
+
+            return $submissions->count();
+        });
 
         return redirect()->route('lecturer.achievement-verifications.index')
             ->with('success', __(':count achievement(s) verified and forwarded to coordinator.', ['count' => $count]));
@@ -144,10 +157,14 @@ class AchievementVerificationController extends Controller
             'rejection_reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $count = Achievement::whereIn('id', $data['ids'])
-            ->where('accompanying_id', $profileId)
-            ->awaitingLecturerReview()
-            ->update([
+        $count = DB::transaction(function () use ($data, $profileId) {
+            $submissions = Achievement::with('student.user')
+                ->whereIn('id', $data['ids'])
+                ->where('accompanying_id', $profileId)
+                ->awaitingLecturerReview()
+                ->orderBy('id')->lockForUpdate()->get();
+
+            Achievement::whereKey($submissions->modelKeys())->update([
                 'lecturer_status' => 'rejected',
                 'lecturer_notes' => $data['rejection_reason'],
                 'status' => 'rejected',
@@ -157,6 +174,10 @@ class AchievementVerificationController extends Controller
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ]);
+            $submissions->each(fn ($submission) => $this->notifications->lecturerRejected($submission, $data['rejection_reason']));
+
+            return $submissions->count();
+        });
 
         return redirect()->route('lecturer.achievement-verifications.index')
             ->with('success', __(':count achievement(s) rejected.', ['count' => $count]));

@@ -39,6 +39,19 @@ enum UserRole: string
         };
     }
 
+    /**
+     * Route name prefix of the role's in-app notifications, or null for roles that receive none.
+     */
+    public function notificationRoutePrefix(): ?string
+    {
+        return match ($this) {
+            self::Student => 'student.notifications',
+            self::Coordinator => 'coordinator.notifications',
+            self::Lecturer => 'lecturer.notifications',
+            self::ItcAdmin => null,
+        };
+    }
+
     public function homeRoute(): string
     {
         return $this === self::Student ? 'dashboard' : $this->dashboardRoute();

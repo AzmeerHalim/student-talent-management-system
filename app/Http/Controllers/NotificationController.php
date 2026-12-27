@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\Student;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Notification;
 
 class NotificationController extends Controller
@@ -13,7 +12,10 @@ class NotificationController extends Controller
             ->latest('notification_date')
             ->paginate(20);
 
-        return view('student.notifications.index', compact('notifications'));
+        return view('notifications.index', [
+            'notifications' => $notifications,
+            'routePrefix' => auth()->user()->role->notificationRoutePrefix(),
+        ]);
     }
 
     public function markAsRead(Notification $notification)

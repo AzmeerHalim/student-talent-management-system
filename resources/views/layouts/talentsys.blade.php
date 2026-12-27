@@ -31,6 +31,8 @@
     $isStudent = $currentRole === \App\Enums\UserRole::Student;
     $profilePhotoUrl = $isStudent ? $currentUser->studentProfile?->profilePhotoUrl() : null;
     $unreadNotifications = $currentUser?->unreadNotificationsCount() ?? 0;
+    $notificationRoutePrefix = $currentRole?->notificationRoutePrefix();
+    $notificationsUrl = $notificationRoutePrefix ? route($notificationRoutePrefix.'.index') : null;
     $studentDashboardActive = request()->routeIs('student.dashboard', 'student.activities.*', 'student.participations.create', 'student.participations.store');
     $studentParticipationsActive = request()->routeIs('student.participations.*') && ! $studentDashboardActive;
 
@@ -251,7 +253,7 @@
             <div class="flex items-center gap-2 sm:gap-4">
                 <!-- ROLE SPECIFIC QUICK ACTIONS / NOTIFICATIONS -->
                 @if($currentRole === \App\Enums\UserRole::Coordinator)
-                <div class="hidden items-center gap-1 min-[370px]:flex">
+                <div class="hidden items-center gap-1 min-[430px]:flex">
                     <a href="{{ route('coordinator.approvals') }}"
                        title="{{ __('Achievement approvals') }}"
                        class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition">
@@ -273,19 +275,8 @@
                         @endif
                     </a>
                 </div>
-                @elseif($currentRole === \App\Enums\UserRole::Student && Route::has('student.notifications.index'))
-                <a href="{{ route('student.notifications.index') }}"
-                   class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition tap-highlight-transparent"
-                   title="{{ __('Notifications') }}">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    @if($unreadNotifications > 0)
-                    <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm animate-pulse">
-                        {{ $unreadNotifications }}
-                    </span>
-                    @endif
-                </a>
                 @elseif($currentRole === \App\Enums\UserRole::Lecturer)
-                <div class="hidden items-center gap-1 min-[370px]:flex">
+                <div class="hidden items-center gap-1 min-[430px]:flex">
                     <a href="{{ route('lecturer.verifications.index') }}"
                        title="{{ __('Pending participations') }}"
                        class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition">
@@ -307,6 +298,9 @@
                         @endif
                     </a>
                 </div>
+                @endif
+                @if($notificationsUrl)
+                <x-notification-bell :href="$notificationsUrl" :count="$unreadNotifications" />
                 @endif
 
                 <x-theme-toggle />
@@ -529,15 +523,17 @@
             <!-- Sheet Menu Options List -->
             <div class="p-4 space-y-1 overflow-y-auto max-h-[60vh]">
                 @if($currentRole === \App\Enums\UserRole::Coordinator)
+                    <x-mobile-sheet-link :href="$notificationsUrl" :active="request()->routeIs($notificationRoutePrefix.'.*')" icon="bell" label="{{ __('Notifications') }}" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
                     <x-coordinator-navigation :mobile="true" :achievement-pending="$coordinatorAchPending" :participation-pending="$coordinatorPartPending" />
                 @elseif($currentRole === \App\Enums\UserRole::Student)
                     <x-mobile-sheet-link href="{{ route('profile') }}" icon="user" label="{{ __('My Profile') }}" />
                     <x-mobile-sheet-link href="{{ route('history') }}" icon="history" label="{{ __('Activity History') }}" />
-                    <x-mobile-sheet-link href="{{ route('student.notifications.index') }}" icon="bell" label="{{ __('Notifications') }}" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
+                    <x-mobile-sheet-link :href="$notificationsUrl" :active="request()->routeIs($notificationRoutePrefix.'.*')" icon="bell" label="{{ __('Notifications') }}" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
                 @elseif($currentRole === \App\Enums\UserRole::Lecturer)
                     @if($lecturerProfile?->is_active)
                         <x-mobile-sheet-link href="{{ route('lecturer.activities.index') }}" :active="request()->routeIs('lecturer.activities.*')" icon="calendar" label="{{ __('My Activities') }}" />
                     @endif
+                    <x-mobile-sheet-link :href="$notificationsUrl" :active="request()->routeIs($notificationRoutePrefix.'.*')" icon="bell" label="{{ __('Notifications') }}" :badge="$unreadNotifications" badgeColor="bg-red-500 text-white" />
                     <x-mobile-sheet-link href="{{ route('leaderboard') }}" icon="medal" label="{{ __('Global Leaderboard') }}" />
                     <x-mobile-sheet-link href="{{ route('account.password.edit') }}" :active="request()->routeIs('account.password.*')" icon="key-round" label="{{ __('Change Password') }}" />
                 @endif

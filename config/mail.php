@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Undeliverable Address Endings
+    |--------------------------------------------------------------------------
+    |
+    | Imported lecturer and demo accounts use addresses on domains that do not
+    | exist. TalentSys notifications skip them and stay in-app only.
+    |
+    */
+
+    'undeliverable_suffixes' => ['.fsktm', '.talentsys', '.test', '.invalid', '.example', '.localhost'],
+
 ];
