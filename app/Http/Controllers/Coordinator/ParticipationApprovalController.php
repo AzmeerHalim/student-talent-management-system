@@ -84,7 +84,7 @@ class ParticipationApprovalController extends Controller
     private function reviewParticipation(Participation $participation, string $decision, ?string $notes): void
     {
         DB::transaction(function () use ($participation, $decision, $notes) {
-            $participation = Participation::with(['activity', 'student', 'lecturerReviewer'])
+            $participation = Participation::with(['activity', 'student.user', 'lecturerReviewer'])
                 ->awaitingCoordinatorReview()->lockForUpdate()->find($participation->id);
             abort_unless($participation, 403, 'This participation is not awaiting coordinator approval.');
 
@@ -103,9 +103,9 @@ class ParticipationApprovalController extends Controller
 
             if ($approved) {
                 $this->createAchievementFromParticipation($participation);
-                $this->notifications->participationVerified($participation->student->user_id, $participation->activity->activity_name);
+                $this->notifications->coordinatorApproved($participation);
             } else {
-                $this->notifications->participationRejected($participation->student->user_id, $participation->activity->activity_name, $notes);
+                $this->notifications->coordinatorRejected($participation, $notes);
             }
         });
     }

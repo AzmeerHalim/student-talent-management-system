@@ -18,13 +18,13 @@ use App\Http\Controllers\Lecturer\ActivityRosterController;
 use App\Http\Controllers\Lecturer\VerificationController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Management\SearchController as ManagementSearchController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Reports\ApprovedPaperworkController;
 use App\Http\Controllers\Reports\ProgrammeExportController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Student\ActivityController as StudentActivityController;
 use App\Http\Controllers\Student\AnnouncementController as StudentAnnouncementController;
 use App\Http\Controllers\Student\AwardController as StudentAwardController;
-use App\Http\Controllers\Student\NotificationController as StudentNotificationController;
 use App\Http\Controllers\Student\ParticipationController;
 use App\Http\Controllers\Student\ProfilePhotoController;
 use App\Http\Controllers\StudentController;
@@ -89,9 +89,9 @@ Route::middleware(['auth', 'student', 'verified'])->group(function () {
         Route::get('announcements', [StudentAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('announcements/{announcement}', [StudentAnnouncementController::class, 'show'])->name('announcements.show');
 
-        Route::get('notifications', [StudentNotificationController::class, 'index'])->name('notifications.index');
-        Route::post('notifications/{notification}/read', [StudentNotificationController::class, 'markAsRead'])->name('notifications.read');
-        Route::post('notifications/read-all', [StudentNotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
     });
 });
 
@@ -161,6 +161,11 @@ Route::middleware(['auth', 'coordinator'])->prefix('coordinator')->name('coordin
     // Settings
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 });
 
 /*
@@ -190,6 +195,10 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     Route::post('/achievement-verifications/{achievement}/verify', [AchievementVerificationController::class, 'verify'])->name('achievement-verifications.verify');
     Route::post('/achievement-verifications/{achievement}/reject', [AchievementVerificationController::class, 'reject'])->name('achievement-verifications.reject');
 
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 });
 
 /*

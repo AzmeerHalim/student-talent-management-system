@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Lecturer;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Participation;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class VerificationController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     public function dashboard()
     {
         return view('lecturer.dashboard');
@@ -91,6 +94,7 @@ class VerificationController extends Controller
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerVerified(collect([$participation]), $request->user());
         });
 
         return redirect()->route('lecturer.verifications.index')
@@ -113,6 +117,7 @@ class VerificationController extends Controller
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerRejected($participation, $data['rejection_reason']);
         });
 
         return redirect()->route('lecturer.verifications.index')
@@ -132,15 +137,23 @@ class VerificationController extends Controller
             'verification_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $count = Participation::whereIn('id', $data['ids'])
-            ->where('accompanying_id', $profileId)
-            ->awaitingLecturerReview()
-            ->update([
+        $count = DB::transaction(function () use ($data, $profileId, $request) {
+            $submissions = Participation::with(['student.user', 'activity'])
+                ->whereIn('id', $data['ids'])
+                ->where('accompanying_id', $profileId)
+                ->awaitingLecturerReview()
+                ->orderBy('id')->lockForUpdate()->get();
+
+            Participation::whereKey($submissions->modelKeys())->update([
                 'lecturer_status' => 'verified',
                 'lecturer_notes' => $data['verification_notes'] ?? 'Batch verified by lecturer',
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $this->notifications->lecturerVerified($submissions, $request->user());
+
+            return $submissions->count();
+        });
 
         return redirect()->route('lecturer.verifications.index')
             ->with('success', __(':count participation(s) verified and forwarded to coordinator.', ['count' => $count]));
@@ -159,10 +172,14 @@ class VerificationController extends Controller
             'rejection_reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $count = Participation::whereIn('id', $data['ids'])
-            ->where('accompanying_id', $profileId)
-            ->awaitingLecturerReview()
-            ->update([
+        $count = DB::transaction(function () use ($data, $profileId) {
+            $submissions = Participation::with(['student.user', 'activity'])
+                ->whereIn('id', $data['ids'])
+                ->where('accompanying_id', $profileId)
+                ->awaitingLecturerReview()
+                ->orderBy('id')->lockForUpdate()->get();
+
+            Participation::whereKey($submissions->modelKeys())->update([
                 'lecturer_status' => 'rejected',
                 'lecturer_notes' => $data['rejection_reason'],
                 'participation_status' => 'rejected',
@@ -170,6 +187,10 @@ class VerificationController extends Controller
                 'lecturer_reviewed_by' => auth()->id(),
                 'lecturer_reviewed_at' => now(),
             ]);
+            $submissions->each(fn ($submission) => $this->notifications->lecturerRejected($submission, $data['rejection_reason']));
+
+            return $submissions->count();
+        });
 
         return redirect()->route('lecturer.verifications.index')
             ->with('success', __(':count participation(s) rejected.', ['count' => $count]));

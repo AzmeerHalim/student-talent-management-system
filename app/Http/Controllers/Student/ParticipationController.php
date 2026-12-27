@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccompanyingLecturer;
 use App\Models\Activity;
 use App\Models\Participation;
+use App\Services\NotificationService;
 use App\Services\StudentProof;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class ParticipationController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     public function index()
     {
         $student = auth()->user()->studentProfile;
@@ -138,6 +141,7 @@ class ParticipationController extends Controller
                 ...StudentProof::rules($participation->certificate_path, $participation->eventPhotos() !== []),
             ], StudentProof::messages());
 
+            $firstProof = ! $participation->hasEvidence();
             $participation->outcome = $data['outcome'] ?? $participation->outcome ?? AchievementOutcome::Participation;
 
             $proof->replace($participation, $data);
@@ -168,6 +172,11 @@ class ParticipationController extends Controller
             }
 
             $participation->save();
+
+            // Replacing proof that is already in the lecturer's queue sends no second notice.
+            if ($firstProof || $restarted) {
+                $this->notifications->proofSubmitted($participation);
+            }
 
             return $restarted;
         });

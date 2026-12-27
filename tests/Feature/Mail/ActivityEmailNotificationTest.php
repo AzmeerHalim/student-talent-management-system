@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     $this->itcAdmin = User::updateOrCreate(
-        ['email' => 'itcadmin_test@strms.test'],
+        ['email' => 'itcadmin_test@example.com'],
         [
             'name' => 'ITC Test Admin',
             'username' => 'itctestadmin',
@@ -23,7 +23,7 @@ beforeEach(function () {
     );
 
     $this->matchingStudentUser = User::updateOrCreate(
-        ['email' => 'invited_student@strms.test'],
+        ['email' => 'invited_student@example.com'],
         [
             'name' => 'Invited Student',
             'username' => 'invited_student',
@@ -49,7 +49,7 @@ beforeEach(function () {
     );
 
     $this->nonMatchingStudentUser = User::updateOrCreate(
-        ['email' => 'other_student@strms.test'],
+        ['email' => 'other_student@example.com'],
         [
             'name' => 'Other Student',
             'username' => 'other_student',
@@ -96,12 +96,12 @@ test('itc admin inviting matched students dispatches ActivityInvitationMail', fu
     $response->assertRedirect(route('itc.activities.show', $activity).'#invitations');
 
     Mail::assertSent(ActivityInvitationMail::class, function ($mail) {
-        return $mail->hasTo('invited_student@strms.test') &&
+        return $mail->hasTo('invited_student@example.com') &&
             $mail->activity->activity_name === 'National Hackathon 2026';
     });
 
     Mail::assertNotSent(ActivityInvitationMail::class, function ($mail) {
-        return $mail->hasTo('other_student@strms.test');
+        return $mail->hasTo('other_student@example.com');
     });
 });
 
@@ -126,7 +126,7 @@ test('creating activity with auto_invite dispatches email to matched students', 
     $response->assertRedirect(route('itc.activities.show', Activity::where('activity_name', 'Cyber Security CTF 2026')->sole()));
 
     Mail::assertSent(ActivityInvitationMail::class, function ($mail) {
-        return $mail->hasTo('invited_student@strms.test') &&
+        return $mail->hasTo('invited_student@example.com') &&
             $mail->activity->activity_name === 'Cyber Security CTF 2026';
     });
 });
@@ -143,7 +143,7 @@ test('staff notifySelected sends GeneralNotificationMail to selected students', 
     $response->assertSessionHas('success');
 
     Mail::assertSent(GeneralNotificationMail::class, function ($mail) {
-        return $mail->hasTo('invited_student@strms.test') &&
+        return $mail->hasTo('invited_student@example.com') &&
             str_contains($mail->messageText, 'Please attend the briefing session tomorrow.');
     });
 });

@@ -165,7 +165,7 @@ erDiagram
 4. Event Trigger (AchievementObserver):
    ↳ Fires MeritService::recomputeAll()
    ↳ Updates merits and leaderboard rankings
-5. Student receives a decision notification. A rejected record can be corrected and resubmitted using the current lecturer selection.
+5. Student is notified of each lecturer and Coordinator decision by email and in-app. A rejected record can be corrected and resubmitted using the current lecturer selection.
 ```
 
 ### Workflow B: Activity Participation & Auto-Achievement
@@ -183,7 +183,7 @@ erDiagram
 6. Stage 2 — Coordinator approves participation
    ↳ Achievement record is automatically created with the approved result and score
    ↳ MeritService recomputes rankings globally
-   ↳ Notification sent to Student
+   ↳ Student is notified of each lecturer and Coordinator decision by email and in-app
    ↳ ITC can see the decision on the Activity Details roster. Closing registration preserves participation history.
 ```
 
@@ -221,6 +221,24 @@ Apply the activity poster migration before serving the new activity forms. Poste
 - Apply the category award decisions migration before opening the award screens. Confirmation rechecks the preview and creates one decision per category and date pair, with a stored merit and medal snapshot. The same transaction creates each recipient's Student Award and notification. My Awards shows the session and joint-winner status.
 - Apply the incremental invitations and lecturer reassignment migrations before serving these screens. The invitation migration links matching historical notifications and retains legacy duplicates.
 - `AccompanyingLecturerSeeder` imports the [UTHM FSKTM directory](https://telefon.uthm.edu.my/fakulti/senarai2/19) snapshot with the directory's short aliases and the synthetic domain `@talentsys.fsktm`. The snapshot omits Pejabat Dekan and Bahagian ICT. Previously imported accounts with full-name addresses switch to their short aliases in place. In the local and testing environments, new accounts and accounts switching from full-name addresses receive the default password `password`. Other environments use randomly generated initial passwords for new accounts. Rerunning the seeder preserves passwords for accounts already on their short addresses. The seeder deactivates the old demo profiles and assigns their activities, unassigned activities, and affected registrations awaiting proof to directory teaching faculty. Historical reviewers and submitted evidence keep their existing assignments. Pending submissions with an inactive lecturer can be reassigned in Awaiting Lecturer. The default demo seeder assigns newly seeded activities to an active directory profile.
+
+### Review Notifications
+
+- `NotificationService` sends every review update as an in-app notification plus a `SubmissionUpdateMail` email. It covers participations and self-submitted achievements.
+
+| Event | Method | Recipient |
+|---|---|---|
+| Proof submitted or resubmitted | `proofSubmitted()` | Assigned lecturer, or every Coordinator for a direct submission |
+| Submission reassigned | `lecturerReassigned()` | New lecturer |
+| Lecturer verifies | `lecturerVerified()` | Student, and every Coordinator |
+| Lecturer rejects | `lecturerRejected()` | Student, with the reason |
+| Coordinator approves or rejects | `coordinatorApproved()`, `coordinatorRejected()` | Student, with the reason when rejected |
+
+- Editing proof that is already waiting for the same reviewer sends no second notice. A batch verification sends each Coordinator one summary.
+- Review code must call these methods inside its database transaction. The in-app row is saved with the review and the email goes out after commit, so a mail failure is logged and never undoes a decision. Delivery is synchronous. There is no queue worker in the Docker image.
+- `config('mail.undeliverable_suffixes')` lists made-up domains such as `@talentsys.fsktm` that `NotificationService` never emails. Those accounts still get in-app notifications. A lecturer receives email once a Coordinator saves a real address in Users.
+- Students, lecturers and Coordinators share `NotificationController` and `notifications/index.blade.php` under `student.notifications.*`, `lecturer.notifications.*` and `coordinator.notifications.*`. `UserRole::notificationRoutePrefix()` picks the routes. ITC Admin receives none.
+- Apply the `widen_notification_messages` migration before deploying. Rejection reasons can be 1,000 characters and the original column held 255.
 
 ### Merit Calculation Engine (`app/Services/MeritService.php`)
 - Final approval awards the configured level base plus 0 for Participation, 5 for Bronze, 10 for Silver, or 15 for Gold. State-level ITC activities use the University base. Legacy records with no result use the base, and stored approved scores are preserved.
@@ -280,8 +298,9 @@ student-talent-system/   (local: c:\Users\halim\OneDrive\Documents\Degree Azmeer
 │   │   │   ├── Lecturer/        # Verification controllers (participations & achievements)
 │   │   │   ├── Management/      # Talent search & notification broadcasting
 │   │   │   ├── Reports/         # PDF/Excel report exports
-│   │   │   ├── Student/         # Activities, participations, announcements, notifications
+│   │   │   ├── Student/         # Activities, participations, announcements
 │   │   │   ├── AchievementController.php
+│   │   │   ├── NotificationController.php
 │   │   │   └── StudentController.php
 │   │   └── Middleware/          # Role guards (Coordinator, Lecturer, Student, ITC)
 │   ├── Models/                  # Eloquent Models

@@ -170,6 +170,10 @@ class AchievementController extends Controller
 
             abort_unless($achievement->student_id == $studentId && $achievement->isSelfSubmitted() && $achievement->status !== 'approved', 403);
 
+            // Editing a submission that is still waiting for the same reviewer sends no second notice.
+            $alreadyWaiting = $achievement->exists && $achievement->status === 'pending'
+                && $achievement->lecturer_status === 'pending' && $achievement->hasEvidence();
+
             $direct = $request->input('accompanying_id') === 'none';
             $data = $request->validate([
                 'title' => 'required|string',
@@ -222,6 +226,10 @@ class AchievementController extends Controller
                 'coordinator_reviewed_by' => null,
                 'coordinator_reviewed_at' => null,
             ])->save();
+
+            if (! $alreadyWaiting || $achievement->wasChanged(['accompanying_id', 'requires_lecturer_review'])) {
+                $this->notifications->proofSubmitted($achievement);
+            }
 
             return $achievement;
         });
@@ -415,7 +423,7 @@ class AchievementController extends Controller
     private function reviewAchievement(int $id, string $decision, ?string $notes): void
     {
         DB::transaction(function () use ($id, $decision, $notes) {
-            $achievement = Achievement::with('student')->awaitingCoordinatorReview()
+            $achievement = Achievement::with('student.user')->awaitingCoordinatorReview()
                 ->lockForUpdate()->find($id);
 
             if (! $achievement) {
@@ -441,7 +449,7 @@ class AchievementController extends Controller
         ]);
 
         $count = DB::transaction(function () use ($data, $decision) {
-            $achievements = Achievement::with('student')->awaitingCoordinatorReview()
+            $achievements = Achievement::with('student.user')->awaitingCoordinatorReview()
                 ->whereKey($data['ids'])->orderBy('id')->lockForUpdate()->get();
 
             foreach ($achievements as $achievement) {
@@ -473,9 +481,9 @@ class AchievementController extends Controller
         ]);
 
         if ($approved) {
-            $this->notifications->achievementApproved($achievement->student->user_id, $achievement->title);
+            $this->notifications->coordinatorApproved($achievement);
         } else {
-            $this->notifications->achievementRejected($achievement->student->user_id, $achievement->title, $notes);
+            $this->notifications->coordinatorRejected($achievement, $notes);
         }
     }
 }

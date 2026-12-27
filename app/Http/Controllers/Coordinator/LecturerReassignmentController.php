@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccompanyingLecturer;
 use App\Models\Achievement;
 use App\Models\Participation;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class LecturerReassignmentController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     public function store(Request $request, string $type, int $id): RedirectResponse
     {
         $data = $request->validate([
@@ -42,6 +45,7 @@ class LecturerReassignmentController extends Controller
                 'reason' => $data['reason'],
             ]);
             $submission->update(['accompanying_id' => $lecturer->id]);
+            $this->notifications->lecturerReassigned($submission->setRelation('accompanyingLecturer', $lecturer));
         });
 
         return back()->with('success', 'Lecturer assignment updated.');
